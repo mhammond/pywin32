@@ -32,6 +32,17 @@ repos:
         # Supports a lot more filetypes, but only tagging those we use
         # https://github.com/pre-commit/mirrors-clang-format/blob/main/.pre-commit-hooks.yaml#L6
         types: [c++]
+  - repo: local
+    hooks:
+      - id: clang-format-swig
+        name: clang-format SWIG files
+        language: python
+        entry: clang-format-swig
+        files: \.i$
+        exclude: SWIG/swig_lib/
+        additional_dependencies:
+          - clang-format-swig==0.1.4
+          - clang-format==18.1.8
 
 # Vendored
 exclude: ^(com/win32comext/mapi/src/MAPIStubLibrary/|pythonwin/Scintilla/).*$
