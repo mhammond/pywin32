@@ -123,8 +123,10 @@ jobs:
       # Build once, then test the very wheel that gets uploaded.
       - name: Build wheels
         run: uv build --wheel
+      # Every build has the same wheel name, and setup-uv restores uv's cache across runs.
+      # Without --no-cache, uv installs a wheel cached by an earlier run instead of the one in dist.
       - name: Install
-        run: uv pip install pywin32 --no-index --find-links=dist
+        run: uv pip install pywin32 --no-index --find-links=dist --no-cache
 
       # TODO: Temporary diagnostics, remove once the crash below is fixed.
       # The crash doesn't happen under a debugger, and Windows Error Reporting writes no dumps on the runners.
