@@ -139,6 +139,14 @@ jobs:
       - name: Use a COM client
         run: python .github/workflows/pypy-com-client.py
 
+      # Compilation and registration of the PyCOMTest server dll
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build and register the PyCOMTest server dll
+        # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
+        run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
+
       - name: Run tests
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
@@ -181,8 +189,8 @@ jobs:
         run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
 
       - uses: actions/upload-artifact@v7
+        if: ${{ !contains(matrix.python-version, 't') }}
         with:
-          if: ${{ !contains(matrix.python-version, 't') }}
           name: artifacts-${{ matrix.python-version }}-arm64
           path: dist/*.whl
           if-no-files-found: error
