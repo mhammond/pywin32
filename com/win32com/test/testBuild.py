@@ -35,7 +35,7 @@ class TestDecimalDefaultArgs(unittest.TestCase):
         for vt in (pythoncom.VT_CY, pythoncom.VT_DECIMAL):
             self.assertEqual(
                 build.MakeDefaultArgRepr(MakeArgDesc(decimal.Decimal("1.5"), vt)),
-                "decimal.Decimal('1.5')",
+                "Decimal('1.5')",
             )
 
     def test_generated_method_declares_default(self):
@@ -47,7 +47,7 @@ class TestDecimalDefaultArgs(unittest.TestCase):
             "defaultUnnamedArg",
             "pythoncom.Missing",
         )
-        self.assertIn("Amount=decimal.Decimal('1.5')", params)
+        self.assertIn("Amount=Decimal('1.5')", params)
 
     def test_generated_method_evaluates_default(self):
         params = build.BuildCallList(
@@ -58,14 +58,14 @@ class TestDecimalDefaultArgs(unittest.TestCase):
             "defaultUnnamedArg",
             "pythoncom.Missing",
         )
-        namespace = {"decimal": decimal, "pythoncom": pythoncom}
+        namespace = {"Decimal": decimal.Decimal, "pythoncom": pythoncom}
         exec(f"def Pay(self{params}):\n    pass", namespace)
         self.assertEqual(namespace["Pay"].__defaults__, (decimal.Decimal("1.5"),))
 
     def test_dynamic_dispatch_namespace_has_decimal(self):
         from win32com.client import dynamic
 
-        self.assertIs(dynamic.decimal, decimal)
+        self.assertIs(dynamic.Decimal, decimal.Decimal)
 
     def test_generated_module_header_imports_decimal(self):
         generator = genpy.Generator(FakeTypeLib(), None, None)
@@ -75,6 +75,6 @@ class TestDecimalDefaultArgs(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as generator.file:
                 generator.do_gen_file_header()
             with open(path, encoding="utf-8") as generated:
-                self.assertIn("\nimport decimal\n", generated.read())
+                self.assertIn("\nfrom decimal import Decimal\n", generated.read())
         finally:
             os.remove(path)

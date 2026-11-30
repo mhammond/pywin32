@@ -22,7 +22,7 @@ import pythoncom
 
 from . import build, gencache
 
-makepy_version = "0.5.01"  # Written to generated file.
+makepy_version = "0.5.02"  # Written to generated file.
 
 GEN_FULL = "full"
 GEN_DEMAND_BASE = "demand(base)"
@@ -1078,7 +1078,7 @@ class Generator:
         print(f"makepy_version = {makepy_version!r}", file=self.file)
         print(f"python_version = 0x{sys.hexversion:x}", file=self.file)
         print(file=self.file)
-        print("import decimal", file=self.file)
+        print("from decimal import Decimal", file=self.file)
         print(
             "import win32com.client.CLSIDToClass, pythoncom, pywintypes", file=self.file
         )
