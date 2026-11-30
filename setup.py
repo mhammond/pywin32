@@ -166,7 +166,8 @@ class WinExt(Extension):
 
         # MinGW doesn't define these.
         if is_mingw:
-            # Required for PyExc_WindowsError in pyerrors.h
+            # Required for Windows-specific Python C API
+            # Like PyUnicode_DecodeMBCS and PyUnicode_AsMBCSString
             define_macros.append(("MS_WINDOWS", None))
             # Extra compile args (mapi, pythoncom & win32ui)
             if "AMD64" in sys.version:
