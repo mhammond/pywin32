@@ -1,0 +1,60 @@
+# One-off, manually run diagnostic for the MariaDB BIT failure in testDataTypeInt.
+name: adodbapi MariaDB BIT diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/adodbapi_bit_diagnostic.yaml"
+      - ".github/scripts/adodbapi_bit_diagnostic.py"
+
+jobs:
+  diag:
+    name: Python ${{ matrix.arch }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          architecture: ${{ matrix.arch }}
+
+      - name: Install released pywin32
+        run: python -m pip install pywin32
+
+      - name: Start MariaDB
+        uses: ankane/setup-mariadb@v1
+        with:
+          database: adodbapitest
+
+      - name: Install MySQL Connector/ODBC (64-bit)
+        if: matrix.arch == 'x64'
+        run: choco install mysql.odbc -y --no-progress
+
+      - name: Install MySQL Connector/ODBC (32-bit)
+        if: matrix.arch == 'x86'
+        run: choco install mysql.odbc -y --no-progress --x86
+
+      # MariaDB publishes no public 64-bit Windows installer link we could find; the
+      # 32-bit 3.2.4 installer is still reachable, so the x86 job compares both drivers.
+      - name: Install MariaDB Connector/ODBC 3.2.4 (32-bit)
+        if: matrix.arch == 'x86'
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP "mariadb-odbc.msi"
+          Invoke-WebRequest "https://dlm.mariadb.com/3978178/Connectors/odbc/connector-odbc-3.2.4/mariadb-connector-odbc-3.2.4-win32.msi" -OutFile $msi
+          $p = Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn", "/norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec exited with $($p.ExitCode)" }
+
+      - name: Run diagnostic
+        run: |
+          $platform = if ("${{ matrix.arch }}" -eq "x64") { "64-bit" } else { "32-bit" }
+          Get-OdbcDriver -Platform $platform | Where-Object Name -match "MySQL|MariaDB" | Format-Table Name, Platform -AutoSize
+          $drivers = (Get-OdbcDriver -Platform $platform | Where-Object Name -match "MySQL ODBC .* Unicode|MariaDB").Name
+          if (-not $drivers) { throw "No MySQL/MariaDB ODBC driver for $platform" }
+          python .github/scripts/adodbapi_bit_diagnostic.py @drivers
