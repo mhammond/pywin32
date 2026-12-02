@@ -67,6 +67,18 @@ jobs:
         run: pip install . -v --user
 
       # ---------- Database servers ----------
+      # SQL Server setup fails with 0x851A001A ("Wait on the Database Engine recovery
+      # handle failed") on disks reporting a physical sector size over 4 KB, which some
+      # runner VMs do. Microsoft's documented workaround is to force 4 KB sectors:
+      # https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size
+      - name: Work around large disk sectors for SQL Server
+        run: |
+          fsutil fsinfo sectorinfo C: | Select-String "PhysicalBytesPerSectorFor"
+          $key = "HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device"
+          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+          New-ItemProperty -Force -Path $key -Name ForcedPhysicalSectorSizeInBytes `
+            -PropertyType MultiString -Value "* 4095" | Out-Null
+
       - name: Start SQL Server
         uses: ankane/setup-sqlserver@v1
         with:
