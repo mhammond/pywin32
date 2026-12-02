@@ -9,7 +9,6 @@ with open("adodbapi.py") as a:  # find the version string in the source code
     line = next(line for line in a if line.startswith("__version__"))
     VERSION = line.split('"')[1]
     print(f'adodbapi version="{VERSION}"')
-
 setup(
     name="adodbapi",
     maintainer="Vernon Cole",

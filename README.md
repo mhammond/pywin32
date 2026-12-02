@@ -58,6 +58,13 @@ it should only be run in "global" installs.
 For unreleased changes, you can download builds made by [GitHub actions](https://github.com/mhammond/pywin32/actions/) -
 choose any "workflow" from the `main` branch and download its "artifacts"
 
+### Free-threaded support
+
+Building via pip with a no-GIL interpreter will create a compatible, but knowingly unsafe, wheel.
+This should be considered experimental; while knowingly unsafe, no wheels compatible with the free-threaded interpreter will be made available - but you can build them yourself.
+
+See [NOGIL.md](NOGIL.md) for the blockers to supplying these artifacts.
+
 ### Installing globally
 
 Outside of a virtual environment you might want to install COM objects, services, etc. You can do
@@ -78,13 +85,17 @@ copied to the root of your Python install and some changes made to HKCU). If you
 an elevated process, it will be global for the machine (files will be copied to System32, HKLM
 will be changed, etc)
 
-### Installing for MingGW/msys2
+### Installing for MinGW/MSYS2
 
-The folks at <https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-python-pywin32> are graciously keeping an updated set of patches to install pywin32 for MingGW/msys2.
+Install the package hosted by [MINGW-packages](https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-python-pywin32) (see [mingw-w64-python-pywin32](https://packages.msys2.org/base/mingw-w64-python-pywin32)), from the MSYS2 shell of your environment:
 
-We'd suggest installing from <https://packages.msys2.org/base/mingw-w64-python-pywin32> `pacman -S mingw-w64-python-pywin32`.
+```shell
+pacman -S ${MINGW_PACKAGE_PREFIX}-python-pywin32
+```
 
-We're open to seeing these patches be upstreamed in pywin32 if they can be tested automatically on the CI.
+pywin32 builds from source with MinGW-w64 (GCC or Clang) without any patches, and the MinGW build runs on our CI. Pythonwin (`win32ui`, `win32uiole`, `dde` and `Pythonwin.exe`) requires MFC, which is only available with MSVC, so it isn't included.
+
+Problems building pywin32 with MinGW should be [reported here](https://github.com/mhammond/pywin32/issues). Packaging issues (availability, versions, environments) belong in [MINGW-packages](https://github.com/msys2/MINGW-packages/issues).
 
 ### Running as a Windows Service
 
@@ -169,7 +180,12 @@ Since build 307 the release process is based on the artifacts created by Github 
 
 * Send mail to python-win32
 
+<details>
+<summary>
+
 ### Older Manual Release Process
+
+</summary>
 
 This is the old process used when a local dev environment was used to create
 the builds. Build 306 was the last released with this process.
@@ -195,3 +211,15 @@ the builds. Build 306 was the last released with this process.
   `git push --tags`)
 
 * Send mail to python-win32
+
+</details>
+
+## Versioning
+
+pywin32 uses a simple incremental version numbering scheme. Any increase in the version number may correspond to a breaking interface change. It is recommended that projects using pywin32 pin the dependency to a specific version.
+
+## Licenses
+
+pywin32 contains a mix of differently licensed code. The license files in the source tree are the source of truth.[^1]. So are individual Copyright notices at the top of files. You can also find license information through the [License-File Packaging Metadata](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use).
+
+[^1]: <https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022>
