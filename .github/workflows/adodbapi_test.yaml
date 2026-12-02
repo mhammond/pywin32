@@ -140,6 +140,7 @@ jobs:
         run: python adodbapitest.py --all --strict
 
       - name: adodbapi unit tests from a temporary package copy (Jet only)
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python adodbapitest.py --package --strict
 
