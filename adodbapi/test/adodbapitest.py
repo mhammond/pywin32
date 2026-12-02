@@ -373,8 +373,10 @@ class CommonDBTests(unittest.TestCase):
             self.helpTestDataType("tinyint", "NUMBER", 115)
         self.helpTestDataType("smallint", "NUMBER", -32768)
         if self.getEngine() not in ["ACCESS", "PostgreSQL"]:
+            # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
+            # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
             self.helpTestDataType(
-                "bit", "NUMBER", True
+                "bit", "NUMBER", True, allowedReturnValues=[1, True]
             )  # Does not work correctly with access
         if self.getEngine() in ["MSSQL", "PostgreSQL"]:
             self.helpTestDataType(
