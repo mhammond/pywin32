@@ -374,7 +374,7 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType("smallint", "NUMBER", -32768)
         if self.getEngine() not in ["ACCESS", "PostgreSQL"]:
             self.helpTestDataType(
-                "bit", "NUMBER", 1
+                "bit", "NUMBER", True
             )  # Does not work correctly with access
         if self.getEngine() in ["MSSQL", "PostgreSQL"]:
             self.helpTestDataType(
