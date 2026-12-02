@@ -434,8 +434,7 @@ class CommonDBTests(unittest.TestCase):
                 adodbapi.Date(2002, 10, 28),
                 compareAlmostEqual=True,
             )
-        # fails when using pythonTimeConverter
-        if not config.doTimeTest and self.getEngine() not in {"MySQL", "PostgreSQL"}:
+        if self.getEngine() not in {"MySQL", "PostgreSQL"}:
             self.helpTestDataType(
                 dt,
                 "DATETIME",
