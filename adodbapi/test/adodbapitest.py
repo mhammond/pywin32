@@ -424,7 +424,7 @@ class CommonDBTests(unittest.TestCase):
                 adodbapi.Date(2002, 10, 28),
                 compareAlmostEqual=True,
             )
-        if tag != "pythontime" and self.getEngine() not in [
+        if self.getEngine() not in [
             "MySQL",
             "PostgreSQL",
         ]:  # fails when using pythonTime
@@ -1494,29 +1494,21 @@ class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
         assert t1 < obj < t2, obj
 
 
-suites = [
-    unittest.defaultTestLoader.loadTestsFromModule(TestPythonDateTimeConverter, "test")
-]
+suites = [unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonDateTimeConverter)]
 if config.doTimeTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestPythonTimeConverter, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonTimeConverter)
     )
 if config.doAccessTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithAccessDB, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithAccessDB))
 if config.doSqlServerTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithSQLServer, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithSQLServer)
     )
 if config.doMySqlTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithMySql, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithMySql))
 if config.doPostgresTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithPostgres, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithPostgres))
 
 
 class cleanup_manager:
@@ -1535,7 +1527,7 @@ if __name__ == "__main__":
         print(__doc__)
         print("Default Date Converter is %s" % (defaultDateConverter,))
         dateconverter = defaultDateConverter
-        unittest.TextTestRunner().run(mysuite)
+        results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
             mysuite = copy.deepcopy(
@@ -1544,4 +1536,6 @@ if __name__ == "__main__":
             adodbapi.adodbapi.dateconverter = api.pythonTimeConverter()
             print("Changed dateconverter to ")
             print(adodbapi.adodbapi.dateconverter)
-            unittest.TextTestRunner().run(mysuite)
+            results.append(unittest.TextTestRunner().run(mysuite))
+    if not all(r.wasSuccessful() for r in results):
+        sys.exit(1)
