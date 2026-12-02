@@ -1,33 +1,135 @@
+# Extensive adodbapi test against all four supported database engines:
+# Microsoft SQL Server, PostgreSQL, MariaDB and Access (Jet/ACE).
+# Every server and driver is installed on the runner, so no outside servers are needed.
+# A fast, server-free subset runs on every push in adodbapi_quick.yaml.
+name: adodbapi full test
 
-# This is a basic workflow that is manually triggered
-
-name: Manual workflow
-
-# Controls when the action will run. Workflow runs when manually triggered using the UI
-# or API.
 on:
+  schedule:
+    # Weekly, Monday 06:17 UTC. Catches upstream win32com, Python and runner-image changes.
+    - cron: "17 6 * * 1"
+  push:
+    branches: ["**"]
+    tags: ["*"]
+    paths: &paths
+      - "adodbapi/**"
+      - "com/win32com/client/**"
+      - ".github/workflows/adodbapi_test.yaml"
+  pull_request:
+    paths: *paths
   workflow_dispatch:
-    # Inputs the workflow accepts.
-    inputs:
-      name:
-        # Friendly description to be shown in the UI instead of 'name'
-        description: 'Person to greet'
-        # Default value if no value is explicitly provided
-        default: 'World'
-        # Input has to be provided for the workflow to run
-        required: true
-        # The data type of the input
-        type: string
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # adodbapitestconfig.py and test_adodbapi_dbapi20.py read these.
+  ADODBAPI_MSSQL_HOST: localhost
+  ADODBAPI_MSSQL_DATABASE: adotest
+  ADODBAPI_MSSQL_USER: adotestuser
+  ADODBAPI_MSSQL_PASSWORD: Sq1234567-ci
+  ADODBAPI_MYSQL_HOST: localhost
+  ADODBAPI_MYSQL_PORT: "3306"
+  ADODBAPI_MYSQL_DATABASE: adodbapitest
+  ADODBAPI_MYSQL_USER: adotest
+  ADODBAPI_MYSQL_PASSWORD: "12345678"
+  ADODBAPI_PG_HOST: localhost
+  ADODBAPI_PG_PORT: "5432"
+  ADODBAPI_PG_DATABASE: adotest
+  ADODBAPI_PG_USER: adotestuser
+  ADODBAPI_PG_PASSWORD: "12345678"
+
 jobs:
-  # This workflow contains a single job called "greet"
-  greet:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+  full:
+    name: All engines, Python ${{ matrix.python-version }} x64
+    runs-on: windows-2022
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14"]
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-    # Runs a single command using the runners shell
-    - name: Send greeting
-      run: echo "Hello Vernons friend-- ${{ inputs.name }}"
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          architecture: x64
+
+      # Build this checkout, so adodbapi is tested with the matching win32com.
+      - name: Build and install pywin32
+        run: pip install . -v --user
+
+      # ---------- Database servers ----------
+      - name: Start SQL Server
+        uses: ankane/setup-sqlserver@v1
+        with:
+          sqlserver-version: 2022
+
+      - name: Start MariaDB
+        uses: ankane/setup-mariadb@v1
+        with:
+          database: ${{ env.ADODBAPI_MYSQL_DATABASE }}
+
+      # PostgreSQL is preinstalled on Windows runners but its service is stopped.
+      - name: Start PostgreSQL
+        run: |
+          Get-Service postgresql* | Set-Service -StartupType Manual
+          Get-Service postgresql* | Start-Service
+          Get-Service postgresql*
+
+      # ---------- Client drivers ----------
+      - name: Install OLE DB and ODBC drivers
+        run: choco install msoledbsql psqlodbc mysql.odbc msaccess2010-redist-x64 -y --no-progress
+
+      - name: Find installed driver names
+        run: |
+          Get-OdbcDriver -Platform 64-bit | Sort-Object Name | Format-Table Name, Platform -AutoSize
+          (New-Object System.Data.OleDb.OleDbEnumerator).GetElements() |
+            Select-Object SOURCES_NAME | Sort-Object SOURCES_NAME | Format-Table -AutoSize
+          $mysql = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "MySQL ODBC * Unicode Driver" | Select-Object -First 1).Name
+          $pg = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "PostgreSQL Unicode*" | Select-Object -First 1).Name
+          if (-not $mysql) { throw "MySQL ODBC driver not found" }
+          if (-not $pg) { throw "PostgreSQL ODBC driver not found" }
+          "ADODBAPI_MYSQL_DRIVER=$mysql" >> $env:GITHUB_ENV
+          "ADODBAPI_PG_DRIVER=$pg" >> $env:GITHUB_ENV
+          "Using MySQL driver: $mysql; PostgreSQL driver: $pg"
+
+      # ---------- Test databases and logins ----------
+      - name: Create SQL Server database and login
+        run: |
+          sqlcmd -S localhost -U sa -P "YourStrong!Passw0rd" -C -b -Q @"
+          CREATE DATABASE $env:ADODBAPI_MSSQL_DATABASE;
+          CREATE LOGIN $env:ADODBAPI_MSSQL_USER WITH PASSWORD = '$env:ADODBAPI_MSSQL_PASSWORD', CHECK_POLICY = OFF;
+          "@
+          sqlcmd -S localhost -U sa -P "YourStrong!Passw0rd" -C -b -d $env:ADODBAPI_MSSQL_DATABASE -Q @"
+          CREATE USER $env:ADODBAPI_MSSQL_USER FOR LOGIN $env:ADODBAPI_MSSQL_USER;
+          ALTER ROLE db_owner ADD MEMBER $env:ADODBAPI_MSSQL_USER;
+          "@
+
+      - name: Create MariaDB user
+        run: |
+          mysql -u root -e "CREATE USER '$env:ADODBAPI_MYSQL_USER'@'localhost' IDENTIFIED BY '$env:ADODBAPI_MYSQL_PASSWORD'; GRANT ALL ON $env:ADODBAPI_MYSQL_DATABASE.* TO '$env:ADODBAPI_MYSQL_USER'@'localhost';"
+
+      # The runner image sets PGUSER/PGPASSWORD for the preinstalled superuser.
+      - name: Create PostgreSQL database and user
+        run: |
+          & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE USER $env:ADODBAPI_PG_USER WITH PASSWORD '$env:ADODBAPI_PG_PASSWORD';"
+          & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE DATABASE $env:ADODBAPI_PG_DATABASE OWNER $env:ADODBAPI_PG_USER;"
+
+      # ---------- Tests ----------
+      - name: adodbapi unit tests, all engines
+        working-directory: adodbapi/test
+        run: python adodbapitest.py --all --strict
+
+      - name: adodbapi unit tests from a temporary package copy (Jet only)
+        working-directory: adodbapi/test
+        run: python adodbapitest.py --package --strict
+
+      - name: DB-API 2.0 compliance tests (SQL Server)
+        if: ${{ !cancelled() }}
+        working-directory: adodbapi/test
+        run: python test_adodbapi_dbapi20.py

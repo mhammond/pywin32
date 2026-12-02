@@ -1,0 +1,48 @@
+# Fast adodbapi smoke test that needs no database server.
+# Runs the adodbapi unit tests against a temporary Access (Jet/ACE) .mdb file.
+# The full four-engine test lives in adodbapi_test.yaml.
+name: adodbapi quick test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  jet:
+    name: Jet ${{ matrix.python-version }} ${{ matrix.python-architecture }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.14"]
+        python-architecture: [x64, x86]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          architecture: ${{ matrix.python-architecture }}
+
+      # The tests import adodbapi from this checkout, but need win32com.
+      # The released pywin32 provides it without a 10-minute source build.
+      - name: Install released pywin32
+        run: python -m pip install pywin32
+
+      # 32-bit Python uses Microsoft.Jet.OLEDB.4.0, which ships with Windows.
+      # 64-bit Python needs the ACE provider from the Access Database Engine redistributable.
+      - name: Install ACE OLE DB provider (64-bit only)
+        if: matrix.python-architecture == 'x64'
+        run: choco install msaccess2010-redist-x64 -y --no-progress
+
+      - name: Run adodbapi tests against Jet
+        working-directory: adodbapi/test
+        run: python adodbapitest.py --time --strict
