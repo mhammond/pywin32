@@ -41,7 +41,7 @@ jobs:
       # 64-bit Python needs the ACE provider from the Access Database Engine redistributable.
       - name: Install ACE OLE DB provider (64-bit only)
         if: matrix.python-architecture == 'x64'
-        run: choco install msaccess2010-redist-x64 -y --no-progress
+        uses: ./.github/actions/install-ace
 
       - name: Run adodbapi tests against Jet
         working-directory: adodbapi/test

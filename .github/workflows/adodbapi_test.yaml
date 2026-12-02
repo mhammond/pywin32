@@ -15,6 +15,7 @@ on:
       - "adodbapi/**"
       - "com/win32com/client/**"
       - ".github/workflows/adodbapi_test.yaml"
+      - ".github/actions/install-ace/**"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -67,7 +68,8 @@ jobs:
       - name: Start SQL Server
         uses: ankane/setup-sqlserver@v1
         with:
-          sqlserver-version: 2022
+          # Required by the action: accepts the SQL Server (Express) EULA for this CI runner.
+          accept-eula: true
 
       - name: Start MariaDB
         uses: ankane/setup-mariadb@v1
@@ -83,13 +85,14 @@ jobs:
 
       # ---------- Client drivers ----------
       - name: Install OLE DB and ODBC drivers
-        run: choco install msoledbsql psqlodbc mysql.odbc msaccess2010-redist-x64 -y --no-progress
+        run: choco install msoledbsql psqlodbc mysql.odbc -y --no-progress
+
+      - name: Install ACE OLE DB provider (Access)
+        uses: ./.github/actions/install-ace
 
       - name: Find installed driver names
         run: |
           Get-OdbcDriver -Platform 64-bit | Sort-Object Name | Format-Table Name, Platform -AutoSize
-          (New-Object System.Data.OleDb.OleDbEnumerator).GetElements() |
-            Select-Object SOURCES_NAME | Sort-Object SOURCES_NAME | Format-Table -AutoSize
           $mysql = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "MySQL ODBC * Unicode Driver" | Select-Object -First 1).Name
           $pg = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "PostgreSQL Unicode*" | Select-Object -First 1).Name
           if (-not $mysql) { throw "MySQL ODBC driver not found" }
@@ -112,10 +115,12 @@ jobs:
 
       - name: Create MariaDB user
         run: |
-          mysql -u root -e "CREATE USER '$env:ADODBAPI_MYSQL_USER'@'localhost' IDENTIFIED BY '$env:ADODBAPI_MYSQL_PASSWORD'; GRANT ALL ON $env:ADODBAPI_MYSQL_DATABASE.* TO '$env:ADODBAPI_MYSQL_USER'@'localhost';"
+          # setup-mariadb's admin user on Windows is the OS user (runneradmin), with no password.
+          mariadb -e "CREATE USER '$env:ADODBAPI_MYSQL_USER'@'%' IDENTIFIED BY '$env:ADODBAPI_MYSQL_PASSWORD'; GRANT ALL ON $env:ADODBAPI_MYSQL_DATABASE.* TO '$env:ADODBAPI_MYSQL_USER'@'%';"
 
       # The runner image sets PGUSER/PGPASSWORD for the preinstalled superuser.
       - name: Create PostgreSQL database and user
+        id: servers_ready
         run: |
           & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE USER $env:ADODBAPI_PG_USER WITH PASSWORD '$env:ADODBAPI_PG_PASSWORD';"
           & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE DATABASE $env:ADODBAPI_PG_DATABASE OWNER $env:ADODBAPI_PG_USER;"
@@ -130,6 +135,7 @@ jobs:
         run: python adodbapitest.py --package --strict
 
       - name: DB-API 2.0 compliance tests (SQL Server)
-        if: ${{ !cancelled() }}
+        # Run even if the unit tests failed, but only when the servers were set up.
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python test_adodbapi_dbapi20.py
