@@ -33,8 +33,10 @@ env:
   ADODBAPI_MYSQL_HOST: localhost
   ADODBAPI_MYSQL_PORT: "3306"
   ADODBAPI_MYSQL_DATABASE: adodbapitest
-  ADODBAPI_MYSQL_USER: adotest
-  ADODBAPI_MYSQL_PASSWORD: "12345678"
+  # setup-mariadb on Windows makes the OS user (runneradmin, no password) its admin
+  # and gives it the test database, but without GRANT OPTION, so test as that user.
+  ADODBAPI_MYSQL_USER: runneradmin
+  ADODBAPI_MYSQL_PASSWORD: ""
   ADODBAPI_PG_HOST: localhost
   ADODBAPI_PG_PORT: "5432"
   ADODBAPI_PG_DATABASE: adotest
@@ -112,11 +114,6 @@ jobs:
           CREATE USER $env:ADODBAPI_MSSQL_USER FOR LOGIN $env:ADODBAPI_MSSQL_USER;
           ALTER ROLE db_owner ADD MEMBER $env:ADODBAPI_MSSQL_USER;
           "@
-
-      - name: Create MariaDB user
-        run: |
-          # setup-mariadb's admin user on Windows is the OS user (runneradmin), with no password.
-          mariadb -e "CREATE USER '$env:ADODBAPI_MYSQL_USER'@'%' IDENTIFIED BY '$env:ADODBAPI_MYSQL_PASSWORD'; GRANT ALL ON $env:ADODBAPI_MYSQL_DATABASE.* TO '$env:ADODBAPI_MYSQL_USER'@'%';"
 
       # The runner image sets PGUSER/PGPASSWORD for the preinstalled superuser.
       - name: Create PostgreSQL database and user
