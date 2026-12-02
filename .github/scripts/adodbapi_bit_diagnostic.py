@@ -105,9 +105,12 @@ def run(driver):
 
 
 if __name__ == "__main__":
+    failed = False
     for drv in sys.argv[1:]:
         try:
             run(drv)
         except Exception:
+            failed = True
             print(f"\n=== Driver: {drv}: could not run")
             traceback.print_exc()
+    sys.exit(1 if failed or len(sys.argv) < 2 else 0)

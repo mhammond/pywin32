@@ -37,12 +37,9 @@ jobs:
         if: matrix.arch == 'x64'
         run: choco install mysql.odbc -y --no-progress
 
-      - name: Install MySQL Connector/ODBC (32-bit)
-        if: matrix.arch == 'x86'
-        run: choco install mysql.odbc -y --no-progress --x86
-
-      # MariaDB publishes no public 64-bit Windows installer link we could find; the
-      # 32-bit 3.2.4 installer is still reachable, so the x86 job compares both drivers.
+      # MySQL Connector/ODBC 26.10 has no 32-bit build, and MariaDB publishes no public
+      # 64-bit Windows installer link we could find. So the drivers are compared across
+      # bitness: MySQL's on x64, MariaDB's 3.2.4 on x86.
       - name: Install MariaDB Connector/ODBC 3.2.4 (32-bit)
         if: matrix.arch == 'x86'
         run: |
@@ -55,6 +52,6 @@ jobs:
         run: |
           $platform = if ("${{ matrix.arch }}" -eq "x64") { "64-bit" } else { "32-bit" }
           Get-OdbcDriver -Platform $platform | Where-Object Name -match "MySQL|MariaDB" | Format-Table Name, Platform -AutoSize
-          $drivers = (Get-OdbcDriver -Platform $platform | Where-Object Name -match "MySQL ODBC .* Unicode|MariaDB").Name
+          $drivers = @(Get-OdbcDriver -Platform $platform | Where-Object Name -match "MySQL ODBC .* Unicode|MariaDB").Name
           if (-not $drivers) { throw "No MySQL/MariaDB ODBC driver for $platform" }
-          python .github/scripts/adodbapi_bit_diagnostic.py @drivers
+          python .github/scripts/adodbapi_bit_diagnostic.py $drivers
