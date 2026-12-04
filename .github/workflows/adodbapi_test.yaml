@@ -76,17 +76,20 @@ jobs:
         run: uv pip install --no-index --find-links=dist pywin32
 
       # ---------- Database servers ----------
-      # SQL Server setup fails with 0x851A001A ("Wait on the Database Engine recovery
-      # handle failed") on disks reporting a physical sector size over 4 KB, which some
-      # runner VMs do. Microsoft's documented workaround is to force 4 KB sectors:
+      # SQL Server setup fails on disks reporting a physical sector size over 4 KB, which
+      # some runner VMs do. Microsoft's registry workaround needs a reboot, so it can't help here:
       # https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size
-      - name: Work around large disk sectors for SQL Server
+      # Stop at once with a clear message instead of a cryptic setup failure minutes later.
+      - name: Check the disk sector size SQL Server needs
         run: |
-          fsutil fsinfo sectorinfo C: | Select-String "PhysicalBytesPerSectorFor"
-          $key = "HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device"
-          if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
-          New-ItemProperty -Force -Path $key -Name ForcedPhysicalSectorSizeInBytes `
-            -PropertyType MultiString -Value "* 4095" | Out-Null
+          $info = fsutil fsinfo sectorinfo C:
+          $info | Select-String "PhysicalBytesPerSectorFor"
+          $line = $info | Select-String "^PhysicalBytesPerSectorForAtomicity" | Select-Object -First 1
+          $bytes = [int]($line.Line -split ":")[-1].Trim()
+          if ($bytes -gt 4096) {
+            "::error::This runner's disk has $bytes-byte physical sectors; SQL Server can't install on it. Re-run this job to get another runner."
+            exit 1
+          }
 
       - name: Start SQL Server
         uses: ankane/setup-sqlserver@v1
