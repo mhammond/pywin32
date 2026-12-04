@@ -39,7 +39,8 @@ jobs:
       matrix:
         # Only test the oldest and newest supported Python. This should cover new breaking changes and support drops.
         # Drawback is a less obvious failure boundary, but worth due to https://gh.io/actions-limits
-        python-version: ["3.9", "3.15"]
+        # Plus the newest free-threaded build, to catch regressions on the way to full support.
+        python-version: ["3.9", "3.15", "3.15t"]
         python-architecture: [x64, x86]
         include:
           # uv's names for the architectures
@@ -49,6 +50,10 @@ jobs:
           - python-architecture: x86
             uv-arch: x86
             odbc-platform: 32-bit
+        exclude:
+          # Free-threading on 32-bit Python is too rare to be worth a runner
+          - python-version: "3.15t"
+            python-architecture: x86
 
     steps:
       - uses: actions/checkout@v4
@@ -60,10 +65,11 @@ jobs:
           python-arch: ${{ matrix.uv-arch }}
           activate-environment: true
 
-      # The wheels main.yml built from this commit
+      # The wheels main.yml built from this commit. The free-threaded wheel is a separate
+      # artifact, kept out of the published "artifacts".
       - uses: actions/download-artifact@v4
         with:
-          name: artifacts
+          name: ${{ endsWith(matrix.python-version, 't') && format('freethreaded-{0}-{1}', matrix.python-version, matrix.python-architecture) || 'artifacts' }}
           path: dist
 
       - name: Install pywin32 from this commit's wheels
