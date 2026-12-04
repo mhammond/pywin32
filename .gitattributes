@@ -2,7 +2,9 @@
 AutoDuck/*.fmt          text eol=crlf
 *.dsp                   text eol=crlf
 *.dsw                   text eol=crlf
+*.md                    text eol=crlf
 *.py                    text eol=crlf
+*.py[isw]               text eol=crlf
 
 # Files that must be \n in the working tree.
 *.sh                    text eol=lf
