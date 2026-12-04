@@ -33,15 +33,13 @@ print("Tested with dbapi20 %s" % dbapi20.__version__)
 node = platform.node()
 
 conn_kws = {}
-host = os.environ.get(
-    "ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430"
-)  # if None, will use macro to fill in node name
+# if None, will use macro to fill in node name
+host = os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430")
 instance = r"%s\SQLEXPRESS"
 conn_kws["name"] = os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest")
 
-conn_kws["user"] = os.environ.get(
-    "ADODBAPI_MSSQL_USER", "adotestuser"
-)  # blank implies Windows security
+# blank implies Windows security
+conn_kws["user"] = os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser")
 conn_kws["password"] = os.environ.get("ADODBAPI_MSSQL_PASSWORD", "Sq1234567")
 # macro definition for keyword "security" using macro "auto_security"
 conn_kws["macro_auto_security"] = "security"

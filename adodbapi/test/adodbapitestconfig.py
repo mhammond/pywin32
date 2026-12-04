@@ -95,6 +95,8 @@ doMySqlTest = "--mysql" in sys.argv or doAllTests
 doPostgresTest = "--pg" in sys.argv or doAllTests
 doTimeTest = ("--time" in sys.argv or doAllTests) and sys.platform == "win32"
 strict = "--strict" in sys.argv
+# The engines asked for on the command line. Each do...Test flag is reassigned below
+# to whether its connection succeeded, so --strict compares the two.
 requested = {
     "ACCESS": doAccessTest,
     "MS-SQL": doSqlServerTest,
@@ -123,9 +125,10 @@ if doAccessTest:
             "Microsoft.Jet.OLEDB.4.0",  # 32 bit provider
         ],
     }
-    if os.environ.get("ADODBAPI_ACCESS_PROVIDER"):
+    access_provider = env("ACCESS_PROVIDER", "")
+    if access_provider:
         del c["macro_is64bit"]
-        c["provider"] = os.environ["ADODBAPI_ACCESS_PROVIDER"]
+        c["provider"] = access_provider
 
     # ;Mode=ReadWrite;Persist Security Info=False;Jet OLEDB:Bypass UserInfo Validation=True"
     connStrAccess = "Provider=%(provider)s;Data Source=%(mdb)s"
@@ -138,7 +141,8 @@ if doSqlServerTest:
     c = {
         "host": SQL_HOST_NODE,  # name of computer with SQL Server
         "database": env("MSSQL_DATABASE", "adotest"),
-        "user": env("MSSQL_USER", "adotestuser"),  # blank implies Windows security
+        # blank implies Windows security
+        "user": env("MSSQL_USER", "adotestuser"),
         "password": env("MSSQL_PASSWORD", "Sq1234567"),
         # macro definition for keyword "security" using macro "auto_security"
         "macro_auto_security": "security",
@@ -158,7 +162,8 @@ if doMySqlTest:
         "database": env("MYSQL_DATABASE", "adodbapitest"),
         "user": env("MYSQL_USER", "adotest"),
         "password": env("MYSQL_PASSWORD", "12345678"),
-        "port": env("MYSQL_PORT", "3330"),  # note the nonstandard port for obfuscation
+        # note the nonstandard port for obfuscation
+        "port": env("MYSQL_PORT", "3330"),
         "driver": env("MYSQL_DRIVER", "MySQL ODBC 5.1 Driver"),
     }  # or _driver="MySQL ODBC 3.51 Driver
     c["macro_is64bit"] = [
@@ -180,8 +185,9 @@ if doPostgresTest:
     _databasename = env("PG_DATABASE", "adotest")
     _username = env("PG_USER", "adotestuser")
     _password = env("PG_PASSWORD", "12345678")
-    kws = {"timeout": 4, "port": env("PG_PORT", "5430")}  # note nonstandard port
-    _pg_driver = os.environ.get("ADODBAPI_PG_DRIVER")
+    # note nonstandard port
+    kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
+    _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
         kws["prov_drv"] = "Provider=MSDASQL;Driver={%s}" % _pg_driver
     else:
@@ -204,6 +210,7 @@ if doPostgresTest:
     )
 
 if strict:
+    # The do...Test flags now say whether each connection succeeded (see `requested` above)
     connected = {
         "ACCESS": doAccessTest,
         "MS-SQL": doSqlServerTest,

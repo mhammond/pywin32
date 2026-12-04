@@ -1,34 +1,20 @@
-# Extensive adodbapi test against all four supported database engines:
+# adodbapi tests against all four supported database engines:
 # Microsoft SQL Server, PostgreSQL, MariaDB and Access (Jet/ACE).
 # Every server and driver is installed on the runner, so no outside servers are needed.
-# A fast, server-free subset runs on every push in adodbapi_quick.yaml.
-name: adodbapi full test
+#
+# Called by main.yml after its build, so adodbapi is tested with the pywin32 wheels
+# (and win32com) built from the same commit.
+name: adodbapi
 
 on:
-  schedule:
-    # Weekly, Monday 06:17 UTC. Catches upstream win32com, Python and runner-image changes.
-    - cron: "17 6 * * 1"
-  push:
-    branches: ["**"]
-    tags: ["*"]
-    paths: &paths
-      - "adodbapi/**"
-      - "com/win32com/client/**"
-      - ".github/workflows/adodbapi_test.yaml"
-      - ".github/actions/install-ace/**"
-  pull_request:
-    paths: *paths
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  workflow_call:
 
 env:
   # adodbapitestconfig.py and test_adodbapi_dbapi20.py read these.
   ADODBAPI_MSSQL_HOST: localhost
   ADODBAPI_MSSQL_DATABASE: adotest
   ADODBAPI_MSSQL_USER: adotestuser
+  # Throwaway credentials for servers that only exist on the runner
   ADODBAPI_MSSQL_PASSWORD: Sq1234567-ci
   ADODBAPI_MYSQL_HOST: localhost
   ADODBAPI_MYSQL_PORT: "3306"
@@ -44,27 +30,44 @@ env:
   ADODBAPI_PG_PASSWORD: "12345678"
 
 jobs:
-  full:
-    name: All engines, Python ${{ matrix.python-version }} x64
+  test:
+    name: All engines, Python ${{ matrix.python-version }} ${{ matrix.python-architecture }}
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.14"]
+        # Only test the oldest and newest supported Python. This should cover new breaking changes and support drops.
+        # Drawback is a less obvious failure boundary, but worth due to https://gh.io/actions-limits
+        python-version: ["3.9", "3.15"]
+        python-architecture: [x64, x86]
+        include:
+          # uv's names for the architectures
+          - python-architecture: x64
+            uv-arch: x86_64
+            odbc-platform: 64-bit
+          - python-architecture: x86
+            uv-arch: x86
+            odbc-platform: 32-bit
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v6
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-          architecture: x64
+          python-arch: ${{ matrix.uv-arch }}
+          activate-environment: true
 
-      # Build this checkout, so adodbapi is tested with the matching win32com.
-      - name: Build and install pywin32
-        run: pip install . -v --user
+      # The wheels main.yml built from this commit
+      - uses: actions/download-artifact@v4
+        with:
+          name: artifacts
+          path: dist
+
+      - name: Install pywin32 from this commit's wheels
+        run: uv pip install --no-index --find-links=dist pywin32
 
       # ---------- Database servers ----------
       # SQL Server setup fails with 0x851A001A ("Wait on the Database Engine recovery
@@ -101,14 +104,18 @@ jobs:
       - name: Install OLE DB and ODBC drivers
         run: choco install msoledbsql psqlodbc mysql.odbc -y --no-progress
 
-      - name: Install ACE OLE DB provider (Access)
-        uses: ./.github/actions/install-ace
+      # 32-bit Python uses Microsoft.Jet.OLEDB.4.0, which ships with Windows.
+      # 64-bit Python needs the ACE provider from the Access Database Engine redistributable.
+      - name: Install ACE OLE DB provider (64-bit only)
+        if: matrix.python-architecture == 'x64'
+        run: python .github/workflows/install-ace.py
 
-      - name: Find installed driver names
+      - name: Find installed ${{ matrix.odbc-platform }} ODBC driver names
         run: |
-          Get-OdbcDriver -Platform 64-bit | Sort-Object Name | Format-Table Name, Platform -AutoSize
-          $mysql = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "MySQL ODBC * Unicode Driver" | Select-Object -First 1).Name
-          $pg = (Get-OdbcDriver -Platform 64-bit | Where-Object Name -like "PostgreSQL Unicode*" | Select-Object -First 1).Name
+          $drivers = Get-OdbcDriver -Platform ${{ matrix.odbc-platform }}
+          $drivers | Sort-Object Name | Format-Table Name, Platform -AutoSize
+          $mysql = ($drivers | Where-Object Name -like "MySQL ODBC * Unicode Driver" | Select-Object -First 1).Name
+          $pg = ($drivers | Where-Object Name -like "PostgreSQL Unicode*" | Select-Object -First 1).Name
           if (-not $mysql) { throw "MySQL ODBC driver not found" }
           if (-not $pg) { throw "PostgreSQL ODBC driver not found" }
           "ADODBAPI_MYSQL_DRIVER=$mysql" >> $env:GITHUB_ENV
@@ -140,12 +147,13 @@ jobs:
         run: python adodbapitest.py --all --strict
 
       - name: adodbapi unit tests from a temporary package copy (Jet only)
+        # Run even if the previous unit tests failed, but only when the servers were set up.
         if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python adodbapitest.py --package --strict
 
       - name: DB-API 2.0 compliance tests (SQL Server)
-        # Run even if the unit tests failed, but only when the servers were set up.
+        # Run even if the previous unit tests failed, but only when the servers were set up.
         if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python test_adodbapi_dbapi20.py

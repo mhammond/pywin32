@@ -146,6 +146,12 @@ jobs:
         uses: geekyeggo/delete-artifact@v5
         with:
           name: artifacts-*
+
+  # adodbapi against all four database engines, using the wheels built above
+  adodbapi:
+    needs: merge
+    uses: ./.github/workflows/adodbapi_test.yaml
+
   build_msys2_mingw:
     runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
