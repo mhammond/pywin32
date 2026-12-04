@@ -207,19 +207,8 @@ PyDict_SetItemString(d, "g_HWNDMap", g_HWNDMap);
 PyDict_SetItemString(d, "g_DLGMap", g_DLGMap);
 #endif
 
-// hack borrowed from win32security since version of SWIG we use doesn't do keyword arguments
-for (PyMethodDef *pmd = win32guiMethods; pmd->ml_name; pmd++)
-	if	 (strcmp(pmd->ml_name, "SetLayeredWindowAttributes")==0
-		||strcmp(pmd->ml_name, "GetLayeredWindowAttributes")==0
-		||strcmp(pmd->ml_name, "UpdateLayeredWindow")==0
-		||strcmp(pmd->ml_name, "AnimateWindow")==0
-		||strcmp(pmd->ml_name, "GetOpenFileNameW")==0
-		||strcmp(pmd->ml_name, "GetSaveFileNameW")==0
-		||strcmp(pmd->ml_name, "SystemParametersInfo")==0
-		||strcmp(pmd->ml_name, "DrawTextW")==0
-		)
-		if (PyWin_SetMethodKeywords(m, pmd) == -1)
-			PYWIN_MODULE_INIT_RETURN_ERROR;
+if (PyModule_AddFunctions(m, win32guiKwargsMethods) == -1)
+	PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 %{
@@ -6192,8 +6181,6 @@ PyObject *PyReturn_OPENFILENAMEW_Output(OPENFILENAMEW *pofn)
 %}
 
 
-%native (GetSaveFileNameW) pfnPyGetSaveFileNameW;
-%native (GetOpenFileNameW) pfnPyGetOpenFileNameW;
 
 %{
 // @pyswig (string, string,int)|GetSaveFileNameW|Creates a dialog for user to specify location to save a file or files
@@ -6342,13 +6329,8 @@ BOOL PyParse_OPENFILENAMEW_Args(PyObject *args, PyObject *kwargs, OPENFILENAMEW 
 	PyWinObject_FreeWCHAR(customfilter);
 	return ret;
 }
-
-// Swig 1.2 chokes on functions that takes keywords
-PyCFunction pfnPyGetSaveFileNameW=(PyCFunction)PyGetSaveFileNameW;
-PyCFunction pfnPyGetOpenFileNameW=(PyCFunction)PyGetOpenFileNameW;
 %}
 
-%native (SystemParametersInfo) pfnPySystemParametersInfo;
 // @pyswig |SystemParametersInfo|Queries or sets system-wide parameters. This function can also update the user profile while setting a parameter.
 // @rdesc SPI_SET functions all return None on success.  Types returned by SPI_GET functions are dependent on the operation
 // @comm Param and WinIni are not used with any of the SPI_GET operations<nl>
@@ -7056,10 +7038,8 @@ static PyObject *PySystemParametersInfo(PyObject *self, PyObject *args, PyObject
 		}
 	return ret;
 }
-PyCFunction pfnPySystemParametersInfo=(PyCFunction)PySystemParametersInfo;
 %}
 
-%native (SetLayeredWindowAttributes) pfnPySetLayeredWindowAttributes;
 %{
 // @pyswig |SetLayeredWindowAttributes|Sets the opacity and transparency color key of a layered window.
 // @comm Accepts keyword arguments
@@ -7084,10 +7064,8 @@ PyObject *PySetLayeredWindowAttributes(PyObject *self, PyObject *args, PyObject 
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPySetLayeredWindowAttributes=(PyCFunction)PySetLayeredWindowAttributes;
 %}
 
-%native (GetLayeredWindowAttributes) pfnPyGetLayeredWindowAttributes;
 %{
 // @pyswig (int,int,int)|GetLayeredWindowAttributes|Retrieves the layering parameters of a window with the WS_EX_LAYERED extended style
 // @comm Accepts keyword arguments.
@@ -7109,7 +7087,6 @@ PyObject *PyGetLayeredWindowAttributes(PyObject *self, PyObject *args, PyObject 
 		return PyWin_SetAPIError("GetLayeredWindowAttributes");
 	return Py_BuildValue("kbk", Key, Alpha, Flags);
 }
-PyCFunction pfnPyGetLayeredWindowAttributes=(PyCFunction)PyGetLayeredWindowAttributes;
 %}
 
 // @pyswig |UpdateLayeredWindow|Updates the position, size, shape, content, and translucency of a layered window.
@@ -7175,9 +7152,7 @@ PyObject *PyUpdateLayeredWindow(PyObject *self, PyObject *args, PyObject *kwargs
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPyUpdateLayeredWindow=(PyCFunction)PyUpdateLayeredWindow;
 %}
-%native (UpdateLayeredWindow) pfnPyUpdateLayeredWindow;
 
 %{
 // @pyswig |AnimateWindow|Enables you to produce special effects when showing or hiding windows. There are three types of animation: roll, slide, and alpha-blended fade.
@@ -7204,9 +7179,7 @@ PyObject *PyAnimateWindow(PyObject *self, PyObject *args, PyObject *kwargs)
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPyAnimateWindow=(PyCFunction)PyAnimateWindow;
 %}
-%native (AnimateWindow) pfnPyAnimateWindow;
 
 %{
 // @object PyLOGBRUSH|Dict representing a LOGBRUSH struct as used with <om win32gui.CreateBrushIndirect> and <om win32gui.ExtCreatePen>
@@ -7314,9 +7287,7 @@ PyObject *PyDrawTextW(PyObject *self, PyObject *args, PyObject *kwargs)
 		height,
 		PyWinObject_FromRECT(&rc));
 }
-PyCFunction pfnPyDrawTextW=(PyCFunction)PyDrawTextW;
 %}
-%native (DrawTextW) pfnPyDrawTextW;
 
 %{
 BOOL CALLBACK PyEnumPropsExCallback(HWND hwnd, LPWSTR propname, HANDLE propdata, ULONG_PTR callback_data)
@@ -7435,3 +7406,19 @@ BOOLAPI RegisterHotKey(HWND, int, UINT, UINT);
 // @pyparm <o PyHANDLE>|hWnd||A handle to the window associated with the hot key to be freed
 // @pyparm int|id||The identifier of the hot key
 BOOLAPI UnregisterHotKey(HWND, int);
+
+%{
+// SWIG always registers %native functions as METH_VARARGS, without METH_KEYWORDS,
+// so these are added to the module by its init code instead.
+static PyMethodDef win32guiKwargsMethods[] = {
+	{"SetLayeredWindowAttributes", (PyCFunction)PySetLayeredWindowAttributes, METH_VARARGS | METH_KEYWORDS},
+	{"GetLayeredWindowAttributes", (PyCFunction)PyGetLayeredWindowAttributes, METH_VARARGS | METH_KEYWORDS},
+	{"UpdateLayeredWindow", (PyCFunction)PyUpdateLayeredWindow, METH_VARARGS | METH_KEYWORDS},
+	{"AnimateWindow", (PyCFunction)PyAnimateWindow, METH_VARARGS | METH_KEYWORDS},
+	{"GetOpenFileNameW", (PyCFunction)PyGetOpenFileNameW, METH_VARARGS | METH_KEYWORDS},
+	{"GetSaveFileNameW", (PyCFunction)PyGetSaveFileNameW, METH_VARARGS | METH_KEYWORDS},
+	{"SystemParametersInfo", (PyCFunction)PySystemParametersInfo, METH_VARARGS | METH_KEYWORDS},
+	{"DrawTextW", (PyCFunction)PyDrawTextW, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

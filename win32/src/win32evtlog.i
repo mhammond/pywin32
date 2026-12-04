@@ -507,7 +507,6 @@ static PyObject *PyEvtOpenChannelEnum(PyObject *self, PyObject *args, PyObject *
 		return PyWin_SetAPIError("EvtOpenChannelEnum");
 	return PyWinObject_FromEVT_HANDLE(enum_handle);
 }
-PyCFunction pfnPyEvtOpenChannelEnum = (PyCFunction) PyEvtOpenChannelEnum;
 
 
 // Helper function to convert a list of strings double zero terminated
@@ -609,7 +608,6 @@ static PyObject *PyEvtFormatMessage(PyObject *self, PyObject *args, PyObject *kw
 
 	return FormatMessageInternal(metadata_handle, event_handle, flags, resourceId);
 }
-PyCFunction pfnPyEvtFormatMessage = (PyCFunction) PyEvtFormatMessage;
 
 // @pyswig str|EvtNextChannelPath|Retrieves a channel path from an enumeration
 // @rdesc Returns None at end of enumeration
@@ -657,7 +655,6 @@ static PyObject *PyEvtNextChannelPath(PyObject *self, PyObject *args, PyObject *
 		free(buf);
 	return ret;
 }
-PyCFunction pfnPyEvtNextChannelPath = (PyCFunction) PyEvtNextChannelPath;
 
 // @pyswig <o PyEVT_HANDLE>|EvtOpenLog|Opens an event log or exported log archive
 // @comm Accepts keyword args
@@ -683,7 +680,6 @@ static PyObject *PyEvtOpenLog(PyObject *self, PyObject *args, PyObject *kwargs)
 		return PyWin_SetAPIError("EvtOpenLog");
 	return PyWinObject_FromEVT_HANDLE(log_handle);
 }
-PyCFunction pfnPyEvtOpenLog = (PyCFunction) PyEvtOpenLog;
 
 // @pyswig |EvtClearLog|Clears an event log and optionally exports events to an archive
 // @comm Accepts keyword args
@@ -714,7 +710,6 @@ static PyObject *PyEvtClearLog(PyObject *self, PyObject *args, PyObject *kwargs)
 		}
 	return PyWin_SetAPIError("EvtClearLog");
 }
-PyCFunction pfnPyEvtClearLog = (PyCFunction) PyEvtClearLog;
 
 // @pyswig |EvtExportLog|Exports events from a channel or log file
 // @comm Accepts keyword args
@@ -748,7 +743,6 @@ static PyObject *PyEvtExportLog(PyObject *self, PyObject *args, PyObject *kwargs
 		}
 	return PyWin_SetAPIError("EvtExportLog");
 }
-PyCFunction pfnPyEvtExportLog = (PyCFunction) PyEvtExportLog;
 
 // @pyswig |EvtArchiveExportedLog|Localizes an exported event log file
 // @comm Accepts keyword args
@@ -779,7 +773,6 @@ static PyObject *PyEvtArchiveExportedLog(PyObject *self, PyObject *args, PyObjec
 		}
 	return PyWin_SetAPIError("EvtArchiveExportedLog");
 }
-PyCFunction pfnPyEvtArchiveExportedLog = (PyCFunction) PyEvtArchiveExportedLog;
 
 // @pyswig str|EvtGetExtendedStatus|Returns additional error info from last Evt* call
 static PyObject *PyEvtGetExtendedStatus(PyObject *self, PyObject *args)
@@ -843,7 +836,6 @@ static PyObject *PyEvtQuery(PyObject *self, PyObject *args, PyObject *kwargs)
 		return PyWin_SetAPIError("EvtQuery");
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtQuery = (PyCFunction) PyEvtQuery;
 
 // @pyswig (<o PyEVT_HANDLE>,...)|EvtNext|Returns events from a query
 // @rdesc Returns a tuple of handles to events.  If no items are available, returns
@@ -896,7 +888,6 @@ static PyObject *PyEvtNext(PyObject *self, PyObject *args, PyObject *kwargs)
 	free(events);
 	return ret;
 }
-PyCFunction pfnPyEvtNext = (PyCFunction) PyEvtNext;
 
 // @pyswig |EvtSeek|Changes the current position in a result set
 // @comm Accepts keyword args
@@ -922,7 +913,6 @@ static PyObject *PyEvtSeek(PyObject *self, PyObject *args, PyObject *kwargs)
 	Py_INCREF(Py_None);
 	return Py_None;;
 }
-PyCFunction pfnPyEvtSeek = (PyCFunction) PyEvtSeek;
 
 // @pyswig <o PyEVT_HANDLE>|EvtCreateRenderContext|Creates a render context
 // @comm Accepts keyword args
@@ -946,7 +936,6 @@ static PyObject* PyEvtCreateRenderContext(PyObject *self, PyObject *args, PyObje
 
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtCreateRenderContext = (PyCFunction) PyEvtCreateRenderContext;
 
 // Returns a list of Event Values in the same order as returned by the EvtRender function
 static PyObject *RenderEventValues(EVT_HANDLE render_context, EVT_HANDLE event)
@@ -1065,7 +1054,6 @@ static PyObject *PyEvtRender(PyObject *self, PyObject *args, PyObject *kwargs)
 	free(buf);
 	return ret;
 }
-PyCFunction pfnPyEvtRender = (PyCFunction) PyEvtRender;
 
 
 DWORD CALLBACK PyEvtSubscribe_callback(
@@ -1156,7 +1144,6 @@ static PyObject *PyEvtSubscribe(PyObject *self, PyObject *args, PyObject *kwargs
 		return PyWin_SetAPIError("EvtSubscribe");
 	return PyWinObject_FromEVT_HANDLE(ret, obuserdata);
 }
-PyCFunction pfnPyEvtSubscribe = (PyCFunction) PyEvtSubscribe;
 
 // @pyswig <o PyEVT_HANDLE>|EvtCreateBookmark|Creates a bookmark
 // @comm Accepts keyword args
@@ -1179,7 +1166,6 @@ static PyObject *PyEvtCreateBookmark(PyObject *self, PyObject *args, PyObject *k
 		return PyWin_SetAPIError("EvtCreateBookmark");
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtCreateBookmark = (PyCFunction) PyEvtCreateBookmark;
 
 // @pyswig <o PyEVT_HANDLE>|EvtUpdateBookmark|Repositions a bookmark to an event
 // @comm Accepts keyword args
@@ -1201,7 +1187,6 @@ static PyObject *PyEvtUpdateBookmark(PyObject *self, PyObject *args, PyObject *k
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPyEvtUpdateBookmark = (PyCFunction) PyEvtUpdateBookmark;
 
 PyObject *PyList_FromEVT_VARIANTArray(PEVT_VARIANT val)
 {
@@ -1450,7 +1435,6 @@ static PyObject *PyEvtGetChannelConfigProperty(PyObject *self, PyObject *args, P
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetChannelConfigProperty = (PyCFunction) PyEvtGetChannelConfigProperty;
 
 // @pyswig <o PyEVT_HANDLE>|EvtOpenChannelConfig|Opens channel configuration
 // @comm Accepts keyword args
@@ -1475,7 +1459,6 @@ static PyObject *PyEvtOpenChannelConfig(PyObject *self, PyObject *args, PyObject
 		return PyWin_SetAPIError("EvtOpenChannelConfig");
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtOpenChannelConfig = (PyCFunction) PyEvtOpenChannelConfig;
 
 void PyWinObject_FreeEVT_RPC_LOGIN(EVT_RPC_LOGIN *erl)
 {
@@ -1539,7 +1522,6 @@ static PyObject *PyEvtOpenSession(PyObject *self, PyObject *args, PyObject *kwar
 		return PyWin_SetAPIError("EvtOpenSession");
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtOpenSession = (PyCFunction) PyEvtOpenSession;
 
 // @pyswig <o PyEVT_HANDLE>|EvtOpenPublisherEnum|Begins an enumeration of event publishers
 // @comm Accepts keyword args
@@ -1559,7 +1541,6 @@ static PyObject *PyEvtOpenPublisherEnum(PyObject *self, PyObject *args, PyObject
 		return PyWin_SetAPIError("EvtOpenPublisherEnum");
 	return PyWinObject_FromEVT_HANDLE(enum_handle);
 }
-PyCFunction pfnPyEvtOpenPublisherEnum = (PyCFunction) PyEvtOpenPublisherEnum;
 
 // @pyswig str|EvtNextPublisherId|Returns the next publisher from an enumeration
 // @rdesc Returns None at end of enumeration
@@ -1606,7 +1587,6 @@ static PyObject *PyEvtNextPublisherId(PyObject *self, PyObject *args, PyObject *
 		free(buf);
 	return ret;
 }
-PyCFunction pfnPyEvtNextPublisherId = (PyCFunction) PyEvtNextPublisherId;
 
 // @pyswig <o PyEVT_HANDLE>|EvtOpenPublisherMetadata|Opens a publisher to retrieve properties using <om win32evtlog.EvtGetPublisherMetadataProperty>
 // @comm Accepts keyword args
@@ -1639,7 +1619,6 @@ static PyObject *PyEvtOpenPublisherMetadata(PyObject *self, PyObject *args, PyOb
 		return PyWin_SetAPIError("EvtOpenPublisherMetadata");
 	return PyWinObject_FromEVT_HANDLE(ret);
 }
-PyCFunction pfnPyEvtOpenPublisherMetadata = (PyCFunction) PyEvtOpenPublisherMetadata;
 
 // @pyswig (object, int)|EvtGetPublisherMetadataProperty|Retrieves a property from an event publisher
 // @comm Accepts keyword args
@@ -1682,7 +1661,6 @@ static PyObject *PyEvtGetPublisherMetadataProperty(PyObject *self, PyObject *arg
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetPublisherMetadataProperty = (PyCFunction) PyEvtGetPublisherMetadataProperty;
 
 // @pyswig <o PyEVT_HANDLE>|EvtOpenEventMetadataEnum|Enumerates the events that a publisher provides
 // @comm Accepts keyword args
@@ -1702,7 +1680,6 @@ static PyObject *PyEvtOpenEventMetadataEnum(PyObject *self, PyObject *args, PyOb
 		return PyWin_SetAPIError("EvtOpenEventMetadataEnum");
 	return PyWinObject_FromEVT_HANDLE(enum_handle);
 }
-PyCFunction pfnPyEvtOpenEventMetadataEnum = (PyCFunction) PyEvtOpenEventMetadataEnum;
 
 // @pyswig <o PyEVT_HANDLE>|EvtNextEventMetadata|Retrieves the next item from an event metadata enumeration
 // @comm Accepts keyword args
@@ -1728,7 +1705,6 @@ static PyObject *PyEvtNextEventMetadata(PyObject *self, PyObject *args, PyObject
 		}
 	return PyWin_SetAPIError("EvtNextEventMetadata");
 }
-PyCFunction pfnPyEvtNextEventMetadata = (PyCFunction) PyEvtNextEventMetadata;
 
 // @pyswig (object, int)|EvtGetEventMetadataProperty|Retrieves a property from an event publisher
 // @comm Accepts keyword args
@@ -1769,7 +1745,6 @@ static PyObject *PyEvtGetEventMetadataProperty(PyObject *self, PyObject *args, P
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetEventMetadataProperty = (PyCFunction) PyEvtGetEventMetadataProperty;
 
 // @pyswig (object, int)|EvtGetLogInfo|Retrieves log file or channel information
 // @comm Accepts keyword args
@@ -1808,7 +1783,6 @@ static PyObject *PyEvtGetLogInfo(PyObject *self, PyObject *args, PyObject *kwarg
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetLogInfo = (PyCFunction) PyEvtGetLogInfo;
 
 // @pyswig (object, int)|EvtGetEventInfo|Retrieves information about the source of an event
 // @comm Accepts keyword args
@@ -1847,7 +1821,6 @@ static PyObject *PyEvtGetEventInfo(PyObject *self, PyObject *args, PyObject *kwa
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetEventInfo = (PyCFunction) PyEvtGetEventInfo;
 
 // @pyswig int|EvtGetObjectArraySize|Returns the size of an array of event objects
 // @comm Accepts keyword args
@@ -1867,7 +1840,6 @@ static PyObject *PyEvtGetObjectArraySize(PyObject *self, PyObject *args, PyObjec
 		return PyWin_SetAPIError("EvtGetObjectArraySize");
 	return PyLong_FromUnsignedLong(size);
 }
-PyCFunction pfnPyEvtGetObjectArraySize = (PyCFunction) PyEvtGetObjectArraySize;
 
 // @pyswig (object, int)|EvtGetObjectArrayProperty|Retrieves an item from an object array
 // @comm Accepts keyword args
@@ -1908,81 +1880,18 @@ static PyObject *PyEvtGetObjectArrayProperty(PyObject *self, PyObject *args, PyO
 	free(val);
 	return ret;
 }
-PyCFunction pfnPyEvtGetObjectArrayProperty = (PyCFunction) PyEvtGetObjectArrayProperty;
 %}
 
 
-%native (EvtCreateRenderContext) pfnPyEvtCreateRenderContext;
-%native (EvtFormatMessage) pfnPyEvtFormatMessage;
-%native (EvtOpenChannelEnum) pfnPyEvtOpenChannelEnum;
-%native (EvtNextChannelPath) pfnPyEvtNextChannelPath;
-%native (EvtOpenLog) pfnPyEvtOpenLog;
-%native (EvtClearLog) pfnPyEvtClearLog;
-%native (EvtExportLog) pfnPyEvtExportLog;
-%native (EvtArchiveExportedLog) pfnPyEvtArchiveExportedLog;
 %native (EvtGetExtendedStatus) PyEvtGetExtendedStatus;
-%native (EvtQuery) pfnPyEvtQuery;
-%native (EvtNext) pfnPyEvtNext;
-%native (EvtSeek) pfnPyEvtSeek;
-%native (EvtRender) pfnPyEvtRender;
-%native (EvtSubscribe) pfnPyEvtSubscribe;
-%native (EvtCreateBookmark) pfnPyEvtCreateBookmark;
-%native (EvtUpdateBookmark) pfnPyEvtUpdateBookmark;
-%native (EvtGetChannelConfigProperty) pfnPyEvtGetChannelConfigProperty;
-%native (EvtOpenChannelConfig) pfnPyEvtOpenChannelConfig;
-%native (EvtOpenSession) pfnPyEvtOpenSession;
-%native (EvtOpenPublisherEnum) pfnPyEvtOpenPublisherEnum;
-%native (EvtNextPublisherId) pfnPyEvtNextPublisherId;
-%native (EvtOpenPublisherMetadata) pfnPyEvtOpenPublisherMetadata;
-%native (EvtGetPublisherMetadataProperty) pfnPyEvtGetPublisherMetadataProperty;
-%native (EvtOpenEventMetadataEnum) pfnPyEvtOpenEventMetadataEnum;
-%native (EvtNextEventMetadata) pfnPyEvtNextEventMetadata;
-%native (EvtGetEventMetadataProperty) pfnPyEvtGetEventMetadataProperty;
-%native (EvtGetLogInfo) pfnPyEvtGetLogInfo;
-%native (EvtGetEventInfo) pfnPyEvtGetEventInfo;
-%native (EvtGetObjectArraySize) pfnPyEvtGetObjectArraySize;
-%native (EvtGetObjectArrayProperty) pfnPyEvtGetObjectArrayProperty;
 
 
 %init %{
     if (PyType_Ready(&PyEventLogRecordType) == -1)
         PYWIN_MODULE_INIT_RETURN_ERROR;
 
-    for (PyMethodDef *pmd = win32evtlogMethods;pmd->ml_name;pmd++)
-        if   ((strcmp(pmd->ml_name, "EvtOpenChannelEnum")==0)
-			||(strcmp(pmd->ml_name, "EvtCreateRenderContext")==0)
-			||(strcmp(pmd->ml_name, "EvtFormatMessage")==0)
-			||(strcmp(pmd->ml_name, "EvtNextChannelPath")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenLog")==0)
-			||(strcmp(pmd->ml_name, "EvtClearLog")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenSession")==0)
-			||(strcmp(pmd->ml_name, "EvtExportLog")==0)
-			||(strcmp(pmd->ml_name, "EvtArchiveExportedLog")==0)
-			||(strcmp(pmd->ml_name, "EvtQuery")==0)
-			||(strcmp(pmd->ml_name, "EvtNext")==0)
-			||(strcmp(pmd->ml_name, "EvtSeek")==0)
-			||(strcmp(pmd->ml_name, "EvtRender")==0)
-			||(strcmp(pmd->ml_name, "EvtSubscribe")==0)
-			||(strcmp(pmd->ml_name, "EvtCreateBookmark")==0)
-			||(strcmp(pmd->ml_name, "EvtUpdateBookmark")==0)
-			||(strcmp(pmd->ml_name, "EvtGetChannelConfigProperty")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenChannelConfig")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenSession")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenPublisherEnum")==0)
-			||(strcmp(pmd->ml_name, "EvtNextPublisherId")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenPublisherMetadata")==0)
-			||(strcmp(pmd->ml_name, "EvtGetPublisherMetadataProperty")==0)
-			||(strcmp(pmd->ml_name, "EvtOpenEventMetadataEnum")==0)
-			||(strcmp(pmd->ml_name, "EvtNextEventMetadata")==0)
-			||(strcmp(pmd->ml_name, "EvtGetEventMetadataProperty")==0)
-			||(strcmp(pmd->ml_name, "EvtGetLogInfo")==0)
-			||(strcmp(pmd->ml_name, "EvtGetEventInfo")==0)
-			||(strcmp(pmd->ml_name, "EvtGetObjectArraySize")==0)
-			||(strcmp(pmd->ml_name, "EvtGetObjectArrayProperty")==0)
-			){
-			if (PyWin_SetMethodKeywords(m, pmd) == -1)
-				PYWIN_MODULE_INIT_RETURN_ERROR;
-			}
+    if (PyModule_AddFunctions(m, win32evtlogKwargsMethods) == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 // Used with EvtOpenLog
@@ -2182,3 +2091,40 @@ PyCFunction pfnPyEvtGetObjectArrayProperty = (PyCFunction) PyEvtGetObjectArrayPr
 #define EvtEventQueryIDs EvtEventQueryIDs
 #define EvtEventPath EvtEventPath
 #define EvtEventPropertyIdEND EvtEventPropertyIdEND
+
+%{
+// SWIG always registers %native functions as METH_VARARGS, without METH_KEYWORDS,
+// so these are added to the module by its init code instead.
+static PyMethodDef win32evtlogKwargsMethods[] = {
+	{"EvtOpenChannelEnum", (PyCFunction)PyEvtOpenChannelEnum, METH_VARARGS | METH_KEYWORDS},
+	{"EvtCreateRenderContext", (PyCFunction)PyEvtCreateRenderContext, METH_VARARGS | METH_KEYWORDS},
+	{"EvtFormatMessage", (PyCFunction)PyEvtFormatMessage, METH_VARARGS | METH_KEYWORDS},
+	{"EvtNextChannelPath", (PyCFunction)PyEvtNextChannelPath, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenLog", (PyCFunction)PyEvtOpenLog, METH_VARARGS | METH_KEYWORDS},
+	{"EvtClearLog", (PyCFunction)PyEvtClearLog, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenSession", (PyCFunction)PyEvtOpenSession, METH_VARARGS | METH_KEYWORDS},
+	{"EvtExportLog", (PyCFunction)PyEvtExportLog, METH_VARARGS | METH_KEYWORDS},
+	{"EvtArchiveExportedLog", (PyCFunction)PyEvtArchiveExportedLog, METH_VARARGS | METH_KEYWORDS},
+	{"EvtQuery", (PyCFunction)PyEvtQuery, METH_VARARGS | METH_KEYWORDS},
+	{"EvtNext", (PyCFunction)PyEvtNext, METH_VARARGS | METH_KEYWORDS},
+	{"EvtSeek", (PyCFunction)PyEvtSeek, METH_VARARGS | METH_KEYWORDS},
+	{"EvtRender", (PyCFunction)PyEvtRender, METH_VARARGS | METH_KEYWORDS},
+	{"EvtSubscribe", (PyCFunction)PyEvtSubscribe, METH_VARARGS | METH_KEYWORDS},
+	{"EvtCreateBookmark", (PyCFunction)PyEvtCreateBookmark, METH_VARARGS | METH_KEYWORDS},
+	{"EvtUpdateBookmark", (PyCFunction)PyEvtUpdateBookmark, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetChannelConfigProperty", (PyCFunction)PyEvtGetChannelConfigProperty, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenChannelConfig", (PyCFunction)PyEvtOpenChannelConfig, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenPublisherEnum", (PyCFunction)PyEvtOpenPublisherEnum, METH_VARARGS | METH_KEYWORDS},
+	{"EvtNextPublisherId", (PyCFunction)PyEvtNextPublisherId, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenPublisherMetadata", (PyCFunction)PyEvtOpenPublisherMetadata, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetPublisherMetadataProperty", (PyCFunction)PyEvtGetPublisherMetadataProperty, METH_VARARGS | METH_KEYWORDS},
+	{"EvtOpenEventMetadataEnum", (PyCFunction)PyEvtOpenEventMetadataEnum, METH_VARARGS | METH_KEYWORDS},
+	{"EvtNextEventMetadata", (PyCFunction)PyEvtNextEventMetadata, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetEventMetadataProperty", (PyCFunction)PyEvtGetEventMetadataProperty, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetLogInfo", (PyCFunction)PyEvtGetLogInfo, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetEventInfo", (PyCFunction)PyEvtGetEventInfo, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetObjectArraySize", (PyCFunction)PyEvtGetObjectArraySize, METH_VARARGS | METH_KEYWORDS},
+	{"EvtGetObjectArrayProperty", (PyCFunction)PyEvtGetObjectArrayProperty, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

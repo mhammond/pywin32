@@ -89,25 +89,6 @@ static inline void PyWin_RestoreThread(PyThreadState *tstate)
         return NULL;
 #endif
 
-// The SWIG version we use doesn't support keyword arguments, so some SWIG modules switch
-// functions to METH_VARARGS | METH_KEYWORDS during init. By then, SWIG's generated init has
-// already created the module's function objects. CPython reads ml_flags on every call, but
-// PyPy copies them into the function object, so also replace that object with a new one.
-inline int PyWin_SetMethodKeywords(PyObject *module, PyMethodDef *pmd)
-{
-    pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
-    PyObject *module_name = PyObject_GetAttrString(module, "__name__");
-    if (!module_name)
-        return -1;
-    PyObject *func = PyCFunction_NewEx(pmd, module, module_name);
-    Py_DECREF(module_name);
-    if (!func)
-        return -1;
-    int rc = PyObject_SetAttrString(module, pmd->ml_name, func);
-    Py_DECREF(func);
-    return rc;
-}
-
 // Helpers for our types.
 // Macro to handle PyObject layout changes in Py3k
 #define PYWIN_OBJECT_HEAD PyVarObject_HEAD_INIT(NULL, 0)
