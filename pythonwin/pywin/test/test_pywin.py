@@ -34,6 +34,7 @@ def read_file(*args, **kw):
         return f.read()
 
 
+@unittest.skipIf(sys.implementation.name == "pypy", "Scintilla isn't built for PyPy")
 class T(unittest.TestCase):
     """Runs and tests the Pythonwin app & win32ui directly inside this process
     without booting a Pythonwin.exe process."""

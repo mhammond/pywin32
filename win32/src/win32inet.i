@@ -522,9 +522,7 @@ PyObject *PyInternetConnect(PyObject *self, PyObject *args, PyObject *kwargs)
 	*/
     return ret;
 }
-PyCFunction pfnPyInternetConnect = (PyCFunction)PyInternetConnect;
 %}
-%native (InternetConnect) pfnPyInternetConnect;
 
 // @pyswig |InternetOpen|Initializes an application's use of the Microsoft® Win32® Internet functions.
 PyHINTERNET InternetOpen(
@@ -608,9 +606,7 @@ done:
 	*/
 	return ret;
 }
-PyCFunction pfnPyInternetOpenUrl = (PyCFunction)PyInternetOpenUrl;
 %}
-%native (InternetOpenUrl) pfnPyInternetOpenUrl;
 
 %{
 // @pyswig string|InternetCanonicalizeUrl|Canonicalizes a URL, which includes
@@ -819,9 +815,7 @@ PyObject *PyFtpOpenFile(PyObject *self, PyObject *args, PyObject *kwargs)
 	*/
 	return ret;
 }
-PyCFunction pfnPyFtpOpenFile = (PyCFunction)PyFtpOpenFile;
 %}
-%native (FtpOpenFile) pfnPyFtpOpenFile;
 
 %{
 // @pyswig <o PyHINTERNET>|FtpCommand|Allows an application to send commands directly to an FTP server.
@@ -876,9 +870,7 @@ PyObject *PyFtpCommand(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeTCHAR(Command);
 	return ret;
 }
-PyCFunction pfnPyFtpCommand = (PyCFunction)PyFtpCommand;
 %}
-%native (FtpCommand) pfnPyFtpCommand;
 
 
 %{
@@ -1888,39 +1880,7 @@ PyObject *PySetUrlCacheGroupAttribute(PyObject *self, PyObject *args, PyObject *
 		}
 	return ret;
 };
-
-PyCFunction pfnPyFindFirstUrlCacheEntry = (PyCFunction)PyFindFirstUrlCacheEntry;
-PyCFunction pfnPyFindNextUrlCacheEntry = (PyCFunction)PyFindNextUrlCacheEntry;
-PyCFunction pfnPyFindFirstUrlCacheEntryEx = (PyCFunction)PyFindFirstUrlCacheEntryEx;
-PyCFunction pfnPyFindNextUrlCacheEntryEx = (PyCFunction)PyFindNextUrlCacheEntryEx;
-PyCFunction pfnPyFindCloseUrlCache = (PyCFunction)PyFindCloseUrlCache;
-PyCFunction pfnPyFindFirstUrlCacheGroup = (PyCFunction)PyFindFirstUrlCacheGroup;
-PyCFunction pfnPyFindNextUrlCacheGroup = (PyCFunction)PyFindNextUrlCacheGroup;
-PyCFunction pfnPyGetUrlCacheEntryInfo = (PyCFunction)PyGetUrlCacheEntryInfo;
-PyCFunction pfnPyDeleteUrlCacheGroup = (PyCFunction)PyDeleteUrlCacheGroup;
-PyCFunction pfnPyCreateUrlCacheGroup = (PyCFunction)PyCreateUrlCacheGroup;
-PyCFunction pfnPyCreateUrlCacheEntry = (PyCFunction)PyCreateUrlCacheEntry;
-PyCFunction pfnPyCommitUrlCacheEntry = (PyCFunction)PyCommitUrlCacheEntry;
-PyCFunction pfnPySetUrlCacheEntryGroup = (PyCFunction)PySetUrlCacheEntryGroup;
-PyCFunction pfnPyGetUrlCacheGroupAttribute = (PyCFunction)PyGetUrlCacheGroupAttribute;
-PyCFunction pfnPySetUrlCacheGroupAttribute = (PyCFunction)PySetUrlCacheGroupAttribute;
 %}
-
-%native (FindFirstUrlCacheEntry) pfnPyFindFirstUrlCacheEntry;
-%native (FindNextUrlCacheEntry) pfnPyFindNextUrlCacheEntry;
-%native (FindFirstUrlCacheEntryEx) pfnPyFindFirstUrlCacheEntryEx;
-%native (FindNextUrlCacheEntryEx) pfnPyFindNextUrlCacheEntryEx;
-%native (FindCloseUrlCache) pfnPyFindCloseUrlCache;
-%native (FindFirstUrlCacheGroup) pfnPyFindFirstUrlCacheGroup;
-%native (FindNextUrlCacheGroup) pfnPyFindNextUrlCacheGroup;
-%native (GetUrlCacheEntryInfo) pfnPyGetUrlCacheEntryInfo;
-%native (DeleteUrlCacheGroup) pfnPyDeleteUrlCacheGroup;
-%native (CreateUrlCacheGroup) pfnPyCreateUrlCacheGroup;
-%native (CreateUrlCacheEntry) pfnPyCreateUrlCacheEntry;
-%native (CommitUrlCacheEntry) pfnPyCommitUrlCacheEntry;
-%native (SetUrlCacheEntryGroup) pfnPySetUrlCacheEntryGroup;
-%native (GetUrlCacheGroupAttribute) pfnPyGetUrlCacheGroupAttribute;
-%native (SetUrlCacheGroupAttribute) pfnPySetUrlCacheGroupAttribute;
 
 // @pyswig |DeleteUrlCacheEntry|Deletes the cache entry for a URL
 // @pyparm str|UrlName||Cached url to be deleted
@@ -1944,28 +1904,34 @@ extern PyObject *PyWinHttpOpen(PyObject *, PyObject *);
 	HMODULE	hmod = PyWin_GetOrLoadLibraryHandle("wininet.dll");
 	assert(hmod);
 	PyWin_RegisterErrorMessageModule(INTERNET_ERROR_BASE, INTERNET_ERROR_LAST, hmod);
-	for	(PyMethodDef *pmd =	win32inetMethods;pmd->ml_name;pmd++)
-		if	 ((strcmp(pmd->ml_name,	"InternetOpenUrl")==0)
-			||(strcmp(pmd->ml_name,	"FtpOpenFile")==0)
-			||(strcmp(pmd->ml_name,	"FtpCommand")==0)
-			||(strcmp(pmd->ml_name,	"InternetConnect")==0)
-			||(strcmp(pmd->ml_name, "FindFirstUrlCacheEntry")==0)
-			||(strcmp(pmd->ml_name, "FindNextUrlCacheEntry")==0)
-			||(strcmp(pmd->ml_name, "FindFirstUrlCacheEntryEx")==0)
-			||(strcmp(pmd->ml_name, "FindNextUrlCacheEntryEx")==0)
-			||(strcmp(pmd->ml_name, "FindCloseUrlCache")==0)
-			||(strcmp(pmd->ml_name, "FindFirstUrlCacheGroup")==0)
-			||(strcmp(pmd->ml_name, "FindNextUrlCacheGroup")==0)
-			||(strcmp(pmd->ml_name, "GetUrlCacheGroupAttribute")==0)
-			||(strcmp(pmd->ml_name, "GetUrlCacheEntryInfo")==0)
-			||(strcmp(pmd->ml_name, "DeleteUrlCacheGroup")==0)
-			||(strcmp(pmd->ml_name, "CreateUrlCacheGroup")==0)
-			||(strcmp(pmd->ml_name, "CreateUrlCacheEntry")==0)
-			||(strcmp(pmd->ml_name, "CommitUrlCacheEntry")==0)
-			||(strcmp(pmd->ml_name, "SetUrlCacheEntryGroup")==0)
-			||(strcmp(pmd->ml_name, "SetUrlCacheGroupAttribute")==0)
-			){
-			pmd->ml_flags =	METH_VARARGS | METH_KEYWORDS;
-			}
+	if (PyModule_AddFunctions(m, win32inetKwargsMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 	init_winhttp_stuff();
+%}
+
+%{
+// SWIG always registers %native functions as METH_VARARGS, without METH_KEYWORDS,
+// so these are added to the module by its init code instead.
+static PyMethodDef win32inetKwargsMethods[] = {
+	{"InternetOpenUrl", (PyCFunction)PyInternetOpenUrl, METH_VARARGS | METH_KEYWORDS},
+	{"FtpOpenFile", (PyCFunction)PyFtpOpenFile, METH_VARARGS | METH_KEYWORDS},
+	{"FtpCommand", (PyCFunction)PyFtpCommand, METH_VARARGS | METH_KEYWORDS},
+	{"InternetConnect", (PyCFunction)PyInternetConnect, METH_VARARGS | METH_KEYWORDS},
+	{"FindFirstUrlCacheEntry", (PyCFunction)PyFindFirstUrlCacheEntry, METH_VARARGS | METH_KEYWORDS},
+	{"FindNextUrlCacheEntry", (PyCFunction)PyFindNextUrlCacheEntry, METH_VARARGS | METH_KEYWORDS},
+	{"FindFirstUrlCacheEntryEx", (PyCFunction)PyFindFirstUrlCacheEntryEx, METH_VARARGS | METH_KEYWORDS},
+	{"FindNextUrlCacheEntryEx", (PyCFunction)PyFindNextUrlCacheEntryEx, METH_VARARGS | METH_KEYWORDS},
+	{"FindCloseUrlCache", (PyCFunction)PyFindCloseUrlCache, METH_VARARGS | METH_KEYWORDS},
+	{"FindFirstUrlCacheGroup", (PyCFunction)PyFindFirstUrlCacheGroup, METH_VARARGS | METH_KEYWORDS},
+	{"FindNextUrlCacheGroup", (PyCFunction)PyFindNextUrlCacheGroup, METH_VARARGS | METH_KEYWORDS},
+	{"GetUrlCacheGroupAttribute", (PyCFunction)PyGetUrlCacheGroupAttribute, METH_VARARGS | METH_KEYWORDS},
+	{"GetUrlCacheEntryInfo", (PyCFunction)PyGetUrlCacheEntryInfo, METH_VARARGS | METH_KEYWORDS},
+	{"DeleteUrlCacheGroup", (PyCFunction)PyDeleteUrlCacheGroup, METH_VARARGS | METH_KEYWORDS},
+	{"CreateUrlCacheGroup", (PyCFunction)PyCreateUrlCacheGroup, METH_VARARGS | METH_KEYWORDS},
+	{"CreateUrlCacheEntry", (PyCFunction)PyCreateUrlCacheEntry, METH_VARARGS | METH_KEYWORDS},
+	{"CommitUrlCacheEntry", (PyCFunction)PyCommitUrlCacheEntry, METH_VARARGS | METH_KEYWORDS},
+	{"SetUrlCacheEntryGroup", (PyCFunction)PySetUrlCacheEntryGroup, METH_VARARGS | METH_KEYWORDS},
+	{"SetUrlCacheGroupAttribute", (PyCFunction)PySetUrlCacheGroupAttribute, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
 %}

@@ -460,9 +460,7 @@ PyObject *py_DeviceIoControl(PyObject *self, PyObject *args, PyObject *kwargs)
 		}
 	return ret;
 }
-PyCFunction pfnpy_DeviceIoControl=(PyCFunction)py_DeviceIoControl;
 %}
-%native(DeviceIoControl) pfnpy_DeviceIoControl;
 
 
 %native (OVERLAPPED) PyWinMethod_NewOVERLAPPED;
@@ -722,9 +720,7 @@ static PyObject *PySetFileTime (PyObject *self, PyObject *args, PyObject *kwargs
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPySetFileTime = (PyCFunction)PySetFileTime;
 %}
-%native(SetFileTime) pfnPySetFileTime;
 
 %{
 // @pyswig tuple|GetFileInformationByHandle|Retrieves file information for a specified file.
@@ -1681,9 +1677,7 @@ static PyObject *py_TransmitFile( PyObject *self, PyObject *args, PyObject *kwar
 		return PyLong_FromLong(rc);
 	return PyWin_SetAPIError("TransmitFile", rc);
 }
-PyCFunction pfnpy_TransmitFile=(PyCFunction)py_TransmitFile;
 %}
-%native(TransmitFile) pfnpy_TransmitFile;
 
 ////////////////////////////////////////////////////////////////////////////////
 %{
@@ -1808,9 +1802,7 @@ static PyObject *py_ConnectEx( PyObject *self, PyObject *args, PyObject *kwargs 
 		return Py_BuildValue("ii", rc, sent);
 	return PyWin_SetAPIError("ConnectEx", rc);
 }
-PyCFunction pfnpy_ConnectEx=(PyCFunction)py_ConnectEx;
 %}
-%native(ConnectEx) pfnpy_ConnectEx;
 
 ////////////////////////////////////////////////////////////////////////////////
 %native(AcceptEx) MyAcceptEx;
@@ -2828,7 +2820,6 @@ py_SetVolumeMountPoint(PyObject	*self, PyObject	*args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(mount_point);
 	return ret;
 }
-PyCFunction pfnpy_SetVolumeMountPoint=(PyCFunction)py_SetVolumeMountPoint;
 
 // @pyswig |DeleteVolumeMountPoint|Unmounts the volume from the specified volume mount point.
 // @comm Accepts keyword args.
@@ -2857,7 +2848,6 @@ py_DeleteVolumeMountPoint(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(mount_point);
 	return ret;
 }
-PyCFunction pfnpy_DeleteVolumeMountPoint=(PyCFunction)py_DeleteVolumeMountPoint;
 
 // @pyswig string|GetVolumeNameForVolumeMountPoint|Returns unique volume name.
 // @comm Accepts keyword args.
@@ -2882,7 +2872,6 @@ static PyObject *py_GetVolumeNameForVolumeMountPoint(PyObject *self, PyObject *a
 	PyWinObject_FreeWCHAR(mount_point);
 	return ret;
 }
-PyCFunction pfnpy_GetVolumeNameForVolumeMountPoint=(PyCFunction)py_GetVolumeNameForVolumeMountPoint;
 
 // @pyswig string|GetVolumePathName|Returns volume mount point for a path
 // @comm Api gives no indication of how much memory is needed, so function assumes returned path
@@ -2923,7 +2912,6 @@ static PyObject *py_GetVolumePathName(PyObject *self, PyObject *args, PyObject *
 		free(mount_point);
 	return ret;
 }
-PyCFunction pfnpy_GetVolumePathName=(PyCFunction)py_GetVolumePathName;
 
 // @pyswig [string,...]|GetVolumePathNamesForVolumeName|Returns mounted paths for a volume
 // @comm Accepts keyword args
@@ -2964,7 +2952,6 @@ static PyObject *py_GetVolumePathNamesForVolumeName(PyObject *self, PyObject *ar
 		free(paths);
 	return ret;
 }
-PyCFunction pfnpy_GetVolumePathNamesForVolumeName=(PyCFunction)py_GetVolumePathNamesForVolumeName;
 
 // @pyswig |CreateHardLink|Establishes an NTFS hard link between an existing file and a new file.
 static PyObject*
@@ -3020,7 +3007,6 @@ py_CreateHardLink(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(existing_file);
 	return ret;
 }
-PyCFunction pfnpy_CreateHardLink=(PyCFunction)py_CreateHardLink;
 
 // @pyswig |CreateSymbolicLink|Creates a symbolic link (reparse point)
 static PyObject *py_CreateSymbolicLink(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -3060,7 +3046,6 @@ static PyObject *py_CreateSymbolicLink(PyObject *self, PyObject *args, PyObject 
 	PyWinObject_FreeWCHAR(targetname);
 	return ret;
 }
-PyCFunction pfnpy_CreateSymbolicLink=(PyCFunction)py_CreateSymbolicLink;
 
 // @pyswig |EncryptFile|Encrypts specified file (requires Win2k or higher and NTFS)
 static PyObject*
@@ -3577,7 +3562,6 @@ static PyObject *py_DuplicateEncryptionInfoFile(PyObject *self, PyObject *args, 
 	PyWinObject_FreeWCHAR(dst);
 	return ret;
 }
-PyCFunction pfnpy_DuplicateEncryptionInfoFile=(PyCFunction)py_DuplicateEncryptionInfoFile;
 
 // @pyswig (int, buffer, int)|BackupRead|Reads streams of data from a file
 // @comm Returns number of bytes read, data buffer, and context pointer for next operation
@@ -3846,7 +3830,6 @@ py_CopyFileEx(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(dst);
 	return ret;
 }
-PyCFunction pfnpy_CopyFileEx=(PyCFunction)py_CopyFileEx;
 
 // @pyswig |MoveFileWithProgress|Moves a file, and reports progress to a callback function
 // @comm Accepts keyword arguments.
@@ -3909,7 +3892,6 @@ py_MoveFileWithProgress(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(dst);
 	return ret;
 }
-PyCFunction pfnpy_MoveFileWithProgress=(PyCFunction)py_MoveFileWithProgress;
 
 // @pyswig |ReplaceFile|Replaces one file with another
 static PyObject*
@@ -4240,7 +4222,6 @@ static PyObject *py_CreateFileW(PyObject *self, PyObject *args, PyObject *kwargs
 		return PyWin_SetAPIError("CreateFileW");
 	return PyWinObject_FromHANDLE(hret);
 }
-PyCFunction pfnpy_CreateFileW=(PyCFunction)py_CreateFileW;
 
 // @pyswig |DeleteFileW|Deletes a file
 // @pyseeapi DeleteFile
@@ -4277,7 +4258,6 @@ static PyObject *py_DeleteFileW(PyObject *self, PyObject *args, PyObject *kwargs
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnpy_DeleteFileW=(PyCFunction)py_DeleteFileW;
 
 
 static PyObject *PyObject_FromFILEX_INFO(GET_FILEEX_INFO_LEVELS level, void *p)
@@ -4415,8 +4395,6 @@ static PyObject *py_GetFileAttributesExA(PyObject *self, PyObject *args, PyObjec
 {
 	return py_GetFileAttributesEx(self, args, kwargs, FALSE);
 }
-PyCFunction pfnpy_GetFileAttributesExW=(PyCFunction)py_GetFileAttributesExW;
-PyCFunction pfnpy_GetFileAttributesEx=(PyCFunction)py_GetFileAttributesExW;
 
 // @pyswig |SetFileAttributesW|Sets a file's attributes
 // @pyseeapi SetFileAttributes
@@ -4453,7 +4431,6 @@ static PyObject *py_SetFileAttributesW(PyObject *self, PyObject *args, PyObject 
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnpy_SetFileAttributesW=(PyCFunction)py_SetFileAttributesW;
 
 // @pyswig |CreateDirectoryExW|Creates a directory
 // @pyseeapi CreateDirectoryEx
@@ -4497,7 +4474,6 @@ static PyObject *py_CreateDirectoryExW(PyObject *self, PyObject *args, PyObject 
 	PyWinObject_FreeWCHAR(templatedir);
 	return ret;
 }
-PyCFunction pfnpy_CreateDirectoryExW=(PyCFunction)py_CreateDirectoryExW;
 
 // @pyswig |RemoveDirectory|Removes an existing directory
 // @pyseeapi RemoveDirectory
@@ -4534,7 +4510,6 @@ static PyObject *py_RemoveDirectory(PyObject *self, PyObject *args, PyObject *kw
 	PyWinObject_FreeWCHAR(dirname);
 	return ret;
 }
-PyCFunction pfnpy_RemoveDirectory=(PyCFunction)py_RemoveDirectory;
 
 // @pyswig list|FindFilesW|Retrieves a list of matching filenames, using the Windows Unicode API.  An interface to the API FindFirstFileW/FindNextFileW/Find close functions.
 // @comm Accepts keyword args.
@@ -4602,7 +4577,6 @@ static PyObject *py_FindFilesW(PyObject *self, PyObject *args, PyObject *kwargs)
 	}
 	return retList;
 }
-PyCFunction pfnpy_FindFilesW=(PyCFunction)py_FindFilesW;
 
 // @pyswig iterator|FindFilesIterator|Returns an interator based on
 // FindFirstFile/FindNextFile. Similar to <om win32file.FindFiles>, but
@@ -4656,7 +4630,6 @@ static PyObject *py_FindFilesIterator(PyObject *self, PyObject *args, PyObject *
 	// @rdesc The result is a Python iterator, with each next() method
 	// returning a <o WIN32_FIND_DATA> tuple.
 }
-PyCFunction pfnpy_FindFilesIterator=(PyCFunction)py_FindFilesIterator;
 
 // @pyswig [(long, string),...]|FindStreams|List the data streams for a file
 // @rdesc Returns a list of tuples containing each stream's size and name
@@ -4714,7 +4687,6 @@ static PyObject *py_FindStreams(PyObject *self, PyObject *args, PyObject *kwargs
 	FindClose(hfind);
 	return ret;
 }
-PyCFunction pfnpy_FindStreams=(PyCFunction)py_FindStreams;
 
 // @pyswig [string,...]|FindFileNames|Enumerates hard links that point to specified file
 // @comm This uses the API functions FindFirstFileNameW, FindNextFileNameW and FindClose
@@ -4819,7 +4791,6 @@ static PyObject *py_FindFileNames(PyObject *self, PyObject *args, PyObject *kwar
 		free(linkname);
 	return ret;
 }
-PyCFunction pfnpy_FindFileNames=(PyCFunction)py_FindFileNames;
 
 // @pyswig string|GetFinalPathNameByHandle|Returns the file name for an open file handle
 // @pyseeapi GetFinalPathNameByHandle
@@ -4856,7 +4827,6 @@ static PyObject *py_GetFinalPathNameByHandle(PyObject *self, PyObject *args, PyO
 	free(path);
 	return ret;
 }
-PyCFunction pfnpy_GetFinalPathNameByHandle=(PyCFunction)py_GetFinalPathNameByHandle;
 
 // @pyswig [string,...]|SfcGetNextProtectedFile|Returns list of protected operating system files
 // @pyseeapi SfcGetNextProtectedFile
@@ -4971,7 +4941,6 @@ static PyObject *py_GetLongPathName(PyObject *self, PyObject *args, PyObject *kw
 		free(long_path);
 	return ret;
 }
-PyCFunction pfnpy_GetLongPathName=(PyCFunction)py_GetLongPathName;
 
 // @pyswig string|GetFullPathName|Returns full path for path passed in
 // @comm This function takes either a bytes a unicode string, and returns the same type
@@ -5066,7 +5035,6 @@ static PyObject *py_GetFullPathName(PyObject *self, PyObject *args, PyObject *kw
 		}
 	return ret;
 }
-PyCFunction pfnpy_GetFullPathName=(PyCFunction)py_GetFullPathName;
 
 // @pyswig int|Wow64DisableWow64FsRedirection|Disables file system redirection for 32-bit processes running on a 64-bit system
 // @rdesc Returns a state value to be passed to <om win32file.Wow64RevertWow64FsRedirection>
@@ -5312,7 +5280,6 @@ static PyObject *py_GetFileInformationByHandleEx(PyObject *self, PyObject *args,
 	free(buf);
 	return ret;
 }
-PyCFunction pfnpy_GetFileInformationByHandleEx=(PyCFunction)py_GetFileInformationByHandleEx;
 %}
 
 %{
@@ -5462,7 +5429,6 @@ static PyObject *py_SetFileInformationByHandle(PyObject *self, PyObject *args, P
 		}
 	return PyWin_SetAPIError("SetFileInformationByHandle");
 }
-PyCFunction pfnpy_SetFileInformationByHandle=(PyCFunction)py_SetFileInformationByHandle;
 %}
 
 %{
@@ -5488,7 +5454,6 @@ static PyObject *py_ReOpenFile(PyObject *self, PyObject *args, PyObject *kwargs)
 		return PyWin_SetAPIError("ReOpenFile");
 	return PyWinObject_FromHANDLE(hret);
 }
-PyCFunction pfnpy_ReOpenFile=(PyCFunction)py_ReOpenFile;
 %}
 
 %{
@@ -5535,18 +5500,10 @@ static PyObject *py_OpenFileById(PyObject *self, PyObject *args, PyObject *kwarg
 		return PyWin_SetAPIError("OpenFileById");
 	return PyWinObject_FromHANDLE(hret);
 }
-PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 %}
 
 
-%native (SetVolumeMountPoint) pfnpy_SetVolumeMountPoint;
-%native (DeleteVolumeMountPoint) pfnpy_DeleteVolumeMountPoint;
-%native (GetVolumeNameForVolumeMountPoint) pfnpy_GetVolumeNameForVolumeMountPoint;
-%native (GetVolumePathName) pfnpy_GetVolumePathName;
-%native (GetVolumePathNamesForVolumeName) pfnpy_GetVolumePathNamesForVolumeName;
 
-%native (CreateHardLink) pfnpy_CreateHardLink;
-%native (CreateSymbolicLink) pfnpy_CreateSymbolicLink;
 
 // end of win2k volume mount functions.
 %native (EncryptFile) py_EncryptFile;
@@ -5557,43 +5514,22 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 %native (QueryRecoveryAgentsOnEncryptedFile) py_QueryRecoveryAgentsOnEncryptedFile;
 %native (RemoveUsersFromEncryptedFile) py_RemoveUsersFromEncryptedFile;
 %native (AddUsersToEncryptedFile) py_AddUsersToEncryptedFile;
-%native (DuplicateEncryptionInfoFile) pfnpy_DuplicateEncryptionInfoFile;
 
 %native (BackupRead) py_BackupRead;
 %native (BackupSeek) py_BackupSeek;
 %native (BackupWrite) py_BackupWrite;
 %native (SetFileShortName) py_SetFileShortName;
-%native (CopyFileEx) pfnpy_CopyFileEx;
-%native (MoveFileWithProgress) pfnpy_MoveFileWithProgress;
 %native (ReplaceFile) py_ReplaceFile;
 %native (OpenEncryptedFileRaw) py_OpenEncryptedFileRaw;
 %native (ReadEncryptedFileRaw) py_ReadEncryptedFileRaw;
 %native (WriteEncryptedFileRaw) py_WriteEncryptedFileRaw;
 %native (CloseEncryptedFileRaw) py_CloseEncryptedFileRaw;
-%native (CreateFileW) pfnpy_CreateFileW;
-%native (DeleteFileW) pfnpy_DeleteFileW;
-%native (GetFileAttributesEx) pfnpy_GetFileAttributesEx;
-%native (GetFileAttributesExW) pfnpy_GetFileAttributesExW;
-%native (GetFileInformationByHandleEx) pfnpy_GetFileInformationByHandleEx;
-%native (SetFileInformationByHandle) pfnpy_SetFileInformationByHandle;
-%native (SetFileAttributesW) pfnpy_SetFileAttributesW;
-%native (CreateDirectoryExW) pfnpy_CreateDirectoryExW;
-%native (RemoveDirectory) pfnpy_RemoveDirectory;
-%native (FindFilesW) pfnpy_FindFilesW;
-%native (FindFilesIterator) pfnpy_FindFilesIterator;
-%native (FindStreams) pfnpy_FindStreams;
-%native (FindFileNames) pfnpy_FindFileNames;
-%native (GetFinalPathNameByHandle) pfnpy_GetFinalPathNameByHandle;
-%native (GetLongPathName) pfnpy_GetLongPathName;
-%native (GetFullPathName) pfnpy_GetFullPathName;
 
 %native (SfcGetNextProtectedFile) py_SfcGetNextProtectedFile;
 %native (SfcIsFileProtected) py_SfcIsFileProtected;
 
 %native (Wow64DisableWow64FsRedirection) py_Wow64DisableWow64FsRedirection;
 %native (Wow64RevertWow64FsRedirection) py_Wow64RevertWow64FsRedirection;
-%native (ReOpenFile) pfnpy_ReOpenFile;
-%native (OpenFileById) pfnpy_OpenFileById;
 
 
 %init %{
@@ -5610,41 +5546,8 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 
 	PyDateTime_IMPORT;
 
-	for (PyMethodDef *pmd = win32fileMethods;pmd->ml_name;pmd++)
-		if   ((strcmp(pmd->ml_name, "CreateFileW")==0)
-			||(strcmp(pmd->ml_name, "DeleteFileW")==0)
-			||(strcmp(pmd->ml_name, "MoveFileWithProgress")==0)
-			||(strcmp(pmd->ml_name, "CopyFileEx")==0)
-			||(strcmp(pmd->ml_name, "GetFileAttributesEx")==0)
-			||(strcmp(pmd->ml_name, "GetFileAttributesExW")==0)
-			||(strcmp(pmd->ml_name, "SetFileAttributesW")==0)
-			||(strcmp(pmd->ml_name, "CreateHardLink")==0)
-			||(strcmp(pmd->ml_name, "CreateSymbolicLink")==0)
-			||(strcmp(pmd->ml_name, "CreateDirectoryExW")==0)
-			||(strcmp(pmd->ml_name, "RemoveDirectory")==0)
-			||(strcmp(pmd->ml_name, "FindFilesW")==0)
-			||(strcmp(pmd->ml_name, "FindFilesIterator")==0)
-			||(strcmp(pmd->ml_name, "FindStreams")==0)
-			||(strcmp(pmd->ml_name, "FindFileNames")==0)
-			||(strcmp(pmd->ml_name, "GetFinalPathNameByHandle")==0)
-			||(strcmp(pmd->ml_name, "SetVolumeMountPoint")==0)
-			||(strcmp(pmd->ml_name, "DeleteVolumeMountPoint")==0)
-			||(strcmp(pmd->ml_name, "GetVolumeNameForVolumeMountPoint")==0)
-			||(strcmp(pmd->ml_name, "GetVolumePathName")==0)
-			||(strcmp(pmd->ml_name, "GetVolumePathNamesForVolumeName")==0)
-			||(strcmp(pmd->ml_name, "DuplicateEncryptionInfoFile")==0)
-			||(strcmp(pmd->ml_name, "GetLongPathName")==0)
-			||(strcmp(pmd->ml_name, "GetFullPathName")==0)
-			||(strcmp(pmd->ml_name, "GetFileInformationByHandleEx")==0)
-			||(strcmp(pmd->ml_name, "SetFileInformationByHandle")==0)
-			||(strcmp(pmd->ml_name, "DeviceIoControl")==0)
-			||(strcmp(pmd->ml_name, "TransmitFile")==0)
-			||(strcmp(pmd->ml_name, "ConnectEx")==0)
-			||(strcmp(pmd->ml_name, "ReOpenFile")==0)
-			||(strcmp(pmd->ml_name, "OpenFileById")==0)
-			||(strcmp(pmd->ml_name, "SetFileTime")==0)
-			)
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+	if (PyModule_AddFunctions(m, win32fileKwargsMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 #define EV_BREAK EV_BREAK // A break was detected on input.
@@ -5771,3 +5674,43 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 // used with OpenFileById
 #define FileIdType FileIdType
 #define ObjectIdType ObjectIdType
+
+%{
+// SWIG always registers %native functions as METH_VARARGS, without METH_KEYWORDS,
+// so these are added to the module by its init code instead.
+static PyMethodDef win32fileKwargsMethods[] = {
+	{"CreateFileW", (PyCFunction)py_CreateFileW, METH_VARARGS | METH_KEYWORDS},
+	{"DeleteFileW", (PyCFunction)py_DeleteFileW, METH_VARARGS | METH_KEYWORDS},
+	{"MoveFileWithProgress", (PyCFunction)py_MoveFileWithProgress, METH_VARARGS | METH_KEYWORDS},
+	{"CopyFileEx", (PyCFunction)py_CopyFileEx, METH_VARARGS | METH_KEYWORDS},
+	{"GetFileAttributesEx", (PyCFunction)py_GetFileAttributesExW, METH_VARARGS | METH_KEYWORDS},
+	{"GetFileAttributesExW", (PyCFunction)py_GetFileAttributesExW, METH_VARARGS | METH_KEYWORDS},
+	{"SetFileAttributesW", (PyCFunction)py_SetFileAttributesW, METH_VARARGS | METH_KEYWORDS},
+	{"CreateHardLink", (PyCFunction)py_CreateHardLink, METH_VARARGS | METH_KEYWORDS},
+	{"CreateSymbolicLink", (PyCFunction)py_CreateSymbolicLink, METH_VARARGS | METH_KEYWORDS},
+	{"CreateDirectoryExW", (PyCFunction)py_CreateDirectoryExW, METH_VARARGS | METH_KEYWORDS},
+	{"RemoveDirectory", (PyCFunction)py_RemoveDirectory, METH_VARARGS | METH_KEYWORDS},
+	{"FindFilesW", (PyCFunction)py_FindFilesW, METH_VARARGS | METH_KEYWORDS},
+	{"FindFilesIterator", (PyCFunction)py_FindFilesIterator, METH_VARARGS | METH_KEYWORDS},
+	{"FindStreams", (PyCFunction)py_FindStreams, METH_VARARGS | METH_KEYWORDS},
+	{"FindFileNames", (PyCFunction)py_FindFileNames, METH_VARARGS | METH_KEYWORDS},
+	{"GetFinalPathNameByHandle", (PyCFunction)py_GetFinalPathNameByHandle, METH_VARARGS | METH_KEYWORDS},
+	{"SetVolumeMountPoint", (PyCFunction)py_SetVolumeMountPoint, METH_VARARGS | METH_KEYWORDS},
+	{"DeleteVolumeMountPoint", (PyCFunction)py_DeleteVolumeMountPoint, METH_VARARGS | METH_KEYWORDS},
+	{"GetVolumeNameForVolumeMountPoint", (PyCFunction)py_GetVolumeNameForVolumeMountPoint, METH_VARARGS | METH_KEYWORDS},
+	{"GetVolumePathName", (PyCFunction)py_GetVolumePathName, METH_VARARGS | METH_KEYWORDS},
+	{"GetVolumePathNamesForVolumeName", (PyCFunction)py_GetVolumePathNamesForVolumeName, METH_VARARGS | METH_KEYWORDS},
+	{"DuplicateEncryptionInfoFile", (PyCFunction)py_DuplicateEncryptionInfoFile, METH_VARARGS | METH_KEYWORDS},
+	{"GetLongPathName", (PyCFunction)py_GetLongPathName, METH_VARARGS | METH_KEYWORDS},
+	{"GetFullPathName", (PyCFunction)py_GetFullPathName, METH_VARARGS | METH_KEYWORDS},
+	{"GetFileInformationByHandleEx", (PyCFunction)py_GetFileInformationByHandleEx, METH_VARARGS | METH_KEYWORDS},
+	{"SetFileInformationByHandle", (PyCFunction)py_SetFileInformationByHandle, METH_VARARGS | METH_KEYWORDS},
+	{"DeviceIoControl", (PyCFunction)py_DeviceIoControl, METH_VARARGS | METH_KEYWORDS},
+	{"TransmitFile", (PyCFunction)py_TransmitFile, METH_VARARGS | METH_KEYWORDS},
+	{"ConnectEx", (PyCFunction)py_ConnectEx, METH_VARARGS | METH_KEYWORDS},
+	{"ReOpenFile", (PyCFunction)py_ReOpenFile, METH_VARARGS | METH_KEYWORDS},
+	{"OpenFileById", (PyCFunction)py_OpenFileById, METH_VARARGS | METH_KEYWORDS},
+	{"SetFileTime", (PyCFunction)PySetFileTime, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

@@ -18,6 +18,34 @@
 #include "structmember.h"
 #include "windows.h"
 
+#ifdef PYPY_VERSION
+// We allocate many objects ourselves (C++ `new`, malloc), then rely on _Py_NewReference setting ob_refcnt to 1,
+// like CPython does. PyPy's increments ob_refcnt instead, so it starts from whatever that memory held.
+// Leftovers at or above PyPy's REFCNT_FROM_PYPY tag make PyPy treat the object as one it allocated,
+// and use the heap metadata before it as its hidden ob_pypy_link, causing intermittent access violations.
+// https://github.com/pypy/pypy/issues/5822
+// PyPy's _Py_NewReference does nothing else, so set the count directly.
+static inline void PyWin_NewReference(PyObject *op) { op->ob_refcnt = 1; }
+#define _Py_NewReference PyWin_NewReference
+
+// CPython preserves the thread's last-error value across re-acquiring the GIL, PyPy doesn't.
+// We often call GetLastError()/WSAGetLastError() after Py_END_ALLOW_THREADS,
+// which would then read 0 instead of the error set by the API call (eg: missing ERROR_IO_PENDING).
+// https://github.com/pypy/pypy/issues/5862
+static inline void PyWin_RestoreThread(PyThreadState *tstate)
+{
+    DWORD err = GetLastError();
+    PyEval_RestoreThread(tstate);
+    SetLastError(err);
+}
+#undef Py_BLOCK_THREADS
+#define Py_BLOCK_THREADS PyWin_RestoreThread(_save);
+#undef Py_END_ALLOW_THREADS
+#define Py_END_ALLOW_THREADS \
+    PyWin_RestoreThread(_save); \
+    }
+#endif
+
 // Helpers for our modules.
 // Some macros to help the pywin32 modules co-exist in py2x and py3k.
 // Creates and initializes local variables called 'module' and 'dict'.

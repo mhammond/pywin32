@@ -5,6 +5,7 @@ import pythoncom
 import win32clipboard
 import win32con
 import winerror
+from pywin32_testutil import expected_failure_if_never_freed
 from win32com.server.exception import COMException
 from win32com.server.util import NewEnum, wrap
 
@@ -143,6 +144,7 @@ class ClipboardTester(unittest.TestCase):
         # it must return it too.
         self.assertTrue(got, b"Hello again!\0")
 
+    @expected_failure_if_never_freed
     def testDataObjectFlush(self):
         do = TestDataObject(b"Hello from Python")
         do = WrapCOMObject(do, iid=pythoncom.IID_IDataObject)
@@ -153,6 +155,7 @@ class ClipboardTester(unittest.TestCase):
         pythoncom.OleFlushClipboard()
         self.assertEqual(num_do_objects, 0)
 
+    @expected_failure_if_never_freed
     def testDataObjectReset(self):
         do = TestDataObject(b"Hello from Python")
         do = WrapCOMObject(do)
