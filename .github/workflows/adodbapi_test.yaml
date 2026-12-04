@@ -104,11 +104,9 @@ jobs:
       - name: Install OLE DB and ODBC drivers
         run: choco install msoledbsql psqlodbc mysql.odbc -y --no-progress
 
-      # 32-bit Python uses Microsoft.Jet.OLEDB.4.0, which ships with Windows.
-      # 64-bit Python needs the ACE provider from the Access Database Engine redistributable.
-      - name: Install ACE OLE DB provider (64-bit only)
-        if: matrix.python-architecture == 'x64'
-        run: python .github/workflows/install-ace.py
+      # 64-bit: the ACE OLE DB provider for Access. 32-bit: MySQL Connector/ODBC (Jet ships with Windows).
+      - name: Install ${{ matrix.python-architecture }} drivers Chocolatey lacks
+        run: python .github/workflows/install-adodbapi-drivers.py
 
       - name: Find installed ${{ matrix.odbc-platform }} ODBC driver names
         run: |
