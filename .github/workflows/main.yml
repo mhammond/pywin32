@@ -109,12 +109,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["pypy3.12"]
+        # PyPy >= 8.1.1 is needed for fixes to the C-API emulation:
+        # pypy/pypy#5819, pypy/pypy#5820, pypy/pypy#5821, pypy/pypy#5829
+        # uv selects PyPy by the Python version it implements, not by PyPy's own version.
+        # PyPy 8.1.1 is the first PyPy release that implements Python 3.12.16.
+        python-version: ["pypy>=3.12.16"]
     steps:
       - uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
@@ -176,7 +180,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
@@ -259,7 +263,7 @@ jobs:
     timeout-minutes: *timeout-minutes
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # This job only needs to target the oldest supported version
           python-version: "3.9"
@@ -299,7 +303,7 @@ jobs:
         python-version: ["3.9", "3.15"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
