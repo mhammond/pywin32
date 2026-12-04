@@ -23,6 +23,8 @@ bad_demos = """desktopmanager win32comport_demo
                EvtSubscribe_pull EvtSubscribe_push
                SystemParametersInfo
             """.split()
+# Demos that release a COM storage by dropping their last reference to it, then reopen the file.
+never_freed_demos = ["BackupRead_BackupWrite", "BackupSeek_streamheaders"]
 
 argvs = {
     "rastest": ("-l",),
@@ -105,6 +107,12 @@ class TestRunner:
             raise reconstituted
 
 
+class NeverFreedDemoTestCase(unittest.FunctionTestCase):
+    @pywin32_testutil.expected_failure_if_never_freed
+    def runTest(self):
+        super().runTest()
+
+
 def get_demo_tests():
     ret = []
     demo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Demos"))
@@ -119,11 +127,12 @@ def get_demo_tests():
         argv = (sys.executable, os.path.join(demo_dir, base + ".py")) + argvs.get(
             base, ()
         )
-        ret.append(
-            unittest.FunctionTestCase(
-                TestRunner(argv), description="win32/demos/" + name
-            )
+        test_case_class = (
+            NeverFreedDemoTestCase
+            if base in never_freed_demos
+            else unittest.FunctionTestCase
         )
+        ret.append(test_case_class(TestRunner(argv), description="win32/demos/" + name))
     return ret
 
 

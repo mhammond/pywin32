@@ -31,6 +31,7 @@ static inline void PyWin_NewReference(PyObject *op) { op->ob_refcnt = 1; }
 // CPython preserves the thread's last-error value across re-acquiring the GIL, PyPy doesn't.
 // We often call GetLastError()/WSAGetLastError() after Py_END_ALLOW_THREADS,
 // which would then read 0 instead of the error set by the API call (eg: missing ERROR_IO_PENDING).
+// https://github.com/pypy/pypy/issues/5862
 static inline void PyWin_RestoreThread(PyThreadState *tstate)
 {
     DWORD err = GetLastError();

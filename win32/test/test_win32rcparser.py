@@ -55,7 +55,8 @@ class TestGenerated(TestParser):
         py_file = tempfile.mktemp("test_win32rcparser.py")
         try:
             win32rcparser.GenerateFrozenResource(rc_file, py_file)
-            py_source = open(py_file).read()
+            with open(py_file) as f:
+                py_source = f.read()
         finally:
             if os.path.isfile(py_file):
                 os.unlink(py_file)

@@ -23,6 +23,32 @@ if TYPE_CHECKING:
 ##
 
 
+def expected_failure_on_pypy(reason: str):
+    """Mark a test as expected to fail on PyPy, because of a PyPy issue or limitation.
+
+    `reason` documents why, ideally with a link to the issue.
+    Once the test passes, the unexpected success fails the run, so the marker isn't forgotten.
+    """
+    if sys.implementation.name == "pypy":
+        return unittest.expectedFailure
+    return lambda test: test
+
+
+# pywin32 allocates most of its objects itself (C++ `new`) instead of through Python's allocator,
+# which isn't supported, and that PyPy never frees.
+never_freed_reason = (
+    "pywin32 allocates its objects with C++ new, which PyPy never frees: "
+    + "https://github.com/pypy/pypy/issues/5822#issuecomment-7243979294"
+)
+# For tests that rely on objects allocated by pywin32 being freed once unreferenced.
+expected_failure_if_never_freed = expected_failure_on_pypy(never_freed_reason)
+# For tests that rely on GetLastError surviving between calls into pywin32.
+expected_failure_if_last_error_lost = expected_failure_on_pypy(
+    "PyPy resets the thread's last error between calls into C extensions: "
+    + "https://github.com/pypy/pypy/issues/5862"
+)
+
+
 # This is a specialized TestCase adaptor which wraps a real test.
 class LeakTestCase(unittest.TestCase):
     """An 'adaptor' which takes another test.  In debug builds we execute the
@@ -65,8 +91,13 @@ class LeakTestCase(unittest.TestCase):
                 lost_i,
                 lost_g,
             )
-            exc = AssertionError(msg)
-            result.addFailure(self.real_test, (exc.__class__, exc, None))
+            if sys.implementation.name == "pypy":
+                # Expected until pywin32's objects can be freed on PyPy
+                exc = AssertionError(f"{msg} ({never_freed_reason})")
+                result.addExpectedFailure(self.real_test, (exc.__class__, exc, None))
+            else:
+                exc = AssertionError(msg)
+                result.addFailure(self.real_test, (exc.__class__, exc, None))
 
     def runTest(self):
         raise NotImplementedError("not used")
