@@ -218,7 +218,8 @@ for (PyMethodDef *pmd = win32guiMethods; pmd->ml_name; pmd++)
 		||strcmp(pmd->ml_name, "SystemParametersInfo")==0
 		||strcmp(pmd->ml_name, "DrawTextW")==0
 		)
-		pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+		if (PyWin_SetMethodKeywords(m, pmd) == -1)
+			PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 %{

@@ -5644,7 +5644,8 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 			||(strcmp(pmd->ml_name, "OpenFileById")==0)
 			||(strcmp(pmd->ml_name, "SetFileTime")==0)
 			)
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+			if (PyWin_SetMethodKeywords(m, pmd) == -1)
+				PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 #define EV_BREAK EV_BREAK // A break was detected on input.

@@ -1965,7 +1965,8 @@ extern PyObject *PyWinHttpOpen(PyObject *, PyObject *);
 			||(strcmp(pmd->ml_name, "SetUrlCacheEntryGroup")==0)
 			||(strcmp(pmd->ml_name, "SetUrlCacheGroupAttribute")==0)
 			){
-			pmd->ml_flags =	METH_VARARGS | METH_KEYWORDS;
+			if (PyWin_SetMethodKeywords(m, pmd) == -1)
+				PYWIN_MODULE_INIT_RETURN_ERROR;
 			}
 	init_winhttp_stuff();
 %}

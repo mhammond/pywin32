@@ -679,7 +679,8 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 			||(strcmp(pmd->ml_name, "LogonUser")==0)
 			||(strcmp(pmd->ml_name, "LogonUserEx")==0)
 			){
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+			if (PyWin_SetMethodKeywords(m, pmd) == -1)
+				PYWIN_MODULE_INIT_RETURN_ERROR;
 			}
 %}
 

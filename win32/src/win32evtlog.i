@@ -1980,7 +1980,8 @@ PyCFunction pfnPyEvtGetObjectArrayProperty = (PyCFunction) PyEvtGetObjectArrayPr
 			||(strcmp(pmd->ml_name, "EvtGetObjectArraySize")==0)
 			||(strcmp(pmd->ml_name, "EvtGetObjectArrayProperty")==0)
 			){
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+			if (PyWin_SetMethodKeywords(m, pmd) == -1)
+				PYWIN_MODULE_INIT_RETURN_ERROR;
 			}
 %}
 
