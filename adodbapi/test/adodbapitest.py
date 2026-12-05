@@ -27,6 +27,7 @@ import datetime
 import decimal
 import random
 import string
+import sys
 import time
 import unittest
 
@@ -42,7 +43,7 @@ def randomstring(length):
 
 
 class CommonDBTests(unittest.TestCase):
-    "Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"
+    """Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"""
 
     def setUp(self):
         self.engine = "unknown"
@@ -372,8 +373,10 @@ class CommonDBTests(unittest.TestCase):
             self.helpTestDataType("tinyint", "NUMBER", 115)
         self.helpTestDataType("smallint", "NUMBER", -32768)
         if self.getEngine() not in {"ACCESS", "PostgreSQL"}:
+            # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
+            # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
             self.helpTestDataType(
-                "bit", "NUMBER", 1
+                "bit", "NUMBER", True, allowedReturnValues=[1, True]
             )  # Does not work correctly with access
         if self.getEngine() in {"MSSQL", "PostgreSQL"}:
             self.helpTestDataType(
@@ -424,15 +427,12 @@ class CommonDBTests(unittest.TestCase):
                 adodbapi.Date(2002, 10, 28),
                 compareAlmostEqual=True,
             )
-            # The Timestamp case below fails with pythonTimeConverter
-            # TODO: Is this still needed or can we remove this guard ?
-            if not isinstance(adodbapi.adodbapi.dateconverter, api.pythonTimeConverter):
-                self.helpTestDataType(
-                    dt,
-                    "DATETIME",
-                    adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
-                    compareAlmostEqual=True,
-                )
+            self.helpTestDataType(
+                dt,
+                "DATETIME",
+                adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
+                compareAlmostEqual=True,
+            )
 
     def testDataTypeBinary(self):
         binfld = b"\x07\x00\xe2\x40*"
@@ -1525,7 +1525,7 @@ if __name__ == "__main__":
         defaultDateConverter = adodbapi.dateconverter
         print(__doc__)
         print("Default Date Converter is %s" % (defaultDateConverter,))
-        unittest.TextTestRunner().run(mysuite)
+        results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
             mysuite = copy.deepcopy(
@@ -1534,4 +1534,6 @@ if __name__ == "__main__":
             adodbapi.adodbapi.dateconverter = api.pythonTimeConverter()
             print("Changed dateconverter to ")
             print(adodbapi.adodbapi.dateconverter)
-            unittest.TextTestRunner().run(mysuite)
+            results.append(unittest.TextTestRunner().run(mysuite))
+    if not all(r.wasSuccessful() for r in results):
+        sys.exit(1)
