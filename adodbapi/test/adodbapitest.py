@@ -214,7 +214,7 @@ class CommonDBTests(unittest.TestCase):
 
         # Test description related
         descTuple = crsr.description[1]
-        assert descTuple[0] in ["fldData", "flddata"], 'was "%s" expected "%s"' % (
+        assert descTuple[0] in {"fldData", "flddata"}, 'was "%s" expected "%s"' % (
             descTuple[0],
             "fldData",
         )
@@ -372,13 +372,13 @@ class CommonDBTests(unittest.TestCase):
         if self.getEngine() != "PostgreSQL":
             self.helpTestDataType("tinyint", "NUMBER", 115)
         self.helpTestDataType("smallint", "NUMBER", -32768)
-        if self.getEngine() not in ["ACCESS", "PostgreSQL"]:
+        if self.getEngine() not in {"ACCESS", "PostgreSQL"}:
             # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
             # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
             self.helpTestDataType(
                 "bit", "NUMBER", True, allowedReturnValues=[1, True]
             )  # Does not work correctly with access
-        if self.getEngine() in ["MSSQL", "PostgreSQL"]:
+        if self.getEngine() in {"MSSQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "bigint",
                 "NUMBER",
@@ -420,17 +420,13 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType(
             dt, "DATETIME", adodbapi.Date(2002, 10, 28), compareAlmostEqual=True
         )
-        if self.getEngine() not in ["MySQL", "PostgreSQL"]:
+        if self.getEngine() not in {"MySQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "smalldatetime",
                 "DATETIME",
                 adodbapi.Date(2002, 10, 28),
                 compareAlmostEqual=True,
             )
-        if self.getEngine() not in [
-            "MySQL",
-            "PostgreSQL",
-        ]:  # fails when using pythonTime
             self.helpTestDataType(
                 dt,
                 "DATETIME",
@@ -1526,10 +1522,8 @@ suite = unittest.TestSuite(suites)
 if __name__ == "__main__":
     mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        defaultDateConverter = adodbapi.dateconverter
         print(__doc__)
-        print("Default Date Converter is %s" % (defaultDateConverter,))
-        dateconverter = defaultDateConverter
+        print("Default Date Converter is", adodbapi.dateconverter)
         results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
