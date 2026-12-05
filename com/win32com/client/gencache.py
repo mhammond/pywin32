@@ -431,8 +431,17 @@ def ForgetAboutTypelibInterface(typelib_ob):
         print(
             f"ForgetAboutTypelibInterface:: Warning - type library with {info=} is not being remembered!"
         )
-    # and drop any version redirects to it
+    # and drop any version redirects to it.
+    # versionRedirectMap maps a *requested* version to the module of the version we actually have,
+    # so look for this typelib's module in the values, not only for its info in the keys.
     versionRedirectMap.pop(info, None)
+    module = sys.modules.get(
+        "win32com.gen_py." + GetGeneratedFileName(guid, lcid, major, minor)
+    )
+    if module is not None:
+        for key, redirected_module in list(versionRedirectMap.items()):
+            if redirected_module is module:
+                del versionRedirectMap[key]
 
 
 def EnsureModule(
@@ -599,7 +608,8 @@ def EnsureModule(
             # Find other candidates.
             items = []
             for desc in GetGeneratedInfos():
-                if key[0] == desc[0] and key[1] == desc[1] and key[2] == desc[2]:
+                # GetGeneratedInfos returns IIDs, which never compare equal to a str
+                if key[0] == str(desc[0]) and key[1] == desc[1] and key[2] == desc[2]:
                     items.append(desc)
             if items:
                 # Items are all identical, except for last tuple element
