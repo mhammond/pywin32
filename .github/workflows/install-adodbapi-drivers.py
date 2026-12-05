@@ -14,12 +14,12 @@ import hashlib
 import os
 import struct
 import subprocess
-import sys
 import winreg
 from pathlib import Path
 from urllib.request import urlretrieve
 
 ACE_URL = "https://download.microsoft.com/download/3/5/C/35C84C36-661A-44E6-9324-8786B8DBE231/accessdatabaseengine_X64.exe"
+ACE_SHA256 = "04e96c9f1a1f7d251a88aececf1dc10ff65950392787427c00814a43308003de"
 ACE_PROVIDERS = ("Microsoft.ACE.OLEDB.16.0", "Microsoft.ACE.OLEDB.12.0")
 
 MYSQL_ODBC_32_URL = "https://cdn.mysql.com/archives/mysql-connector-odbc-8.0/mysql-connector-odbc-8.0.46-win32.msi"
@@ -28,21 +28,14 @@ MYSQL_ODBC_32_SHA256 = (
 )
 
 
-def download(url: str, sha256: str | None = None) -> Path:
+def download(url: str, sha256: str) -> Path:
     path = Path(os.environ.get("RUNNER_TEMP", ".")) / url.rpartition("/")[2]
     print("Downloading", url)
     urlretrieve(url, path)
-    if sha256 is not None:
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != sha256:
-            raise RuntimeError(f"{path.name}: SHA-256 {actual}, expected {sha256}")
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != sha256:
+        raise RuntimeError(f"{path.name}: SHA-256 {actual}, expected {sha256}")
     return path
-
-
-def run(*args: str) -> None:
-    result = subprocess.run(args, check=False)
-    if result.returncode != 0:
-        raise RuntimeError(f"{args[0]} exited with {result.returncode}")
 
 
 def registered_ace_provider() -> str | None:
@@ -56,33 +49,24 @@ def registered_ace_provider() -> str | None:
 
 
 def install_ace() -> None:
-    run(str(download(ACE_URL)), "/quiet", "/norestart")
+    subprocess.check_call((download(ACE_URL, ACE_SHA256), "/quiet", "/norestart"))
     provider = registered_ace_provider()
     if provider is None:
         raise RuntimeError("No Microsoft.ACE.OLEDB provider is registered")
     print("Using Access provider:", provider)
     github_env = os.environ.get("GITHUB_ENV")
     if github_env:
-        with open(github_env, "a", encoding="utf-8") as f:
-            f.write(f"ADODBAPI_ACCESS_PROVIDER={provider}\n")
+        with open(github_env, "a", encoding="utf-8") as file:
+            file.write(f"ADODBAPI_ACCESS_PROVIDER={provider}\n")
 
 
 def install_mysql_odbc_32() -> None:
     msi = download(MYSQL_ODBC_32_URL, MYSQL_ODBC_32_SHA256)
-    run("msiexec", "/i", str(msi), "/quiet", "/norestart")
-
-
-def main() -> int:
-    try:
-        if struct.calcsize("P") == 8:
-            install_ace()
-        else:
-            install_mysql_odbc_32()
-    except RuntimeError as e:
-        print(e)
-        return 1
-    return 0
+    subprocess.check_call(("msiexec", "/i", msi, "/quiet", "/norestart"))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if struct.calcsize("P") == 8:
+        install_ace()
+    else:
+        install_mysql_odbc_32()
