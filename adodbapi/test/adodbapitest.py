@@ -27,6 +27,7 @@ import datetime
 import decimal
 import random
 import string
+import sys
 import time
 import unittest
 
@@ -42,7 +43,7 @@ def randomstring(length):
 
 
 class CommonDBTests(unittest.TestCase):
-    "Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"
+    """Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"""
 
     def setUp(self):
         self.engine = "unknown"
@@ -297,7 +298,7 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType("real", "NUMBER", 3.45, compareAlmostEqual=True)
         self.helpTestDataType("float", "NUMBER", 1.79e37, compareAlmostEqual=True)
 
-    def testDataTypeDecmal(self):
+    def testDataTypeDecimal(self):
         self.helpTestDataType(
             "decimal(18,2)",
             "NUMBER",
@@ -355,8 +356,10 @@ class CommonDBTests(unittest.TestCase):
             self.helpTestDataType("tinyint", "NUMBER", 115)
         self.helpTestDataType("smallint", "NUMBER", -32768)
         if self.getEngine() not in ["ACCESS", "PostgreSQL"]:
+            # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
+            # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
             self.helpTestDataType(
-                "bit", "NUMBER", 1
+                "bit", "NUMBER", True, allowedReturnValues=[1, True]
             )  # Does not work correctly with access
         if self.getEngine() in ["MSSQL", "PostgreSQL"]:
             self.helpTestDataType(
@@ -407,7 +410,7 @@ class CommonDBTests(unittest.TestCase):
                 adodbapi.Date(2002, 10, 28),
                 compareAlmostEqual=True,
             )
-        if tag != "pythontime" and self.getEngine() not in [
+        if self.getEngine() not in [
             "MySQL",
             "PostgreSQL",
         ]:  # fails when using pythonTime
@@ -1445,29 +1448,21 @@ class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
         assert t1 < obj < t2, obj
 
 
-suites = [
-    unittest.defaultTestLoader.loadTestsFromModule(TestPythonDateTimeConverter, "test")
-]
+suites = [unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonDateTimeConverter)]
 if config.doTimeTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestPythonTimeConverter, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonTimeConverter)
     )
 if config.doAccessTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithAccessDB, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithAccessDB))
 if config.doSqlServerTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithSQLServer, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithSQLServer)
     )
 if config.doMySqlTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithMySql, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithMySql))
 if config.doPostgresTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithPostgres, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithPostgres))
 
 
 class cleanup_manager:
@@ -1486,7 +1481,7 @@ if __name__ == "__main__":
         print(__doc__)
         print(f"Default Date Converter is {defaultDateConverter}")
         dateconverter = defaultDateConverter
-        unittest.TextTestRunner().run(mysuite)
+        results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
             mysuite = copy.deepcopy(
@@ -1495,4 +1490,6 @@ if __name__ == "__main__":
             adodbapi.adodbapi.dateconverter = api.pythonTimeConverter()
             print("Changed dateconverter to ")
             print(adodbapi.adodbapi.dateconverter)
-            unittest.TextTestRunner().run(mysuite)
+            results.append(unittest.TextTestRunner().run(mysuite))
+    if not all(r.wasSuccessful() for r in results):
+        sys.exit(1)

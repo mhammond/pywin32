@@ -52,7 +52,7 @@ try:
 except ImportError:
     import warnings
 
-    warnings.warn("pywin32 package required for adodbapi.", ImportWarning)
+    warnings.warn("pywin32 package required for adodbapi.", ImportWarning, stacklevel=2)
 
 
 def getIndexedValue(obj, index):
@@ -225,7 +225,7 @@ class Connection:
 
     @property
     def dbapi(self):  # a proposed db-api version 3 extension.
-        "Return a reference to the DBAPI module for this Connection."
+        """Return a reference to the DBAPI module for this Connection."""
         return api
 
     def __init__(self):  # now define the instance attributes
@@ -437,18 +437,18 @@ class Connection:
             )
 
     def cursor(self):
-        "Return a new Cursor Object using the connection."
+        """Return a new Cursor Object using the connection."""
         self.messages = []
         c = Cursor(self)
         return c
 
     def _i_am_here(self, crsr):
-        "message from a new cursor proclaiming its existence"
+        """message from a new cursor proclaiming its existence"""
         oid = id(crsr)
         self.cursors[oid] = crsr
 
     def _i_am_closing(self, crsr):
-        "message from a cursor giving connection a chance to clean up"
+        """message from a cursor giving connection a chance to clean up"""
         try:
             del self.cursors[id(crsr)]
         except:
@@ -465,7 +465,7 @@ class Connection:
             )
             if e.Number == adc.ado_error_TIMEOUT:
                 print(
-                    "Timeout Error: Try using adodbpi.connect(constr,timeout=Nseconds)"
+                    "Timeout Error: Try using adodbapi.connect(constr,timeout=Nseconds)"
                 )
             print(f"Source: {e.Source}")
             print(f"NativeError: {e.NativeError}")
@@ -579,11 +579,11 @@ class Cursor:
         raise StopIteration
 
     def __enter__(self):
-        "Allow database cursors to be used with context managers."
+        """Allow database cursors to be used with context managers."""
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        "Allow database cursors to be used with context managers."
+        """Allow database cursors to be used with context managers."""
         self.close()
 
     def _raiseCursorError(self, errorclass, errorvalue):
@@ -632,7 +632,7 @@ class Cursor:
             if self.rs.EOF or self.rs.BOF:
                 display_size = None
             else:
-                # TODO: Is this the correct defintion according to the DB API 2 Spec ?
+                # TODO: Is this the correct definition according to the DB API 2 Spec ?
                 display_size = f.ActualSize
             null_ok = bool(f.Attributes & adc.adFldMayBeNull)  # v2.1 Cole
             desc.append(
@@ -980,7 +980,7 @@ class Cursor:
         """Prepare a database operation (query or command)
         and then execute it against all parameter sequences or mappings found in the sequence seq_of_parameters.
 
-            Return values are not defined.
+        Return values are not defined.
         """
         self.messages = list()
         total_recordcount = 0

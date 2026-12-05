@@ -1,5 +1,6 @@
 print("This module depends on the dbapi20 compliance tests created by Stuart Bishop")
 print("(see db-sig mailing list history for info)")
+import os
 import platform
 import sys
 import unittest
@@ -27,22 +28,19 @@ if "--verbose" in sys.argv:
     db.adodbapi.verbose = 3
 
 print(adodbapi.version)
-print(f"Tested with dbapi20 {dbapi20.__version__}")
-
-try:
-    onWindows = bool(sys.getwindowsversion())  # seems to work on all versions of Python
-except:
-    onWindows = False
+print("Tested with dbapi20 %s" % dbapi20.__version__)
 
 node = platform.node()
 
 conn_kws = {}
-host = "testsql.2txt.us,1430"  # if None, will use macro to fill in node name
+# if None, will use macro to fill in node name
+host = os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430")
 instance = r"%s\SQLEXPRESS"
-conn_kws["name"] = "adotest"
+conn_kws["name"] = os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest")
 
-conn_kws["user"] = "adotestuser"  # None implies Windows security
-conn_kws["password"] = "Sq1234567"
+# blank implies Windows security
+conn_kws["user"] = os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser")
+conn_kws["password"] = os.environ.get("ADODBAPI_MSSQL_PASSWORD", "Sq1234567")
 # macro definition for keyword "security" using macro "auto_security"
 conn_kws["macro_auto_security"] = "security"
 
@@ -52,11 +50,12 @@ else:
     conn_kws["host"] = host
 
 conn_kws["provider"] = (
-    "Provider=MSOLEDBSQL;DataTypeCompatibility=80;MARS Connection=True;"
+    "Provider=%s;DataTypeCompatibility=80;MARS Connection=True;"
+    % os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
 )
 connStr = "%(provider)s; %(security)s; Initial Catalog=%(name)s;Data Source=%(host)s"
 
-if onWindows and node != "z-PC":
+if sys.platform == "win32" and node != "z-PC":
     pass  # default should make a local SQL Server connection
 elif node == "xxx":  # try Postgres database
     _computername = "25.223.161.222"
@@ -65,14 +64,21 @@ elif node == "xxx":  # try Postgres database
     _password = "12345678"
     _driver = "PostgreSQL Unicode"
     _provider = ""
-    connStr = f"{_provider}Driver={{{_driver}}};Server={_computername};Database={_databasename};uid={_username};pwd={_password};"
+    connStr = "%sDriver={%s};Server=%s;Database=%s;uid=%s;pwd=%s;" % (
+        _provider,
+        _driver,
+        _computername,
+        _databasename,
+        _username,
+        _password,
+    )
 elif node == "yyy":  # ACCESS data base is known to fail some tests.
     if is64bit.Python():
         driver = "Microsoft.ACE.OLEDB.12.0"
     else:
         driver = "Microsoft.Jet.OLEDB.4.0"
     testmdb = setuptestframework.makemdb(testfolder)
-    connStr = rf"Provider={driver};Data Source={testmdb}"
+    connStr = r"Provider=%s;Data Source=%s" % (driver, testmdb)
 
 print(f"Using Connection String like={connStr}")
 print(f"Keywords={conn_kws!r}")
@@ -133,19 +139,23 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         dbapi20.DatabaseAPI20Test.tearDown(self)
 
     def help_nextset_setUp(self, cur):
-        "Should create a procedure called deleteme"
-        'that returns two result sets, first the number of rows in booze then "name from booze"'
-        sql = f"""
+        """Should create a procedure called deleteme
+        that returns two result sets, first the number of rows in booze then "name from booze"
+        """
+        sql = """
             create procedure deleteme as
             begin
-                select count(*) from {self.table_prefix}booze
-                select name from {self.table_prefix}booze
+                select count(*) from %sbooze
+                select name from %sbooze
             end
-        """
+        """ % (
+            self.table_prefix,
+            self.table_prefix,
+        )
         cur.execute(sql)
 
     def help_nextset_tearDown(self, cur):
-        "If cleaning up is needed after nextSetTest"
+        """If cleaning up is needed after nextSetTest"""
         try:
             cur.execute("drop procedure deleteme")
         except:
