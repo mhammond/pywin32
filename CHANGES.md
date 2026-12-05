@@ -18,6 +18,8 @@ As of build 305, installation .exe files have been deprecated; see
 Coming in build 313, as yet unreleased
 --------------------------------------
 
+* Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
+* Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
 * Fixed `win32clipboard.SetClipboardData` raising "The handle is invalid" or crashing when given `str`/`bytes` data that `int()` can parse (eg, `"201920"`); such data was tried as a memory handle before being treated as data (mhammond#2132, [@msromike][msromike])
 * Passing `str`, `bytes`, another buffer object or a `float` where a handle is expected now emits a `FutureWarning`; the release after next (two releases from this one) will raise `TypeError`. Any value that `int()` could parse was silently used as a memory address, and a `float` was silently truncated (mhammond#2132, [@msromike][msromike])
