@@ -24,8 +24,7 @@ print("\nPython", sys.version)
 node = platform.node()
 try:
     print(
-        "node=%s, is64bit.os()= %s, is64bit.Python()= %s"
-        % (node, is64bit.os(), is64bit.Python())
+        f"node={node}, is64bit.os()= {is64bit.os()}, is64bit.Python()= {is64bit.Python()}"
     )
 except:
     pass
@@ -189,7 +188,7 @@ if doPostgresTest:
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
     _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
-        kws["prov_drv"] = "Provider=MSDASQL;Driver={%s}" % _pg_driver
+        kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:
         kws["macro_is64bit"] = [
             "prov_drv",
@@ -198,7 +197,7 @@ if doPostgresTest:
         ]
     # get driver from https://www.postgresql.org/ftp/odbc/releases/
     # test using positional and keyword arguments (bad example for real code)
-    print("    ...Testing PostgreSQL login to {}...".format(_computername))
+    print(f"    ...Testing PostgreSQL login to {_computername}...")
     doPostgresTest, connStrPostgres, dbPostgresConnect = tryconnection.try_connection(
         verbose,
         "%(prov_drv)s;Server=%(host)s;Database=%(database)s;uid=%(user)s;pwd=%(password)s;port=%(port)s;",
