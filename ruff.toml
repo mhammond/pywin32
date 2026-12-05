@@ -43,14 +43,22 @@ extend-ignore = [
   "TC003", # typing-only-standard-library-import
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
-  # TODO: Still lots of manual fixes needed
-  "UP031", # Use format specifiers instead of percent format
+  # Sometimes a .format is still more readable for very long lines
   "UP032", # Use f-string instead of format call
 ]
 
 [lint.per-file-ignores]
 # Explicit re-exports is fine in __init__.py, still a code smell elsewhere.
 "__init__.py" = ["PLC0414"]
+# TODO: Still lots of manual fixes needed
+# UP031: Use format specifiers instead of percent format
+"setup.py" = ["UP031"]
+"AutoDuck/*.py" = ["UP031"]
+"isapi/{install,samples/*,test/*}.py" = ["UP031"]
+"pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
+"com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
+"com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
+"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
 # TODO: Make adodbapi changes in their own PRs
 "adodbapi/*" = [
   "C4",

@@ -188,7 +188,7 @@ if doPostgresTest:
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
     _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
-        kws["prov_drv"] = "Provider=MSDASQL;Driver={%s}" % _pg_driver
+        kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:
         kws["macro_is64bit"] = [
             "prov_drv",
