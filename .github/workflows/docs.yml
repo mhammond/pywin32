@@ -6,12 +6,19 @@ on:
       # https://docs.github.com/en/actions/learn-github-actions/workflow-syntax-for-github-actions#filter-pattern-cheat-sheet
       - b[0-9][0-9][0-9]
       - publish-docs*
+  # main.yml's test job already generates the help file on every push and pull request.
+  # This only adds the steps below, so only test them when they or AutoDuck change.
+  # Tags always run, to publish.
   push:
     branches:
       - main
-  pull_request: # Temporary just for test
+    paths: &paths
+      - ".github/workflows/docs.yml"
+      - "AutoDuck/**"
+  pull_request:
     branches:
       - main
+    paths: *paths
 
 jobs:
   generate:
