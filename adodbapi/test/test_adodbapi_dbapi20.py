@@ -1,5 +1,6 @@
 print("This module depends on the dbapi20 compliance tests created by Stuart Bishop")
 print("(see db-sig mailing list history for info)")
+import os
 import platform
 import sys
 import unittest
@@ -32,12 +33,14 @@ print("Tested with dbapi20 %s" % dbapi20.__version__)
 node = platform.node()
 
 conn_kws = {}
-host = "testsql.2txt.us,1430"  # if None, will use macro to fill in node name
+# if None, will use macro to fill in node name
+host = os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430")
 instance = r"%s\SQLEXPRESS"
-conn_kws["name"] = "adotest"
+conn_kws["name"] = os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest")
 
-conn_kws["user"] = "adotestuser"  # None implies Windows security
-conn_kws["password"] = "Sq1234567"
+# blank implies Windows security
+conn_kws["user"] = os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser")
+conn_kws["password"] = os.environ.get("ADODBAPI_MSSQL_PASSWORD", "Sq1234567")
 # macro definition for keyword "security" using macro "auto_security"
 conn_kws["macro_auto_security"] = "security"
 
@@ -47,7 +50,8 @@ else:
     conn_kws["host"] = host
 
 conn_kws["provider"] = (
-    "Provider=MSOLEDBSQL;DataTypeCompatibility=80;MARS Connection=True;"
+    "Provider=%s;DataTypeCompatibility=80;MARS Connection=True;"
+    % os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
 )
 connStr = "%(provider)s; %(security)s; Initial Catalog=%(name)s;Data Source=%(host)s"
 
@@ -135,8 +139,9 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         dbapi20.DatabaseAPI20Test.tearDown(self)
 
     def help_nextset_setUp(self, cur):
-        "Should create a procedure called deleteme"
-        'that returns two result sets, first the number of rows in booze then "name from booze"'
+        """Should create a procedure called deleteme
+        that returns two result sets, first the number of rows in booze then "name from booze"
+        """
         sql = """
             create procedure deleteme as
             begin
@@ -150,7 +155,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         cur.execute(sql)
 
     def help_nextset_tearDown(self, cur):
-        "If cleaning up is needed after nextSetTest"
+        """If cleaning up is needed after nextSetTest"""
         try:
             cur.execute("drop procedure deleteme")
         except:
