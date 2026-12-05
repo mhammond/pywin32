@@ -1,5 +1,6 @@
-print("This module depends on the dbapi20 compliance tests created by Stuart Bishop")
-print("(see db-sig mailing list history for info)")
+"""This module depends on the dbapi20 compliance tests created by Stuart Bishop
+(see db-sig mailing list history for info)"""
+
 import os
 import platform
 import sys
@@ -7,6 +8,8 @@ import unittest
 
 import dbapi20
 import setuptestframework
+
+print(__doc__)
 
 testfolder = setuptestframework.maketemp()
 if "--package" in sys.argv:
