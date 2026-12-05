@@ -38,4 +38,4 @@ with conn:  # will auto commit if no errors
             sql, ["John Jones", "Pvt", 987654321, 140.0, datetime.date(1921, 7, 4)]
         )  # another row of data
 conn.close()
-print("Created spreadsheet={} worksheet={}".format(filename, "SheetOne"))
+print(f"Created spreadsheet={filename} worksheet=SheetOne")

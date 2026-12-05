@@ -457,19 +457,17 @@ class Connection:
     def printADOerrors(self):
         j = self.connector.Errors.Count
         if j:
-            print(f"ADO Errors:({j})")
+            print(f"ADO Errors: ({j})")
         for e in self.connector.Errors:
-            print(f"Description: {e.Description}")
-            print(
-                "Error: {} {} ".format(e.Number, adc.adoErrors.get(e.Number, "unknown"))
-            )
+            print("Description:", e.Description)
+            print("Error:", e.Number, adc.adoErrors.get(e.Number, "unknown"))
             if e.Number == adc.ado_error_TIMEOUT:
                 print(
                     "Timeout Error: Try using adodbapi.connect(constr,timeout=Nseconds)"
                 )
-            print(f"Source: {e.Source}")
-            print(f"NativeError: {e.NativeError}")
-            print(f"SQL State: {e.SQLState}")
+            print("Source:", e.Source)
+            print("NativeError:", e.NativeError)
+            print("SQL State:", e.SQLState)
 
     def _suggest_error_class(self):
         """Introspect the current ADO Errors and determine an appropriate error class.

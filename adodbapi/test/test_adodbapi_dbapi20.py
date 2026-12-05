@@ -28,7 +28,7 @@ if "--verbose" in sys.argv:
     db.adodbapi.verbose = 3
 
 print(adodbapi.version)
-print(f"Tested with dbapi20 {dbapi20.__version__}")
+print("Tested with dbapi20", dbapi20.__version__)
 
 node = platform.node()
 

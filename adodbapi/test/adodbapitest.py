@@ -210,9 +210,8 @@ class CommonDBTests(unittest.TestCase):
 
         # Test description related
         descTuple = crsr.description[1]
-        assert descTuple[0] in ["fldData", "flddata"], 'was "{}" expected "{}"'.format(
-            descTuple[0],
-            "fldData",
+        assert descTuple[0] in ["fldData", "flddata"], (
+            f'was "{descTuple[0]}" expected {["fldData", "flddata"]}'
         )
 
         if DBAPIDataTypeString == "STRING":
@@ -698,7 +697,7 @@ class CommonDBTests(unittest.TestCase):
         crsr.execute(sel, params)
 
         # test the .query implementation
-        assert "(?," in crsr.query, 'expected:"{}" in "{}"'.format("(?,", crsr.query)
+        assert "(?," in crsr.query, f'expected:"(?," in "{crsr.query}"'
         # test the .command attribute
         assert crsr.command == sel, f'expected:"{sel}" but found "{crsr.command}"'
 
