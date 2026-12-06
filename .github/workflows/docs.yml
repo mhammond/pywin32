@@ -41,6 +41,9 @@ jobs:
       - name: Rename root HTML file
         run: mv site\PyWin32.HTML site\index.html
 
+      - name: Prepare HTML for web hosting
+        run: python AutoDuck/prepare_web_docs.py site
+
       - uses: actions/upload-artifact@v4
         with:
           name: documentation
