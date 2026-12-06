@@ -31,6 +31,11 @@ from importlib import reload
 from types import ModuleType
 from typing import Any
 
+try:
+    from importlib.machinery import NamespaceLoader
+except ImportError:  # Python 3.9/3.10 only have the private loader class
+    from importlib._bootstrap_external import _NamespaceLoader as NamespaceLoader
+
 import pythoncom
 import pywintypes
 import win32com
@@ -744,7 +749,26 @@ def _GetModule(fname) -> ModuleType:
     mod_name = "win32com.gen_py.%s" % fname
     with ModuleMutex(fname):
         __import__(mod_name)
-    return sys.modules[mod_name]
+    mod = sys.modules[mod_name]
+    loader = getattr(mod, "__loader__", None)
+    if isinstance(loader, NamespaceLoader):
+        # The gen_py cache directory exists but is missing its __init__.py, so
+        # the import created a PEP 420 namespace package rather than loading a
+        # generated module.  Such a package gets a namespace loader
+        # (importlib.machinery.NamespaceLoader, the private _NamespaceLoader on
+        # Python 3.9/3.10) rather than a regular module loader, so this check
+        # works on every supported Python version.
+        # Returning it would only fail later with a confusing AttributeError,
+        # so raise ImportError instead - callers such as EnsureModule will
+        # regenerate.  The namespace package must also be evicted from
+        # sys.modules, or any retry would get the broken object straight back
+        # from memory.
+        del sys.modules[mod_name]
+        raise ImportError(
+            f"{mod_name} is a namespace package, not a generated module."
+            + " The gen_py cache directory is missing its __init__.py"
+        )
+    return mod
 
 
 def Rebuild(verbose=1):
