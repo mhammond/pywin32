@@ -356,9 +356,10 @@ BOOL PyCom_InterfaceFromPyObject(PyObject *ob, REFIID iid, LPVOID *ppv, BOOL bNo
         return FALSE; /* exception was set by GetI() */
     /* note: we don't explicitly hold a reference to punk */
     HRESULT hr;
-    Py_BEGIN_ALLOW_THREADS hr = punk->QueryInterface(iid, ppv);
-    Py_END_ALLOW_THREADS if (FAILED(hr))
-    {
+    Py_BEGIN_ALLOW_THREADS
+        hr = punk->QueryInterface(iid, ppv);
+    Py_END_ALLOW_THREADS
+    if (FAILED(hr)) {
         PyCom_BuildPyException(hr);
         return FALSE;
     }
@@ -481,7 +482,6 @@ BOOL PyCom_PyObjectAsSTATSTG(PyObject *ob, STATSTG *pStat, DWORD flags /* = 0 */
     return TRUE;
 }
 
-#ifndef NO_PYCOM_STGOPTIONS
 BOOL PyCom_PyObjectAsSTGOPTIONS(PyObject *obstgoptions, STGOPTIONS **ppstgoptions, TmpWCHAR *ptw)
 {
     static char *stgmembers[] = {"Version", "reserved", "SectorSize", "TemplateFile", 0};
@@ -522,7 +522,6 @@ BOOL PyCom_PyObjectAsSTGOPTIONS(PyObject *obstgoptions, STGOPTIONS **ppstgoption
     }
     return ret;
 }
-#endif  // NO_PYCOM_STGOPTIONS
 
 PyObject *PyCom_PyObjectFromSTATPROPSETSTG(STATPROPSETSTG *pStg)
 {
