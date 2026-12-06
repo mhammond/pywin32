@@ -15,6 +15,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which of the slower jobs a pull request needs. Job-level `if:` rather than
+  # workflow-level `paths:`, which has no per-job filters and isn't available on workflow_call.
+  # Pushes to main run everything, to catch breakage from anything a filter misses.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      adodbapi: ${{ github.event_name != 'pull_request' || steps.filter.outputs.adodbapi == 'true' }}
+      native: ${{ github.event_name != 'pull_request' || steps.filter.outputs.native == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          filters: |
+            adodbapi:
+              - ".github/workflows/adodbapi_test.yaml"
+              - ".github/workflows/install-adodbapi-drivers.py"
+              - ".github/workflows/main.yml"
+              - "pyproject.toml"
+              - "setup.py"
+              - "adodbapi/**"
+              - "com/win32com/client/**"
+              # VARIANT conversions (dates, decimals, currency, binary SAFEARRAYs)
+              - "com/win32com/src/oleargs.cpp"
+              # Using late-bound `Dispatch("ADODB.Connection")` makes every call go through `IDispatch::Invoke`
+              - "com/win32com/src/PyIDispatch.cpp"
+              # pywintypes datetime, which adodbapi converts dates through
+              - "win32/src/PyTime.cpp"
+            # Anything that can change the result of compiling the extensions
+            native:
+              - ".github/workflows/main.yml"
+              - "pyproject.toml"
+              - "setup.py"
+              - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
+
   test:
     name: Build and test
     runs-on: ${{ matrix.os }}
@@ -161,13 +199,16 @@ jobs:
 
   # adodbapi against all four database engines, using the wheels built above
   adodbapi:
-    needs: merge
+    needs: [merge, changes]
+    if: ${{ needs.changes.outputs.adodbapi == 'true' }}
     uses: ./.github/workflows/adodbapi_test.yaml
 
   # The free-threaded wheel exists only for the adodbapi tests; don't leave it on a passing run.
   delete_freethreaded:
     runs-on: ubuntu-latest
     needs: adodbapi
+    # Also when adodbapi was skipped by its paths filter. Still kept after a failure, for re-runs.
+    if: ${{ !failure() && !cancelled() }}
     steps:
       - name: Delete free-threaded Artifacts
         uses: geekyeggo/delete-artifact@v5
@@ -175,6 +216,9 @@ jobs:
           name: freethreaded-*
 
   build_msys2_mingw:
+    needs: changes
+    # Only builds, never tests, so pull requests that leave native sources alone can't break it.
+    if: ${{ needs.changes.outputs.native == 'true' }}
     runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
     defaults:
