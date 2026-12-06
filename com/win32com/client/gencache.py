@@ -31,9 +31,9 @@ from importlib import reload
 from types import ModuleType
 from typing import Any
 
-try:
+if sys.version_info >= (3, 11):
     from importlib.machinery import NamespaceLoader
-except ImportError:  # Python 3.9/3.10 only have the private loader class
+else:
     from importlib._bootstrap_external import _NamespaceLoader as NamespaceLoader
 
 import pythoncom
