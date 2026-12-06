@@ -47,8 +47,6 @@ extend-ignore = [
   "TC003", # typing-only-standard-library-import
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
-  # Sometimes a .format is still more readable for very long lines
-  "UP032", # Use f-string instead of format call
 ]
 
 [lint.per-file-ignores]
@@ -63,6 +61,8 @@ extend-ignore = [
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
 "win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
+# Sometimes a .format is still more readable for very long lines
+"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
 # S101 only applies to test suites.
 "!adodbapi/test/**" = ["S101"]
 # TODO: Extend S101 to other unittest-based test folders

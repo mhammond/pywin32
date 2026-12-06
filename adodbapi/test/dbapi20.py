@@ -333,7 +333,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.rowcount should == number or rows inserted, or "
                 "set to -1 after executing an insert statement",
             )
-            cur.execute("select name from %sbooze" % self.table_prefix)
+            cur.execute(f"select name from {self.table_prefix}booze")
             self.assertIn(
                 cur.rowcount,
                 {-1, 1},

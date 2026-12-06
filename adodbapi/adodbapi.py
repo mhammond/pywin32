@@ -849,7 +849,7 @@ class Cursor:
             else:
                 if len(parameters) != self.cmd.Parameters.Count - 1:
                     raise api.ProgrammingError(
-                        f"You must supply {(self.cmd.Parameters.Count - 1)} parameters for this stored procedure"
+                        f"You must supply {self.cmd.Parameters.Count - 1} parameters for this stored procedure"
                     )
         if sproc or parameters != []:
             i = 0
