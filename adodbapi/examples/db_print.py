@@ -45,7 +45,7 @@ else:
 
         # check the results
         print(f'result rowcount shows as= {c.rowcount}. (Note: -1 means "not known")')
-        print("")
+        print()
         print("result data description is:")
         print("            NAME Type         DispSize IntrnlSz Prec Scale Null?")
         for d in c.description:
@@ -60,7 +60,7 @@ else:
                     bool(d[6]),
                 )
             )
-        print("")
+        print()
         print("str() of first five records are...")
 
         # get the results
@@ -70,8 +70,8 @@ else:
         for rec in db:
             print(rec)
 
-        print("")
+        print()
         print("repr() of next row is...")
         print(repr(c.fetchone()))
-        print("")
+        print()
 con.close()
