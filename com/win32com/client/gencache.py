@@ -33,8 +33,8 @@ from typing import Any
 
 try:
     from importlib.machinery import NamespaceLoader
-except ImportError:  # Python 3.9/3.10: namespace packages leave __loader__ None
-    NamespaceLoader = ()
+except ImportError:  # Python 3.9/3.10 only have the private loader class
+    from importlib._bootstrap_external import _NamespaceLoader as NamespaceLoader
 
 import pythoncom
 import pywintypes
@@ -751,11 +751,13 @@ def _GetModule(fname):
         __import__(mod_name)
     mod = sys.modules[mod_name]
     loader = getattr(mod, "__loader__", None)
-    if loader is None or isinstance(loader, NamespaceLoader):
+    if isinstance(loader, NamespaceLoader):
         # The gen_py cache directory exists but is missing its __init__.py, so
         # the import created a PEP 420 namespace package rather than loading a
-        # generated module.  Python 3.10 and earlier give such a package a None
-        # loader, and Python 3.11+ an importlib.machinery.NamespaceLoader.
+        # generated module.  Such a package gets a namespace loader
+        # (importlib.machinery.NamespaceLoader, the private _NamespaceLoader on
+        # Python 3.9/3.10) rather than a regular module loader, so this check
+        # works on every supported Python version.
         # Returning it would only fail later with a confusing AttributeError,
         # so raise ImportError instead - callers such as EnsureModule will
         # regenerate.  The namespace package must also be evicted from
