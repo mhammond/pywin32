@@ -222,6 +222,5 @@ if strict:
         cleanup(testfolder, mdb_name)
         sys.exit(1)
 
-assert doAccessTest or doSqlServerTest or doMySqlTest or doPostgresTest, (
-    "No database engine found for testing"
-)
+if not (doAccessTest or doSqlServerTest or doMySqlTest or doPostgresTest):
+    raise RuntimeError("No database engine found for testing")
