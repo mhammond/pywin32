@@ -404,9 +404,6 @@ class Connection:
             except Exception as e:
                 self._raiseConnectionError(api.ProgrammingError(e))
 
-    # TODO: Use a property+setter instead
-    variantConversions: api.MultiMap
-
     def __setattr__(self, name, value):
         if name == "autocommit":  # extension: allow user to turn autocommit on or off
             if self.supportsTransactions:
@@ -1046,10 +1043,10 @@ class Cursor:
             self._raiseCursorError(
                 api.FetchFailedError("fetch() on closed connection or empty query set")
             )
-            return  # Still return in case a custom errorHandler doesn't raise
+            return ()  # Still return in case a custom errorHandler doesn't raise
 
         if self.rs.State == adc.adStateClosed or self.rs.BOF or self.rs.EOF:
-            return list()
+            return ()
         if limit:  # limit number of rows retrieved
             ado_results = self.rs.GetRows(limit)
         else:  # get all rows
