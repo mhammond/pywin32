@@ -223,7 +223,7 @@ class CommonDBTests(unittest.TestCase):
 
         # Test description related
         descTuple = crsr.description[1]
-        self.assertIn(descTuple[0], ["fldData", "flddata"])
+        self.assertIn(descTuple[0], {"fldData", "flddata"})
 
         if DBAPIDataTypeString == "STRING":
             self.assertEqual(
@@ -1509,10 +1509,8 @@ suite = unittest.TestSuite(suites)
 if __name__ == "__main__":
     mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        defaultDateConverter = adodbapi.dateconverter
         print(str(__doc__).split("\n")[0], "version", __version__)
-        print(f"Default Date Converter is {defaultDateConverter}")
-        dateconverter = defaultDateConverter
+        print("Default Date Converter is", adodbapi.dateconverter)
         results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
