@@ -177,12 +177,12 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
             cur.callproc("deleteme")
             numberofrows = cur.fetchone()
-            assert numberofrows[0] == 6
-            assert cur.nextset()
+            self.assertEqual(numberofrows[0], 6)
+            self.assertTrue(cur.nextset())
             names = cur.fetchall()
-            assert len(names) == len(self.samples)
+            self.assertEqual(len(names), len(self.samples))
             s = cur.nextset()
-            assert s is None, "No more return sets, should return None"
+            self.assertIsNone(s, "No more return sets, should return None")
         finally:
             try:
                 self.help_nextset_tearDown(cur)
