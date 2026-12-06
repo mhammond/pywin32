@@ -34,6 +34,8 @@ import copy
 import decimal
 import os
 import weakref
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from . import ado_consts as adc, apibase as api, process_connect_string
 
@@ -56,9 +58,6 @@ except ImportError:
 
 def getIndexedValue(obj, index):
     return obj(index)
-
-
-from collections.abc import Mapping
 
 
 # -----------------  The .connect method -----------------
@@ -223,6 +222,8 @@ class Connection:
     FetchFailedError = api.FetchFailedError  # (special for django)
     # ...class attributes... (can be overridden by instance attributes)
     verbose = api.verbose
+    # Can be set to override api.variantConversions in Cursor
+    variantConversions: Mapping[int, Callable[[Any], object]]
 
     @property
     def dbapi(self):  # a proposed db-api version 3 extension.
