@@ -106,17 +106,20 @@ class DatabaseAPI20Test(unittest.TestCase):
     confuse the unit tester - just 'import dbapi20'.
     """
 
-    # The self.driver module. This should be the module where the 'connect'
-    # method is to be found
     if TYPE_CHECKING:
         import adodbapi
 
         driver = adodbapi
+        """The self.driver module.
+        This should be the module where the 'connect' method is to be found."""
     else:
         driver = None
-    connect_args: ClassVar[tuple[str, ...]] = ()  # List of arguments to pass to connect
-    connect_kw_args: ClassVar[dict[str, Any]] = {}  # Keyword arguments for connect
-    table_prefix = "dbapi20test_"  # If you need to specify a prefix for tables
+    connect_args: ClassVar[tuple[str, ...]] = ()
+    """List of arguments to pass to connect"""
+    connect_kw_args: ClassVar[dict[str, Any]] = {}
+    """Keyword arguments for connect"""
+    table_prefix = "dbapi20test_"
+    """If you need to specify a prefix for tables"""
 
     ddl1 = "create table %sbooze (name varchar(20))" % table_prefix
     ddl2 = "create table %sbarflys (name varchar(20), drink varchar(30))" % table_prefix
