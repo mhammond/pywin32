@@ -22,6 +22,7 @@ Coming in build 313, as yet unreleased
 * Fixed `win32evtlogutil.FeedEventLogRecords`'s `feeder` callback param never being called (mhammond#2807, [@Avasam][Avasam])
 * Fixed `Pythonwin.exe` silently exiting with code 1 when started without a console and with `PYTHONFAULTHANDLER` or `PYTHONDEVMODE` set (mhammond#2504, [@Avasam][Avasam])
 * Fixed `win32api.GetFullPathName` silently returning an empty string for paths of 260 characters or more (mhammond#2795, [@MohammedAlkindi][MohammedAlkindi])
+* Fixed `AttributeError: module 'win32com.gen_py.<clsid>' has no attribute 'CLSIDToClassMap'` raised on every subsequent process when the gen_py cache directory lost its `__init__.py` (e.g. to %TEMP% cleanup or antivirus quarantine); `gencache._GetModule` now detects the namespace package, evicts it and raises a clear `ImportError` so callers regenerate the module (mhammond#2813, [@inchang-ing][inchang-ing])
 * Added `win32api.ToUnicodeEx` wrapper for translating virtual-key codes and keyboard state to Unicode characters (mhammond#2788, [@ravik453][ravik453])
 * Updated `MAPIStubLibrary` vendored sources (mhammond#2764, [@Avasam][Avasam]):
   * Migrated from deprecated SAL v1 annotations to SAL v2
@@ -511,6 +512,7 @@ for them.
 [geppi]: https://github.com/geppi
 [gesslerpd]: https://github.com/gesslerpd
 [hujiaxing]: https://github.com/hujiaxing
+[inchang-ing]: https://github.com/inchang-ing
 [jmartens]: https://github.com/jmartens
 [kxrob]: https://github.com/kxrob
 [markuskimius]: https://github.com/markuskimius

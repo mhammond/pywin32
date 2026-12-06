@@ -31,6 +31,11 @@ from importlib import reload
 from types import ModuleType
 from typing import Any
 
+try:
+    from importlib.machinery import NamespaceLoader
+except ImportError:  # Python 3.9/3.10: namespace packages leave __loader__ None
+    NamespaceLoader = ()
+
 import pythoncom
 import pywintypes
 import win32com
@@ -745,17 +750,21 @@ def _GetModule(fname):
     with ModuleMutex(fname):
         __import__(mod_name)
     mod = sys.modules[mod_name]
-    if getattr(mod, "__file__", None) is None:
-        # The directory exists but has no __init__.py, so the import created a
-        # namespace package rather than loading a generated module.  Returning
-        # it would only fail later with a confusing AttributeError, so raise
-        # ImportError instead - callers such as EnsureModule will regenerate.
-        # The namespace package must also be evicted from sys.modules, or any
-        # retry would get the broken object straight back from memory.
+    loader = getattr(mod, "__loader__", None)
+    if loader is None or isinstance(loader, NamespaceLoader):
+        # The gen_py cache directory exists but is missing its __init__.py, so
+        # the import created a PEP 420 namespace package rather than loading a
+        # generated module.  Python 3.10 and earlier give such a package a None
+        # loader, and Python 3.11+ an importlib.machinery.NamespaceLoader.
+        # Returning it would only fail later with a confusing AttributeError,
+        # so raise ImportError instead - callers such as EnsureModule will
+        # regenerate.  The namespace package must also be evicted from
+        # sys.modules, or any retry would get the broken object straight back
+        # from memory.
         del sys.modules[mod_name]
         raise ImportError(
-            f"{mod_name} is a namespace package, not a generated module - "
-            "the gen_py cache directory is missing its __init__.py"
+            f"{mod_name} is a namespace package, not a generated module."
+            + " The gen_py cache directory is missing its __init__.py"
         )
     return mod
 

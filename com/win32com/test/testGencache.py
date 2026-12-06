@@ -23,6 +23,12 @@ class TestGetModule(unittest.TestCase):
         self._orig_gen_py_path = list(win32com.gen_py.__path__)
         self._orig_clsid_to_typelib = dict(gencache.clsidToTypelib)
         self._orig_version_redirects = dict(gencache.versionRedirectMap)
+        self._orig_map_clsid_to_class = dict(
+            win32com.client.CLSIDToClass.mapCLSIDToClass
+        )
+        self._gen_py_modules_at_setup = frozenset(
+            name for name in sys.modules if name.startswith("win32com.gen_py.")
+        )
         win32com.__gen_path__ = self.gen_dir
         win32com.gen_py.__path__[0] = self.gen_dir
 
@@ -33,14 +39,28 @@ class TestGetModule(unittest.TestCase):
         gencache.clsidToTypelib.update(self._orig_clsid_to_typelib)
         gencache.versionRedirectMap.clear()
         gencache.versionRedirectMap.update(self._orig_version_redirects)
-        # Remove anything imported under win32com.gen_py.<name>.
-        for name in [m for m in sys.modules if m.startswith("win32com.gen_py.")]:
-            del sys.modules[name]
+        win32com.client.CLSIDToClass.mapCLSIDToClass.clear()
+        win32com.client.CLSIDToClass.mapCLSIDToClass.update(
+            self._orig_map_clsid_to_class
+        )
+        # Only forget modules this test imported: testall runs the level-1
+        # tests in one process, and dropping gen_py modules loaded by earlier
+        # tests would force them to be imported again as new module objects.
+        self._clear_gen_py_modules(self._gen_py_modules_at_setup)
         shutil.rmtree(self.gen_dir, ignore_errors=True)
 
-    def _clear_gen_py_modules(self):
-        for name in [m for m in sys.modules if m.startswith("win32com.gen_py.")]:
-            del sys.modules[name]
+    def _clear_gen_py_modules(self, loaded_at_setup=frozenset()):
+        """Forget win32com.gen_py.* modules from sys.modules.
+
+        Pass loaded_at_setup to keep the modules that already existed when the
+        test started.
+        """
+        for module_name in [
+            name
+            for name in sys.modules
+            if name.startswith("win32com.gen_py.") and name not in loaded_at_setup
+        ]:
+            del sys.modules[module_name]
 
     def test_regular_module(self):
         fname = "AAAAAAAA000000000000000000000000x0x1x0"
@@ -64,7 +84,7 @@ class TestGetModule(unittest.TestCase):
         # The directory exists but __init__.py is missing, so the import
         # succeeds as a PEP 420 namespace package.  _GetModule must not return
         # it: it has none of the generated attributes and would only fail
-        # later with a confusing AttributeError (issue 2813).
+        # later with a confusing AttributeError (mhammond/pywin32#2813).
         fname = "AAAAAAAA000000000000000000000002x0x1x0"
         os.makedirs(os.path.join(self.gen_dir, fname))
         with open(os.path.join(self.gen_dir, fname, "child.py"), "w") as f:
