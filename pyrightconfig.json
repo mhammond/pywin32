@@ -46,10 +46,29 @@
   // Use Ruff instead
   "reportUnusedImport": "none",
   "executionEnvironments": [
-    // TODO: Real issues in adodbapi tests, to fix in https://github.com/mhammond/pywin32/pull/2730
     {
       "root": "adodbapi/test",
-      "reportUndefinedVariable": "warning"
+      "extraPaths": [
+        // "." resolves the top-level `adodbapi` package.
+        ".",
+        // Overriding extraPaths replaces the global ones, so repeat them.
+        "com",
+        "win32/Lib",
+        "pythonwin",
+      ],
+      // TODO: Real issues in adodbapi tests, to fix in https://github.com/mhammond/pywin32/pull/2730
+      "reportUndefinedVariable": "warning",
+    },
+    {
+      "root": "isapi",
+      "extraPaths": [
+        // Resolve `isapi` to the repo's code instead of the stubs. "." is the package's parent directory.
+        ".",
+        // Overriding extraPaths replaces the global ones, so repeat them.
+        "com",
+        "win32/Lib",
+        "pythonwin",
+      ],
     },
     // Demos and tests are the main real usage of the API, so they are checked to validate its annotations.
     // TODO: Remove what's marked with python/typeshed#16680 once types-pywin32 includes that fix
@@ -57,29 +76,29 @@
     {
       "root": "com/win32comext/adsi/demos",
       "reportIndexIssue": "warning", // python/typeshed#16680
-      "reportOptionalOperand": "warning"
+      "reportOptionalOperand": "warning",
     },
     {
       "root": "com/win32comext/shell/demos",
-      "reportIndexIssue": "warning"
+      "reportIndexIssue": "warning",
     },
     {
       "root": "com/win32comext/shell/test",
-      "reportAssignmentType": "warning"
+      "reportAssignmentType": "warning",
     },
     {
       "root": "pythonwin/pywin/Demos",
-      "reportIndexIssue": "warning"
+      "reportIndexIssue": "warning",
     },
     {
       "root": "win32/Demos",
       "reportAssignmentType": "warning", // python/typeshed#16680
-      "reportIndexIssue": "warning"
+      "reportIndexIssue": "warning",
     },
     {
       "root": "win32/test",
       "reportAssignmentType": "warning", // python/typeshed#16680
-      "reportIndexIssue": "warning" // python/typeshed#16680
+      "reportIndexIssue": "warning", // python/typeshed#16680
     },
   ],
 }
