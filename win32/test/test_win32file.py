@@ -18,11 +18,7 @@ import win32file
 import win32pipe
 import win32timezone
 import winerror
-from pywin32_testutil import (
-    expected_failure_if_never_freed,
-    expected_failure_on_pypy,
-    testmain,
-)
+from pywin32_testutil import expected_failure_if_never_freed, testmain
 
 
 class TestReadBuffer(unittest.TestCase):
@@ -999,11 +995,6 @@ class TestWSAEnumNetworkEvents(unittest.TestCase):
             # this would fail with WSAEINVAL, but it doesn't.
             self.assertEqual(e.winerror, win32file.WSAENOTSOCK)
 
-    @expected_failure_on_pypy(
-        "PyPy's socket(fileno=...) sets blocking mode, which Windows refuses (WSAEINVAL) "
-        + "while WSAEventSelect is active, as on sockets returned by accept(): "
-        + "https://github.com/pypy/pypy/issues/5863"
-    )
     def test_functional(self):
         # This is not really a unit test, but it does exercise the code
         # quite well and can serve as an example of WSAEventSelect and

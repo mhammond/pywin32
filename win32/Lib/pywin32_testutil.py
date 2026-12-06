@@ -42,11 +42,6 @@ never_freed_reason = (
 )
 # For tests that rely on objects allocated by pywin32 being freed once unreferenced.
 expected_failure_if_never_freed = expected_failure_on_pypy(never_freed_reason)
-# For tests that rely on GetLastError surviving between calls into pywin32.
-expected_failure_if_last_error_lost = expected_failure_on_pypy(
-    "PyPy resets the thread's last error between calls into C extensions: "
-    + "https://github.com/pypy/pypy/issues/5862"
-)
 
 
 # This is a specialized TestCase adaptor which wraps a real test.

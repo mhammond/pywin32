@@ -11,7 +11,6 @@ import win32api
 import win32con
 import win32event
 import winerror
-from pywin32_testutil import expected_failure_if_last_error_lost
 
 
 class TestError(Exception):
@@ -263,7 +262,6 @@ class FormatMessage(unittest.TestCase):
 
 
 class Misc(unittest.TestCase):
-    @expected_failure_if_last_error_lost
     def test_last_error(self):
         for x in (0, 1, -1, winerror.TRUST_E_PROVIDER_UNKNOWN):
             win32api.SetLastError(x)

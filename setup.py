@@ -69,8 +69,9 @@ else:
 is_mingw = "MSC" not in sys.version
 is_pypy = sys.implementation.name == "pypy"
 # Older PyPy doesn't declare Py_Initialize, which pythoncom and isapi need to link.
-if is_pypy and sys.version_info < (3, 12):
-    raise RuntimeError("pywin32 requires PyPy 3.12 or later")
+# PyPy 8.1.1 (3.12.15) is also missing fixes pywin32 relies on.
+if is_pypy and (sys.version_info < (3, 12, 16) or sys.pypy_version_info < (8, 1, 2)):
+    raise RuntimeError("pywin32 requires PyPy 3.12.16 (8.1.2) or later")
 
 
 def my_new_compiler(**kw):

@@ -8,7 +8,6 @@ import pywintypes
 import win32api
 import win32con
 import win32gui
-from pywin32_testutil import expected_failure_if_last_error_lost
 
 
 class TestPyGetString(unittest.TestCase):
@@ -86,7 +85,6 @@ class TestEnumWindowsFamily(unittest.TestCase):
         else:
             self.type_data_set = ("", (), {})
 
-    @expected_failure_if_last_error_lost
     def test_enumwindows(self):
         win32api.SetLastError(0)
         for data in (0, False):
@@ -129,7 +127,6 @@ class TestEnumWindowsFamily(unittest.TestCase):
                     TypeError, win32gui.EnumChildWindows, None, func, data
                 )
 
-    @expected_failure_if_last_error_lost
     def test_enumdesktopwindows(self):
         win32api.SetLastError(0)
         desktop = None

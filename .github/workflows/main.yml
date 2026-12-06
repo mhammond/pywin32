@@ -109,19 +109,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PyPy >= 8.1.1 is needed for fixes to the C-API emulation:
-        # pypy/pypy#5819, pypy/pypy#5820, pypy/pypy#5821, pypy/pypy#5829
+        # Needs multiple fixes that are not in PyPy 8.1.1, so wait for the release after it.
+        # The nightly below (git 56cda1805d69) has them, and reports PyPy 8.1.2-alpha0.
+        # TODO: Very temporary. Go back to `python-version: ["pypy>=3.12.16"]` and a plain
+        # setup-uv `python-version` once that release is published and uv knows about it.
+        # Until then, use a py3.12 branch nightly build, pinned to one revision and hash.
+        #
         # uv selects PyPy by the Python version it implements, not by PyPy's own version.
-        # PyPy 8.1.1 is the first PyPy release that implements Python 3.12.16.
-        # But its interpreter reports 3.12.15: pypy/pypy#5864
-        python-version: ["pypy>=3.12.16"]
+        python-version: ["pypy3.12-nightly-189863"]
+    env:
+      PYPY_NIGHTLY_ZIP: pypy-c-jit-189863-56cda1805d69-win64
+      PYPY_NIGHTLY_SHA256: 6f6f7b10ec97fa6452de94acae24b6d3bbf08dc412c4ed01027924ad04ca4015
     steps:
       - uses: actions/checkout@v7
+
+      # Not built from source: translating PyPy takes hours, far beyond this job's timeout.
+      # buildbot.pypy.org builds the py3.12 branch nightly, and we use its Windows x64 zip.
+      - name: Download PyPy nightly build (py3.12 branch)
+        run: |
+          # Only the -latest- alias moves. Revision-named zips stay until buildbot prunes them.
+          Invoke-WebRequest "https://buildbot.pypy.org/nightly/py3.12/$env:PYPY_NIGHTLY_ZIP.zip" -OutFile pypy.zip
+          $Hash = (Get-FileHash pypy.zip -Algorithm SHA256).Hash
+          if ($Hash -ne $env:PYPY_NIGHTLY_SHA256) { throw "Unexpected sha256 for pypy.zip: $Hash" }
+          Expand-Archive pypy.zip -DestinationPath "$env:RUNNER_TEMP\pypy"
+          echo "UV_PYTHON=$env:RUNNER_TEMP\pypy\$env:PYPY_NIGHTLY_ZIP\pypy3.exe" >> $env:GITHUB_ENV
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: ${{ matrix.python-version }}
+          # python-version: ${{ matrix.python-version }}
           activate-environment: true
 
       # Build once, then test the very wheel that gets uploaded.
@@ -136,9 +152,9 @@ jobs:
       # Importing win32api first makes Windows resolve pywintypesXY.dll while loading win32api.pyd,
       # before pywintypes.py can load it. That only works if PyPy's extension loader searches the
       # directories pywin32_bootstrap adds with os.add_dll_directory.
-      - name: 'Smoketest: Import win32api before pywintypes'
+      - name: "Smoketest: Import win32api before pywintypes"
         run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
-      - name: 'Smoketest: Import pywintypes before win32api'
+      - name: "Smoketest: Import pywintypes before win32api"
         run: python -c "import pywintypes; import win32api; print(pywintypes.__file__, win32api.__file__)"
 
       - name: Use a COM client

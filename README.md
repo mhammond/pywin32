@@ -67,7 +67,7 @@ See [NOGIL.md](NOGIL.md) for the blockers to supplying these artifacts.
 
 ### PyPy support
 
-PyPy versions older than 3.12 are not supported. This should be considered experimental.
+PyPy versions older than 3.12.16 (8.1.2) are not supported. This should be considered experimental.
 
 Pywin32 embeds Python in host processes that aren't Python (the service control manager, IIS, Excel, `regsvr32`, etc.) using CPython's embedding API, which PyPy doesn't support. The parts of pywin32 that rely on that aren't available:
 
