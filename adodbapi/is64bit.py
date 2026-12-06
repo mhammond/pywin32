@@ -7,7 +7,7 @@ def Python():
 
 
 def os():
-    """os build version"""
+    """boolean value of detected OS word size (True for a 64-bit OS, even under 32-bit Python)."""
     import platform
 
     pm = platform.machine()
