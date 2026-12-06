@@ -105,7 +105,7 @@ requested = {
 }
 
 
-def env(name, default):
+def env(name: str, default: str) -> str:
     """Read a test setting from environment variable ADODBAPI_<name>, else use default."""
     return os.environ.get("ADODBAPI_" + name, default)
 
