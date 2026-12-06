@@ -22,10 +22,8 @@ class PrepareWebDocsTest(unittest.TestCase):
         self.assertTrue(result.startswith(expected))
 
     def test_updates_existing_content_type_charset(self):
-        source = (
-            b'<html><head><meta http-equiv="Content-Type" '
-            b'content="text/html; charset=windows-1252"></head></html>'
-        )
+        source = b'<html><head><meta http-equiv="Content-Type" '
+        source += b'content="text/html; charset=windows-1252"></head></html>'
 
         result = prepare_html(source).decode("utf-8")
 
