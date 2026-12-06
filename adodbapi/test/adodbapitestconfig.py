@@ -215,7 +215,7 @@ if strict:
     missing = [k for k, wanted in requested.items() if wanted and not connected[k]]
     if missing:
         print("*** --strict: could not connect to requested engine(s):", missing)
-        cleanup(testfolder, mdb_name)
+        setuptestframework.cleanup(testfolder, mdb_name)
         sys.exit(1)
 
 if not (doAccessTest or doSqlServerTest or doMySqlTest or doPostgresTest):
