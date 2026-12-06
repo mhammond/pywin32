@@ -33,6 +33,10 @@ select = [
 
   # Helps prevent circular imports and other unneeded imports
   "TC", # flake8-type-checking
+
+  # Tests use unittest, prefer its assertion methods over bare assert
+  "S101", # assert
+  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
 ]
 extend-ignore = [
   # Lots of lazy or side-effect imports
@@ -51,19 +55,12 @@ extend-ignore = [
 [lint.per-file-ignores]
 # Explicit re-exports is fine in __init__.py, still a code smell elsewhere.
 "__init__.py" = ["PLC0414"]
+# S101 only applies to test suites.
+"!adodbapi/test/**" = ["S101"]
+# TODO: Extend S101 to other unittest-based test folders
+# "!**/test/**" = ["S101"]
 # TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = [
-  "C4",
-  "UP031",
-  "UP032",
-  # Dropping Python 3.8 support
-  "UP005",
-  "UP006",
-  "UP018",
-  "UP035",
-  "UP036",
-  "YTT301",
-]
+"adodbapi/*" = ["C4", "UP031", "UP032"]
 
 [lint.pyflakes]
 allowed-unused-imports = [

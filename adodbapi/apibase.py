@@ -18,14 +18,17 @@ from typing import TYPE_CHECKING, Any, NoReturn
 from . import ado_consts as adc
 
 if TYPE_CHECKING:
-    from adodbapi.adodbapi import Connection, Cursor
+    from .adodbapi import Connection, Cursor
 
 verbose = False  # debugging flag
 
 
 # ------- Error handlers ------
 def standardErrorHandler(
-    connection: Connection, cursor: Cursor, errorclass: type[Error], errorvalue: object
+    connection: Connection,
+    cursor: Cursor | None,
+    errorclass: type[BaseException],
+    errorvalue: object,
 ) -> NoReturn:
     err = (errorclass, errorvalue)
     try:
@@ -546,9 +549,8 @@ class SQLrow:  # a single database row
             return self._getValue(
                 self.rows.columnNames[key.lower()]
             )  # extension row[columnName] designation
-        except (KeyError, TypeError):
-            er, st, tr = sys.exc_info()
-            raise er(f'No such key as "{key!r}" in {self!r}').with_traceback(tr)
+        except (KeyError, TypeError) as er:
+            raise type(er)(f'No such key as "{key!r}" in {self!r}') from er
 
     def __iter__(self):
         return iter(self.__next__())
