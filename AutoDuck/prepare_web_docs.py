@@ -34,7 +34,9 @@ def prepare_html(data):
         newline = "\r\n" if "\r\n" in text else "\n"
         meta = '<meta charset="utf-8">'
         if HEAD_RE.search(text):
-            text = HEAD_RE.sub(lambda match: match.group(0) + newline + meta, text, count=1)
+            text = HEAD_RE.sub(
+                lambda match: match.group(0) + newline + meta, text, count=1
+            )
         elif HTML_RE.search(text):
             text = HTML_RE.sub(
                 lambda match: match.group(0) + newline + "<head>" + meta + "</head>",
