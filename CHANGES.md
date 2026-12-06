@@ -18,6 +18,13 @@ As of build 305, installation .exe files have been deprecated; see
 Coming in build 313, as yet unreleased
 --------------------------------------
 
+### adodbapi
+
+* `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
+* `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
+
+### pywin32
+
 * Added limited, experimental support for PyPy 3.12. See [PyPy support](README.md#pypy-support) for the limitations ([@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
 * Fixed `win32clipboard.SetClipboardData` raising "The handle is invalid" or crashing when given `str`/`bytes` data that `int()` can parse (eg, `"201920"`); such data was tried as a memory handle before being treated as data (mhammond#2132, [@msromike][msromike])

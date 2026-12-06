@@ -1,17 +1,24 @@
 name: docs
 
 on:
-  create:
+  # main.yml's test job already generates the help file on every push and pull request.
+  # This only adds the steps below, so only test them when they or AutoDuck change.
+  push:
+    # Not on `create`: it ignores tag filters and would run for every new branch.
+    # GitHub doesn't apply paths to tag pushes, so tags always run, to publish.
     tags:
       # https://docs.github.com/en/actions/learn-github-actions/workflow-syntax-for-github-actions#filter-pattern-cheat-sheet
       - b[0-9][0-9][0-9]
       - publish-docs*
-  push:
     branches:
       - main
-  pull_request: # Temporary just for test
+    paths: &paths
+      - ".github/workflows/docs.yml"
+      - "AutoDuck/**"
+  pull_request:
     branches:
       - main
+    paths: *paths
 
 jobs:
   generate:
@@ -54,7 +61,7 @@ jobs:
       - generate
 
     # Only publish tags
-    if: github.event_name == 'create' && github.event.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
 
     steps:
       - uses: actions/download-artifact@v4
