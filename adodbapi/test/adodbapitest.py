@@ -1467,10 +1467,8 @@ suite = unittest.TestSuite(suites)
 if __name__ == "__main__":
     mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        defaultDateConverter = adodbapi.dateconverter
         print(__doc__)
-        print(f"Default Date Converter is {defaultDateConverter}")
-        dateconverter = defaultDateConverter
+        print("Default Date Converter is", adodbapi.dateconverter)
         results = [unittest.TextTestRunner().run(mysuite)]
 
         if config.doTimeTest:
