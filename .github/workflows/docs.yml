@@ -22,8 +22,6 @@ on:
 
 jobs:
   generate:
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
     runs-on: windows-latest
 
     steps:
