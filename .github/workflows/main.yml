@@ -36,10 +36,14 @@ jobs:
               - ".github/workflows/adodbapi_test.yaml"
               - ".github/workflows/install-adodbapi-drivers.py"
               - ".github/workflows/main.yml"
+              - "pyproject.toml"
+              - "setup.py"
               - "adodbapi/**"
               - "com/win32com/client/**"
               # VARIANT conversions (dates, decimals, currency, binary SAFEARRAYs)
               - "com/win32com/src/oleargs.cpp"
+              # Using late-bound `Dispatch("ADODB.Connection")` makes every call go through `IDispatch::Invoke`
+              - "com/win32com/src/PyIDispatch.cpp"
               # pywintypes datetime, which adodbapi converts dates through
               - "win32/src/PyTime.cpp"
             # Anything that can change the result of compiling the extensions
