@@ -7,10 +7,7 @@ from prepare_web_docs import prepare_directory, prepare_html
 
 class PrepareWebDocsTest(unittest.TestCase):
     def test_converts_cp1252_and_adds_charset_to_existing_head(self):
-        source = (
-            b"<HTML>\r\n<HEAD>\r\n<TITLE>Gui</TITLE>\r\n</HEAD>\r\n"
-            b"<body>\xe7</body>"
-        )
+        source = b"<HTML>\r\n<HEAD>\r\n</HEAD>\r\n<BODY>\xe7</BODY></HTML>"
 
         result = prepare_html(source).decode("utf-8")
 
@@ -20,10 +17,9 @@ class PrepareWebDocsTest(unittest.TestCase):
 
     def test_adds_head_when_document_has_no_head(self):
         result = prepare_html(b"<HTML><BODY>content</BODY></HTML>").decode("utf-8")
+        expected = '<HTML>\n<head><meta charset="utf-8"></head>'
 
-        self.assertTrue(
-            result.startswith('<HTML>\n<head><meta charset="utf-8"></head>')
-        )
+        self.assertTrue(result.startswith(expected))
 
     def test_updates_existing_content_type_charset(self):
         source = (
@@ -47,11 +43,10 @@ class PrepareWebDocsTest(unittest.TestCase):
             count = prepare_directory(root)
 
             self.assertEqual(count, 2)
-            self.assertIn(
-                'charset="utf-8"',
-                (root / "index.html").read_text(encoding="utf-8"),
-            )
-            self.assertIn("…", (root / "doc" / "old.htm").read_text(encoding="utf-8"))
+            index_html = (root / "index.html").read_text(encoding="utf-8")
+            old_html = (root / "doc" / "old.htm").read_text(encoding="utf-8")
+            self.assertIn('charset="utf-8"', index_html)
+            self.assertIn("…", old_html)
             self.assertEqual((root / "ignore.txt").read_bytes(), b"\x85")
 
 
