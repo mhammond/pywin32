@@ -285,7 +285,6 @@ class CommonDBTests(unittest.TestCase):
                 self.assertAlmostEqual(v, s, delta=abs(s) * 0.00001)
             else:
                 if allowedReturnValues:
-                    ok = False
                     self.assertIn(rs[0], allowedReturnValues)
                 else:
                     self.assertEqual(
@@ -1117,9 +1116,9 @@ class TestADOwithSQLServer(CommonDBTests):
         retvalues = crsr.callproc("sp_DeleteMe_OnlyForTesting")
         row = crsr.fetchone()
         self.assertEqual(row[0], 0)
-        self.assertIs(crsr.nextset(), True, "Operation should succeed")
+        self.assertTrue(crsr.nextset(), "Operation should succeed")
         self.assertFalse(crsr.fetchall(), "Should be an empty second set")
-        self.assertIs(crsr.nextset(), True, "third set should be present")
+        self.assertTrue(crsr.nextset(), "third set should be present")
         rowdesc = crsr.fetchall()
         self.assertEqual(rowdesc[0][0], 8)
         self.assertIsNone(crsr.nextset(), "No more return sets, should return None")
