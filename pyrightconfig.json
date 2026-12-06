@@ -56,8 +56,6 @@
         "win32/Lib",
         "pythonwin",
       ],
-      // TODO: Real issues in adodbapi tests, to fix in https://github.com/mhammond/pywin32/pull/2730
-      "reportUndefinedVariable": "warning",
     },
     {
       "root": "isapi",
