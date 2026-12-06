@@ -297,9 +297,11 @@ class Connection:
         if verbose:
             print("adodbapi New connection at %X" % id(self))
 
-    def _raiseConnectionError(self, errorvalue: BaseException):
+    def _raiseConnectionError(self, error: BaseException) -> None:
+        # -> None because `self.errorhandler` may not throw,
+        # and it can only be set after self.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
-        eh(self, None, type(errorvalue), errorvalue)
+        eh(self, None, type(error), error.args[0] if error.args else None)
 
     def _closeAdoConnection(self):  # all v2.1 Rose
         """close the underlying ADO Connection object,
@@ -331,7 +333,7 @@ class Connection:
         try:
             self._closeAdoConnection()  # v2.1 Rose
         except Exception as e:
-            self._raiseConnectionError(e)
+            self._raiseConnectionError(api.InternalError(e))
 
         self.connector = None  # v2.4.2.2 fix subtle timeout bug
         # per M.Hammond: "I expect the benefits of uninitializing are probably fairly small,
@@ -543,7 +545,7 @@ class Cursor:
         self.command = None
         self._ado_prepared = False
         self.messages = []
-        self.connection = connection
+        self.connection: Connection = connection
         self.paramstyle = connection.paramstyle  # used for overriding the paramstyle
         self._parameter_names = []
         self.recordset_is_remote = False
@@ -584,9 +586,11 @@ class Cursor:
         """Allow database cursors to be used with context managers."""
         self.close()
 
-    def _raiseCursorError(self, errorvalue: BaseException) -> None:
+    def _raiseCursorError(self, error: BaseException) -> None:
+        # -> None because `self.errorhandler` may not throw,
+        # and it can only be set after Connection.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
-        eh(self.connection, self, type(errorvalue), errorvalue)
+        eh(self.connection, self, type(error), error.args[0] if error.args else None)
 
     def build_column_info(self, recordset):
         self.converters = []  # conversion function for each column
@@ -710,7 +714,7 @@ class Cursor:
         self.messages = []
 
         if self.connection is None:
-            self._raiseCursorError(api.InterfaceError())
+            self._raiseCursorError(api.InterfaceError("Cursor has no connection"))
             return
         try:
             self.cmd = Dispatch("ADODB.Command")
