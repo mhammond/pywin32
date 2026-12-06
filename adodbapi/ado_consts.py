@@ -1,5 +1,5 @@
-"""ADO enumerated constants documented on MSDN: \
-http://msdn.microsoft.com/en-us/library/ms678353(VS.85).aspx"""
+"""ADO enumerated constants documented on Microsoft Learn: \
+https://learn.microsoft.com/en-us/sql/ado/reference/ado-api/ado-enumerated-constants"""
 # TODO: Update to constants in https://learn.microsoft.com/en-us/sql/ado/reference/ado-api/ado-enumerated-constants
 
 # IsolationLevelEnum
