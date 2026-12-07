@@ -1,5 +1,6 @@
 """adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
 
+from pathlib import Path
 from setuptools import setup
 
 NAME, DESCRIPTION = (__doc__ or "").split(" - ", 1)
@@ -16,7 +17,7 @@ setup(
     description=DESCRIPTION,
     url="https://sourceforge.net/projects/adodbapi",
     keywords="database ado odbc dbapi db-api Microsoft SQL",
-    long_description=open("README.txt").read(),
+    long_description=Path("README.txt").read_text(encoding="utf-8"),
     license="LGPL",
     classifiers=[
         "Development Status :: 5 - Production/Stable",
