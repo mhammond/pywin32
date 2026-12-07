@@ -87,10 +87,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        # does not raise anything
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
         conn = self.getConnection()
-        conn.errorhandler = mycallable
+        conn.errorhandler = (
+            lambda connection, cursor, errorclass, errorvalue: None
+        )  # does not raise anything
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
         self.assertEqual(len(conn.messages), 0)
@@ -119,10 +119,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        # does not raise anything
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
         crsr = self.getConnection().cursor()
-        crsr.errorhandler = mycallable
+        crsr.errorhandler = (
+            lambda connection, cursor, errorclass, errorvalue: None
+        )  # does not raise anything
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
 
