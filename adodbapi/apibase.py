@@ -13,7 +13,7 @@ import numbers
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn, overload
 
 from . import ado_consts as adc
 
@@ -535,7 +535,12 @@ class SQLrow:  # a single database row
     def __len__(self):
         return self.rows.numberOfColumns
 
-    def __getitem__(self, key):  # used for row[key] type of value access
+    @overload
+    def __getitem__(self, key: int | str) -> Any: ...
+    @overload
+    def __getitem__(self, key: slice) -> tuple[Any, ...]: ...
+    def __getitem__(self, key: int | str | slice) -> Any:
+        """Used for row[key] type of value access"""
         if isinstance(key, int):  # normal row[1] designation
             try:
                 return self._getValue(key)
@@ -603,7 +608,14 @@ class SQLrows:
     def __len__(self):
         return self.numberOfRows
 
-    def __getitem__(self, item):  # used for row or row,column access
+    @overload
+    def __getitem__(self, item: int) -> SQLrow: ...
+    @overload
+    def __getitem__(self, item: slice) -> list[SQLrow]: ...
+    @overload
+    def __getitem__(self, item: tuple[int, int | str]) -> Any: ...
+    def __getitem__(self, item: int | slice | tuple[int, int | str]) -> object:
+        """Used for row or row,column access"""
         if not self.ado_results:
             return []
         if isinstance(item, slice):  # will return a list of row objects

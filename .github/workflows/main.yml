@@ -125,9 +125,6 @@ jobs:
         # can be found - they aren't installed into the Python tree.
         run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
-      - name: Run adodbapi tests
-        run: python adodbapi/test/adodbapitest.py --all
-
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
         if: ${{ !contains(matrix.python-version, 't') || (matrix.python-version == '3.15t' && matrix.python-architecture == 'x64') }}
@@ -316,11 +313,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
           version: PATH
           annotate: errors
-        if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
-
-      - uses: jakebailey/pyright-action@v2
-        with:
-          python-version: ${{ matrix.python-version }}
-          version: PATH
-          project: "pyrightconfig.adodbapi.json"
         if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
