@@ -240,7 +240,8 @@ class Connection:
         self.dbms_name = ""
         self.dbms_version = ""
         self.errorhandler: (
-            Callable[[Connection, Cursor, type[api.Error], object], NoReturn] | None
+            Callable[[Connection, Cursor | None, type[api.Error], object], NoReturn]
+            | None
         ) = None  # use the standard error handler for this instance
         self.transaction_level = 0  # 0 == Not in a transaction, at the top level
         self._autocommit = False
@@ -301,7 +302,7 @@ class Connection:
         if verbose:
             print("adodbapi New connection at %X" % id(self))
 
-    def _raiseConnectionError(self, error: BaseException) -> None:
+    def _raiseConnectionError(self, error: api.Error) -> None:
         # -> None because `self.errorhandler` may not throw,
         # and it can only be set after self.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
@@ -594,7 +595,7 @@ class Cursor:
         """Allow database cursors to be used with context managers."""
         self.close()
 
-    def _raiseCursorError(self, error: BaseException) -> None:
+    def _raiseCursorError(self, error: api.Error) -> None:
         # -> None because `self.errorhandler` may not throw,
         # and it can only be set after Connection.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
