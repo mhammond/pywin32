@@ -416,15 +416,7 @@ class Connection:
                 self._raiseConnectionError(api.ProgrammingError(e))
 
     def __setattr__(self, name, value):
-        if name == "autocommit":  # extension: allow user to turn autocommit on or off
-            if self.supportsTransactions:
-                object.__setattr__(self, "_autocommit", bool(value))
-                try:
-                    self._rollback()  # must clear any outstanding transactions
-                except:
-                    pass
-            return
-        elif name == "paramstyle":
+        if name == "paramstyle":
             if value not in api.accepted_paramstyles:
                 self._raiseConnectionError(
                     api.NotSupportedError(
@@ -448,8 +440,20 @@ class Connection:
             raise AttributeError("this data provider does not support Rollback")
 
     @property
-    def autocommit(self):
+    def autocommit(self) -> bool:
         return self._autocommit
+
+    @autocommit.setter
+    def autocommit(self, value: bool) -> None:
+        """extension: allow user to turn autocommit on or off"""
+        if not self.supportsTransactions:
+            return
+        # Cast redundant, kept for backwards compatibility
+        self._autocommit = bool(value)
+        try:
+            self._rollback()  # must clear any outstanding transactions
+        except:
+            pass
 
     def cursor(self):
         """Return a new Cursor Object using the connection."""

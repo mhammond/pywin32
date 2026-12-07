@@ -39,10 +39,8 @@ if "--verbose" in sys.argv:
 print(adodbapi.version)
 print("Tested with dbapi20", dbapi20.__version__)
 
-host = os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430")
-instance = r"%s\SQLEXPRESS"
 conn_kws = {
-    "host": host,
+    "host": os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430"),
     "name": os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest"),
     # blank implies Windows security
     "user": os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser"),
