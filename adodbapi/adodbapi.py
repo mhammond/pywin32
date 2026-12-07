@@ -44,7 +44,7 @@ except ImportError:
 
     warnings.warn("pywin32 package required for adodbapi.", ImportWarning, stacklevel=2)
 
-__version__ = "3.7.0.0"
+__version__ = "2.6.2.0"
 version = "adodbapi v" + __version__
 
 try:
