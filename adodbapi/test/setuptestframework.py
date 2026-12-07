@@ -1,10 +1,11 @@
-#!/usr/bin/python3
-# Configure this in order to run the testcases.
-"setuptestframework.py v 3.7.0.0"
+#!/usr/bin/env python
+"""Configure this in order to run the testcases."""
 
 import os
 import shutil
 import tempfile
+
+__version__ = "2.6.0.8"
 
 
 def maketemp():

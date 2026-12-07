@@ -821,66 +821,39 @@ If you use "table_name=?" it will print a list of the tables in the .mdb.
 Running the tests
 -----------------
 
-The test folder contains a set of unittest programs. Setting them up can
-be a bit complex, because you need several database servers to do a
-complete test, and each one has a different configuration. Scripts in
-this folder try to work in Python 3.7(+)
+The test folder holds unittest programs. A full run needs several database engines: `.github/workflows/adodbapi_test.yaml` sets up all four on one Windows machine and is a working example.
+
+Servers are set with `ADODBAPI_*` environment variables, so no file needs editing. The defaults are the original author's test servers. `adodbapitest.py --help` lists the variables.
 
 - dbapi20.py
 
-\[The standard test for API-2.0 compliance. Do not run this, it is
-imported only.\]
+The standard DB-API 2.0 compliance test. Imported only, don't run it.
 
 - test_adodbapi_dbapi20.py
 
-Imports the above and runs it on your local machine. You may have to
-actually install adodbapi in your Python library for it to work exactly
-right, especially on Python 3.0 to 3.2. It only works correctly against
-a Microsoft SQL Server. SQLexpress will do.
+Runs `dbapi20.py` against Microsoft SQL Server (SQL Express works), set with the `ADODBAPI_MSSQL_*` variables.
 
-The settings for how to reach your SQL server are in this file. Edit as
-needed.
+- adodbapitest.py
 
-- adodbapitest.py:
+Tests adodbapi's own features and extensions, on up to four engines and two date converters. Distant servers make it slow. Switches:
 
-This tests the special features and extensions of adodbapi. It is much
-more complex than the dbapi20 test. You run this program, and it imports
-`adodbapitestconfig.py`, which is where you put all of your setup information.
+- `--all`: every engine, plus the `--time` pass
+- `--mssql`, `--mysql`, `--pg`: SQL Server, MySQL or MariaDB, PostgreSQL
+- `--nojet`: skip Access (Jet/ACE), which runs by default
+- `--strict`: fail if a requested engine can't be connected
+- `--time`: run again with the `time` module date converter
+- `--package`: test a copy of adodbapi built as a package in a temporary folder
+- `--verbose=n`: more output
+- `--help`: list the switches and environment variables
 
-The full operation runs up to 12 series of tests: four different
-database servers, and three date-time formats, in all combinations. If
-the database servers are distant, this can take a while.
+- adodbapitestconfig.py
 
-It does some lightweight command line processing (actually the config
-does it).
+Reads the switches and environment variables, creates a temporary work folder and connects to each requested engine. Run it alone to check your settings.
 
-"\--package" tries to build a proper Python package in a temporary location
-and adds it to sys.path so it can import a test version of the code.
+- RunTests.bat
 
-"\--all" run as many of the 12 passes as possible.
+Runs both test programs. The first argument picks the Python executable, the rest are passed on as switches.
 
-"\--mysql" run the MySQL tests.
+- setuptestframework.py
 
-"\--postgres" run the PostgreSQL tests.
-
-"\--time" do time format test
-
-"\--verbose=n" gives lots of information.
-
-- adodbapitestconfig.py: -- E D I T . T H I S . F I L E !
-
-You can run this script alone to test your settings quickly. Normally it
-is imported.
-
-This sets the configuration for its parent, creates a temporary work
-directory, reads the command line arguments, etc. You will edit this
-file \-- a lot! Many literals are set for my test environment. You must
-change them to yours.
-
-- runtests.bat
-
-Convenient way to run the main and api tests using different Python versions.
-
-- setuptestframework.py:
-
-A subroutine for test setup.
+Test setup helpers.
