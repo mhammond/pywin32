@@ -88,8 +88,8 @@ class CommonDBTests(unittest.TestCase):
 
     def testOwnErrorHandlerConnection(self):
         conn = self.getConnection()
-        conn.errorhandler = (
-            lambda connection, cursor, errorclass, errorvalue: None
+        conn.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+            None
         )  # does not raise anything
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
@@ -120,8 +120,8 @@ class CommonDBTests(unittest.TestCase):
 
     def testOwnErrorHandlerCursor(self):
         crsr = self.getConnection().cursor()
-        crsr.errorhandler = (
-            lambda connection, cursor, errorclass, errorvalue: None
+        crsr.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+            None
         )  # does not raise anything
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
