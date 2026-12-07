@@ -51,6 +51,7 @@ def setup_package():
         author_email=AUTHOR_EMAIL,
         platforms=PLATFORMS,
         version=VERSION,
+        python_requires=">=3.9",
         package_dir={"adodbapi": ""},
         packages=["adodbapi"],
     )
