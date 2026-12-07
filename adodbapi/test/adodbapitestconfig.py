@@ -13,12 +13,13 @@ import os
 import platform
 import random
 import sys
+from pathlib import Path
 
 import setuptestframework
 import tryconnection
 
 __version__ = "2.6.2.B00"
-version = f"ADOdbapiTestConfig.py v{__version__}"
+version = f"{Path(__file__).name} v{__version__}"
 
 print("\nPython", sys.version)
 
