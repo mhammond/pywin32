@@ -54,16 +54,27 @@ extend-ignore = [
   "TC003", # typing-only-standard-library-import
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
-  # TODO: Still lots of manual fixes needed
-  "UP031", # Use format specifiers instead of percent format
-  "UP032", # Use f-string instead of format call
 ]
 
 [lint.per-file-ignores]
 # Explicit re-exports is fine in __init__.py, still a code smell elsewhere.
 "__init__.py" = ["PLC0414"]
+# TODO: Still lots of manual fixes needed
+# UP031: Use format specifiers instead of percent format
+"setup.py" = ["UP031"]
+"AutoDuck/*.py" = ["UP031"]
+"isapi/{install,samples/*,test/*}.py" = ["UP031"]
+"pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
+"com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
+"com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
+"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
+# Sometimes a .format is still more readable for very long lines
+"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
 # S101 only applies to test suites.
 "!adodbapi/test/**" = ["S101"]
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
+"adodbapi/test/dbapi20.py" = ["UP031"]
+
 # TODO: Extend S101 to other unittest-based test folders
 # "!**/test/**" = ["S101"]
 # TODO: Make non-adodbapi changes in their own PRs
@@ -72,7 +83,7 @@ extend-ignore = [
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
 # TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = ["C4", "UP031", "UP032"]
+"adodbapi/*" = ["C4"]
 
 [lint.pydocstyle]
 convention = "pep257" # Base style that ignores the most stylistic rules we don't want

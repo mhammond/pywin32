@@ -7,11 +7,7 @@ Converts an AutoDuck .IDX file into a HTML Help index file.
 """
 
 
-def main():
-    file = sys.argv[1]
-    output = sys.argv[2]
-    input = open(file, "r")
-    out = open(output, "w")
+def convert(input, out):
     line = input.readline()
     out.write(
         """
@@ -50,6 +46,12 @@ def main():
 </BODY></HTML>
 """
     )
+
+
+def main():
+    with open(sys.argv[1], "r", encoding="utf-8") as input:
+        with open(sys.argv[2], "w", encoding="utf-8") as out:
+            convert(input, out)
 
 
 if __name__ == "__main__":
