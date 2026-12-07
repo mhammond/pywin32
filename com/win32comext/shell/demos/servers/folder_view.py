@@ -5,10 +5,14 @@
 # than our own.
 # XXX - sadly, it doesn't work quite like the original sample.  Oh well,
 # another day...
+from __future__ import annotations
+
 import os
 import pickle
 import random
-import sys
+import struct
+import winreg
+from typing import ClassVar
 
 import commctrl
 import pythoncom
@@ -39,7 +43,8 @@ def NewEnum(seq, iid):
 
 # The sample makes heavy use of "string ids" (ie, integer IDs defined in .h
 # files, loaded at runtime from a (presumably localized) DLL.  We cheat.
-_sids = {}  # strings, indexed bystring_id,
+_sids: dict[int, str] = {}
+"""strings, indexed by string_id"""
 
 
 def LoadString(sid):
@@ -301,7 +306,7 @@ class FolderViewCategorizer:
     _com_interfaces_ = [shell.IID_ICategorizer]
     _public_methods_ = shellcon.ICategorizer_Methods
 
-    description = None  # subclasses should set their own
+    description: ClassVar[str | None] = None  # subclasses should set their own
 
     def __init__(self, shell_folder):
         self.sf = shell_folder
@@ -796,12 +801,6 @@ def get_schema_fname():
 
 
 def DllRegisterServer():
-    import winreg
-
-    if sys.getwindowsversion()[0] < 6:
-        print("This sample only works on Vista")
-        sys.exit(1)
-
     key = winreg.CreateKey(
         winreg.HKEY_LOCAL_MACHINE,
         "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\"
@@ -816,7 +815,6 @@ def DllRegisterServer():
     attr = (
         shellcon.SFGAO_FOLDER | shellcon.SFGAO_HASSUBFOLDER | shellcon.SFGAO_BROWSABLE
     )
-    import struct
 
     s = struct.pack("i", attr)
     winreg.SetValueEx(key, "Attributes", 0, winreg.REG_BINARY, s)
@@ -832,8 +830,6 @@ def DllRegisterServer():
 
 
 def DllUnregisterServer():
-    import winreg
-
     paths = [
         "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\Namespace\\"
         + ShellFolder._reg_clsid_,
