@@ -27,7 +27,7 @@ a = open("adodbapi.py")  # find the version string in the source code
 for line in a:
     if "__version__" in line:
         VERSION = line.split("'")[1]  # pyright: ignore[reportConstantRedefinition]
-        print('adodbapi version="%s"' % VERSION)
+        print(f'adodbapi version="{VERSION}"')
         break
 a.close()
 
@@ -44,7 +44,8 @@ def setup_package():
         description=DESCRIPTION,
         url=URL,
         keywords="database ado odbc dbapi db-api Microsoft SQL",
-        long_description=open("README.txt").read(),
+        long_description=open("README.md").read(),
+        long_description_content_type="text/markdown",
         license=LICENSE,
         classifiers=CLASSIFIERS,
         author=AUTHOR,
