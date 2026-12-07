@@ -25,16 +25,21 @@ Updates by Vernon Cole
 
 __version__ = "2.6.1.0"
 
+import contextlib
 import copy
 import datetime
 import decimal
+import io
 import random
+import runpy
 import string
 import sys
 import time
 import unittest
 from abc import abstractmethod
 from collections.abc import Callable
+from pathlib import Path
+from unittest import mock
 
 import adodbapitestconfig as config  # run the configuration module. # will set sys.path to find correct version of adodbapi
 import tryconnection  # in our code below, all our switches are from config.whatever
@@ -1267,6 +1272,74 @@ class TestADOwithAccessDB(CommonDBTests):
         c = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
         self.assertIsNotNone(c)
         c.close()
+
+    def helpRunDbPrintExample(self):
+        """Run examples/db_print.py on the temp table, return its DispSize column."""
+        example = str(
+            Path(__file__).resolve().parent.parent / "examples" / "db_print.py"
+        )
+        argv = [
+            example,
+            f"filename={config.connStrAccess[1]['mdb']}",
+            f"table_name=xx_{config.tmp}",
+        ]
+        connections = []
+        connect = adodbapi.connect
+
+        def recordingConnect(*args, **kwargs):
+            connections.append(connect(*args, **kwargs))
+            return connections[-1]
+
+        output = io.StringIO()
+        try:
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(adodbapi, "connect", recordingConnect),
+                contextlib.redirect_stdout(output),
+            ):
+                runpy.run_path(example)
+        except Exception:
+            # The example only closes its connection on its last line, and the traceback
+            # keeps it alive, which would lock the table for helpDropTblTempOnNewConnection.
+            for conn in connections:
+                conn.close()
+            raise
+        for line in output.getvalue().splitlines():
+            fields = line.split()
+            if fields and fields[0].lower() == "flddata":
+                return fields[2]
+        self.fail(f"No fldData row in the description table:\n{output.getvalue()}")
+
+    def helpDropTblTempOnNewConnection(self):
+        conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        try:
+            with conn.cursor() as crsr:
+                crsr.execute(f"DROP TABLE xx_{config.tmp}")
+            conn.commit()
+        finally:
+            conn.close()
+
+    def testDbPrintExample(self):
+        # The example opens its own connection to the database,
+        # so ours commits and closes first, leaving nothing unflushed or locked.
+        self.helpForceDropOnTblTemp()
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"CREATE TABLE xx_{config.tmp} (fldData INTEGER)")
+        self.conn.commit()
+        self.conn.close()
+        self.addCleanup(self.helpDropTblTempOnNewConnection)
+
+        # display_size is None for an empty result set
+        self.assertEqual(self.helpRunDbPrintExample(), "None")
+
+        self.conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (1)")
+        self.conn.commit()
+        self.conn.close()
+
+        # and the column's actual size once there is a current record
+        self.assertTrue(self.helpRunDbPrintExample().isdigit())
 
 
 class TestADOwithMySql(CommonDBTests):
