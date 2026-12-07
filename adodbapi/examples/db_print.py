@@ -50,7 +50,7 @@ else:
         print("            NAME Type         DispSize IntrnlSz Prec Scale Null?")
         for d in c.description:
             print(
-                "{:>16} {:<12} {:>8} {:>8} {:>4} {:>5} {}".format(  # noqa: UP032
+                "{:>16} {:<12} {!s:>8} {:>8} {:>4} {:>5} {}".format(  # noqa: UP032
                     d[0],
                     adc.adTypeNames[d[1]],
                     d[2],
