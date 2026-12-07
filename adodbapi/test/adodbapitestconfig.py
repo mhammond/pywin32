@@ -1,15 +1,12 @@
-"""Configure this to _YOUR_ environment in order to run the testcases."""
+"""
+Test configuration, imported by adodbapitest.py
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# #
-# #  TESTERS:
-# #
-# #  You will need to make numerous modifications to this file
-# #  to adapt it to your own testing environment.
-# #
-# #  Skip down to the next "# #" line --
-# #  -- the things you need to change are below it.
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+TESTERS: no need to edit this file.
+Choose engines with command-line switches and servers with ADODBAPI_* environment variables.
+Run with --help to list both. The defaults are the original author's test servers.
+.github/workflows/adodbapi_test.yaml is a working setup of every engine on one machine.
+"""
+
 from __future__ import annotations
 
 import os
@@ -103,13 +100,13 @@ requested = {
 }
 
 
-def env(name, default):
+def env(name: str, default: str) -> str:
     """Read a test setting from environment variable ADODBAPI_<name>, else use default."""
     return os.environ.get("ADODBAPI_" + name, default)
 
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# # start your environment setup here v v v
+# # Connection settings, each overridable by its ADODBAPI_* variable
 SQL_HOST_NODE = env("MSSQL_HOST", "testsql.2txt.us,1430")
 
 if doAccessTest:
