@@ -20,8 +20,11 @@ select = [
   "YTT", # flake8-2020
 
   # String formatting, concatenating, interpolation, ...
+  "D2", # pydocstyle docstring styling
+  "D3", # pydocstyle docstring quotes
   "FLY", # static-join-to-f-string
   "G", # flake8-logging-format
+  "ISC001", # single-line-implicit-string-concatenation
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
@@ -42,6 +45,10 @@ select = [
 extend-ignore = [
   # Not that much more idiomatic astral-sh/ruff#24259
   "FURB122", # for-loop-writes
+  # Docstring stylistic rules we don't care about
+  "D205", # missing-blank-line-after-summary
+  "D209", # new-line-after-last-paragraph
+  "D210", # surrounding-whitespace
   # Often used as lazy import, not configurable
   "PLC0415", # import-outside-top-level
   # We prefer explicit open mode parameter
@@ -62,8 +69,16 @@ extend-ignore = [
 "!adodbapi/test/**" = ["S101"]
 # TODO: Extend S101 to other unittest-based test folders
 # "!**/test/**" = ["S101"]
+# TODO: Make non-adodbapi changes in their own PRs
+"com/win32com*/*" = ["D200", "D202", "D300", "D301"]
+"win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
+"pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
+"isapi/*" = ["D202", "D300"]
 # TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = ["C4", "FURB105", "FURB157"]
+"adodbapi/*" = ["C4"]
+
+[lint.pydocstyle]
+convention = "pep257" # Base style that ignores the most stylistic rules we don't want
 
 [lint.pyflakes]
 allowed-unused-imports = [
