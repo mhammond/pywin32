@@ -17,7 +17,8 @@ setup(
     description=DESCRIPTION,
     url="https://sourceforge.net/projects/adodbapi",
     keywords="database ado odbc dbapi db-api Microsoft SQL",
-    long_description=Path("README.txt").read_text(encoding="utf-8"),
+    long_description=Path("README.md").read_text(encoding="utf-8"),
+    long_description_content_type="text/markdown",
     license="LGPL",
     classifiers=[
         "Development Status :: 5 - Production/Stable",
