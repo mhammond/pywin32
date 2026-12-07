@@ -80,6 +80,3 @@ def TimestampFromTicks(ticks):
 def Binary(aString):
     """This function constructs an object capable of holding a binary (long) string value."""
     return bytes(aString)
-
-
-version = "adodbapi v" + __version__

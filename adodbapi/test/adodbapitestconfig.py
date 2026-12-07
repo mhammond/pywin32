@@ -18,7 +18,6 @@ import random
 import sys
 from pathlib import Path
 
-import is64bit
 import setuptestframework
 import tryconnection
 
@@ -26,14 +25,6 @@ __version__ = "2.6.2.B00"
 version = f"{Path(__file__).name} v{__version__}"
 
 print("\nPython", sys.version)
-node = platform.node()
-try:
-    print(
-        "node=%s, is64bit.os()= %s, is64bit.Python()= %s"
-        % (node, is64bit.os(), is64bit.Python())
-    )
-except:
-    pass
 
 if "--help" in sys.argv:
     print(
@@ -76,7 +67,10 @@ if pth not in sys.path:
 cleanup = setuptestframework.getcleanupfunction()
 
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
+from adodbapi import is64bit
 
+node = platform.node()
+print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
 # show versions
 print(adodbapi.version)
 print(version)

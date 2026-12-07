@@ -7,7 +7,7 @@ def Python():
 
 
 def os():
-    """os build version"""
+    """boolean value of detected OS word size (True for a 64-bit OS, even under 32-bit Python)."""
     import platform
 
     pm = platform.machine()
@@ -19,10 +19,9 @@ def os():
         if "PROCESSOR_ARCHITEW6432" in os.environ:
             return True  # 32 bit program running on 64 bit Windows
         try:
-            return os.environ["PROCESSOR_ARCHITECTURE"].endswith(
-                "64"
-            )  # 64 bit Windows 64 bit program
-        except (IndexError, KeyError):
+            # 64 bit Windows 64 bit program
+            return os.environ["PROCESSOR_ARCHITECTURE"].endswith("64")
+        except KeyError:
             pass  # not Windows
         try:
             return "64" in platform.architecture()[0]  # this often works in Linux
