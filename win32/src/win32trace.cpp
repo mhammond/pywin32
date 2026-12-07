@@ -40,28 +40,18 @@ const TCHAR *MUTEX_OBJECT_NAME = _T("Global\\PythonTraceOutputMutex");
 const TCHAR *EVENT_OBJECT_NAME = _T("Global\\PythonTraceOutputEvent");
 const TCHAR *EVENT_EMPTY_OBJECT_NAME = _T("Global\\PythonTraceOutputEmptyEvent");
 
-// Global\\ etc goodness:
-// On NT4/9x, 'Global\\' is not understood and will fail.
-// On 2k/XP, anyone can create 'global' objects.
-// On Vista, you need elevated perms to create global objects - however, once
-// it has been created and permissions adjusted, a user with normal
-// permissions can open these global objects.
-// As a service generally will be able to create global objects, we want a
-// non-elevated Python to be capable of automatically using the global space
-// if it exists, but coping when it can't create such an object (a local
-// one is probably fine in such cases).
-// [Why bother?: without the Global namespace, a 'win32traceutil' running in
-// a 'Remote Desktop' session would not be able to see output from a
-// service - they have different local namespaces]
-
-// This means:
-// * We first check to see if the mutex exists in the local namespace.  If it
-//   does, it we use that namespace for all objects.
-// * We then try and create a mutex in the global namespace - if this works, we also
-//   use the global namespace.
-// * We then create the mutex in our local namespace and use that for everything.
-// (Ack - the above is only true for CreateFileMapping - creating mutexes etc
-// works fine)
+// Global namespace handling:
+// The Global\ namespace allows win32trace objects to be shared between
+// processes running in different Windows sessions, such as a service and
+// an interactive Remote Desktop session.
+//
+// Creating objects in the Global\ namespace may require elevated
+// privileges. We therefore prefer an existing local mapping, then try
+// the Global\ namespace, and fall back to the local namespace if the
+// global mapping cannot be created.
+//
+// This allows win32trace to use the Global\ namespace when it is
+// available, while still allowing local tracing when it cannot be used.
 
 // This behavior is controlled by a global variable set at mutex creation time.
 BOOL use_global_namespace = FALSE;
@@ -69,7 +59,7 @@ BOOL use_global_namespace = FALSE;
 static const TCHAR *FixupObjectName(const TCHAR *global_name)
 {
     if (!use_global_namespace)
-        return _tcschr(global_name, '\\') + 1;
+        return wcschr(global_name, '\\') + 1;
     // global prefix is ok.
     return global_name;
 }
@@ -236,16 +226,17 @@ BOOL DoOpenMap(HANDLE *pHandle, VOID **ppPtr)
         ReturnError("DoOpenMap, already open");
         return FALSE;
     }
-    Py_BEGIN_ALLOW_THREADS *pHandle =
-        CreateFileMapping((HANDLE)-1, &sa, PAGE_READWRITE, 0, BUFFER_SIZE, FixupObjectName(MAP_OBJECT_NAME));
-    Py_END_ALLOW_THREADS if (*pHandle == NULL)
-    {
+    Py_BEGIN_ALLOW_THREADS
+        *pHandle = CreateFileMapping((HANDLE)-1, &sa, PAGE_READWRITE, 0, BUFFER_SIZE, FixupObjectName(MAP_OBJECT_NAME));
+    Py_END_ALLOW_THREADS
+    if (*pHandle == NULL) {
         PyWin_SetAPIError("CreateFileMapping");
         return FALSE;
     }
-    Py_BEGIN_ALLOW_THREADS *ppPtr = MapViewOfFile(*pHandle, FILE_MAP_ALL_ACCESS, 0, 0, BUFFER_SIZE);
-    Py_END_ALLOW_THREADS if (*ppPtr == NULL)
-    {
+    Py_BEGIN_ALLOW_THREADS
+        *ppPtr = MapViewOfFile(*pHandle, FILE_MAP_ALL_ACCESS, 0, 0, BUFFER_SIZE);
+    Py_END_ALLOW_THREADS
+    if (*ppPtr == NULL) {
         // not allowed to access the interpreter inside
         // Py_BEGIN_ALLOW_THREADS block
         PyWin_SetAPIError("MapViewOfFile");
@@ -311,38 +302,40 @@ BOOL PyTraceObject::WriteData(const char *data, unsigned len)
         return FALSE;
     }
     BOOL rc = TRUE;
-    Py_BEGIN_ALLOW_THREADS const char *data_this = data;
-    while (len) {
-        unsigned len_this = min(len, BUFFER_SIZE / 2);
-        BOOL ok = GetMyMutex();
-        if (ok) {
-            // must use types with identical size on win32 and win64
-            unsigned long *pLen = (unsigned long *)pMapBaseWrite;
-            unsigned long sizeLeft = (BUFFER_SIZE - sizeof(unsigned long)) - *pLen;
-            // If less than double we need left, wait for it to empty, or .1 sec.
-            if (sizeLeft < len_this * 2) {
-                ReleaseMyMutex();
+    Py_BEGIN_ALLOW_THREADS
+        const char *data_this = data;
+        while (len) {
+            unsigned len_this = min(len, BUFFER_SIZE / 2);
+            BOOL ok = GetMyMutex();
+            if (ok) {
+                // must use types with identical size on win32 and win64
+                unsigned long *pLen = (unsigned long *)pMapBaseWrite;
+                unsigned long sizeLeft = (BUFFER_SIZE - sizeof(unsigned long)) - *pLen;
+                // If less than double we need left, wait for it to empty, or .1 sec.
+                if (sizeLeft < len_this * 2) {
+                    ReleaseMyMutex();
+                    SetEvent(hEvent);
+                    WaitForSingleObject(hEventEmpty, 100);
+                    ok = GetMyMutex();
+                }
+            }
+            if (ok) {
+                unsigned long *pLen = (unsigned long *)pMapBaseWrite;
+                char *buffer = (char *)(((unsigned long *)pMapBaseWrite) + 1);
+
+                unsigned long sizeLeft = (BUFFER_SIZE - sizeof(unsigned long)) - *pLen;
+                if (sizeLeft < len_this)
+                    *pLen = 0;
+                memcpy(buffer + (*pLen), data_this, len_this);
+                *pLen += len_this;
+                rc = ReleaseMyMutex();
                 SetEvent(hEvent);
-                WaitForSingleObject(hEventEmpty, 100);
-                ok = GetMyMutex();
+                data_this += len_this;
+                len -= len_this;
             }
         }
-        if (ok) {
-            unsigned long *pLen = (unsigned long *)pMapBaseWrite;
-            char *buffer = (char *)(((unsigned long *)pMapBaseWrite) + 1);
-
-            unsigned long sizeLeft = (BUFFER_SIZE - sizeof(unsigned long)) - *pLen;
-            if (sizeLeft < len_this)
-                *pLen = 0;
-            memcpy(buffer + (*pLen), data_this, len_this);
-            *pLen += len_this;
-            rc = ReleaseMyMutex();
-            SetEvent(hEvent);
-            data_this += len_this;
-            len -= len_this;
-        }
-    }
-    Py_END_ALLOW_THREADS return rc;
+    Py_END_ALLOW_THREADS
+    return rc;
 }
 
 BOOL PyTraceObject::ReadData(char **ppResult, int *retSize, int waitMilliseconds)
@@ -353,32 +346,36 @@ BOOL PyTraceObject::ReadData(char **ppResult, int *retSize, int waitMilliseconds
     }
     if (waitMilliseconds != 0) {
         DWORD rc;
-        Py_BEGIN_ALLOW_THREADS rc = WaitForSingleObject(hEvent, waitMilliseconds);
-        Py_END_ALLOW_THREADS if (rc == WAIT_FAILED)
-        {
+        Py_BEGIN_ALLOW_THREADS
+            rc = WaitForSingleObject(hEvent, waitMilliseconds);
+        Py_END_ALLOW_THREADS
+        if (rc == WAIT_FAILED) {
             PyWin_SetAPIError("WaitForSingleObject", GetLastError());
             return FALSE;
         }
     }
     BOOL rc = FALSE;
     char *result = NULL;
-    Py_BEGIN_ALLOW_THREADS if (GetMyMutex())
-    {
-        // must use sizes that are identical on win32 and win64
-        unsigned long *pLen = (unsigned long *)pMapBaseRead;
-        char *buffer = (char *)(((unsigned long *)pMapBaseRead) + 1);
+    Py_BEGIN_ALLOW_THREADS
+        if (GetMyMutex()) {
+            // must use sizes that are identical on win32 and win64
+            unsigned long *pLen = (unsigned long *)pMapBaseRead;
+            char *buffer = (char *)(((unsigned long *)pMapBaseRead) + 1);
 
-        result = (char *)malloc(*pLen + 1);
-        if (result) {
-            memcpy(result, buffer, *pLen);
-            result[*pLen] = '\0';
-            *retSize = *pLen;
-            *pLen = 0;
+            result = (char *)malloc(*pLen + 1);
+            if (result) {
+                memcpy(result, buffer, *pLen);
+                result[*pLen] = '\0';
+                *retSize = *pLen;
+                *pLen = 0;
+            }
+            rc = ReleaseMyMutex();
+            SetEvent(hEventEmpty);  // in case anyone wants to optimize waiting.
         }
-        rc = ReleaseMyMutex();
-        SetEvent(hEventEmpty);  // in case anyone wants to optimize waiting.
+    Py_END_ALLOW_THREADS
+    if (!rc && result) {
+        free(result);
     }
-    Py_END_ALLOW_THREADS if (!rc && result) { free(result); }
     if (rc && result == NULL) {
         PyErr_SetString(PyExc_MemoryError, "Allocating buffer for trace data");
         rc = FALSE;
@@ -444,8 +441,11 @@ static PyObject *win32trace_TermRead(PyObject *self, PyObject *args)
         // can't terminate something that you haven't started
         return ReturnError("The module has not been setup for reading");
     }
-    Py_BEGIN_ALLOW_THREADS ok = static_cast<PyTraceObject *>(traceObject)->CloseReadMap();
-    Py_END_ALLOW_THREADS if (!ok) return NULL;
+    Py_BEGIN_ALLOW_THREADS
+        ok = static_cast<PyTraceObject *>(traceObject)->CloseReadMap();
+    Py_END_ALLOW_THREADS
+    if (!ok)
+        return NULL;
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -458,8 +458,11 @@ static PyObject *win32trace_TermWrite(PyObject *self, PyObject *args)
         // can't terminate something that you haven't started
         return ReturnError("The module has not been setup for writing");
     }
-    Py_BEGIN_ALLOW_THREADS ok = static_cast<PyTraceObject *>(traceObject)->CloseWriteMap();
-    Py_END_ALLOW_THREADS if (!ok) return NULL;
+    Py_BEGIN_ALLOW_THREADS
+        ok = static_cast<PyTraceObject *>(traceObject)->CloseWriteMap();
+    Py_END_ALLOW_THREADS
+    if (!ok)
+        return NULL;
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -587,15 +590,10 @@ PYWIN_MODULE_INIT_FUNC(win32trace)
 
     assert(hMutex == NULL);
 
-    // See comments re global namespace above - the problem child is
-    // CreateFileMapping - so we temporarily use that just to work out what
-    // namespace to use for our objects.
-
-    // is the "Global\" namespace even possible? It was first made possible in
-    // win2k, so yes, it is!
-    // see comments at top of file - if it exists locally, stick with
-    // local - use_global_namespace is still FALSE now, so that is the
-    // name we get.
+    // CreateFileMapping is used to determine which namespace to use for all
+    // of the win32trace objects. We first check for an existing local mapping,
+    // then try the Global\ namespace and fall back to the local namespace if
+    // the global mapping cannot be created.
     HANDLE h = CreateFileMapping((HANDLE)-1, &sa, PAGE_READWRITE, 0, BUFFER_SIZE, FixupObjectName(MAP_OBJECT_NAME));
     if (GetLastError() != ERROR_ALREADY_EXISTS) {
         // no local one exists - see if we can create it globally - if
