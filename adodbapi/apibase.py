@@ -13,16 +13,23 @@ import numbers
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
-# noinspection PyUnresolvedReferences
 from . import ado_consts as adc
+
+if TYPE_CHECKING:
+    from .adodbapi import Connection, Cursor
 
 verbose = False  # debugging flag
 
 
 # ------- Error handlers ------
-def standardErrorHandler(connection, cursor, errorclass, errorvalue) -> NoReturn:
+def standardErrorHandler(
+    connection: Connection,
+    cursor: Cursor | None,
+    errorclass: type[Error],
+    errorvalue: object,
+) -> NoReturn:
     err = (errorclass, errorvalue)
     try:
         connection.messages.append(err)
@@ -545,6 +552,7 @@ class SQLrow:  # a single database row
             note = f'No such key as "{key!r}" in {self!r}'
             if sys.version_info >= (3, 11):
                 er.add_note(note)
+                raise
             else:
                 raise type(er)(note) from er
 
