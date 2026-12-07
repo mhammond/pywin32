@@ -468,6 +468,7 @@ class TestOverlapped(unittest.TestCase):
             t.join(3)
             self.assertFalse(t.is_alive(), "thread didn't finish")
 
+    @expected_failure_if_never_freed  # The dropped OVERLAPPED must be freed for GetQueuedCompletionStatus to notice it's dead
     def testCompletionPortsNonQueuedBadReference(self):
         self.testCompletionPortsNonQueued(True)
 

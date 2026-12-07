@@ -708,7 +708,7 @@ def main():
     if sys.implementation.name == "pypy":
         # The other steps (demo COM objects, help file, etc.) aren't worth supporting alone.
         parser.error(
-            "pywin32 can't embed PyPy in a host process that isn't Python, "
+            "pywin32 doesn't embed PyPy in host processes that aren't Python, "
             + "so the system-wide setup done by the post-install script isn't supported."
         )
 

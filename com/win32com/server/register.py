@@ -210,7 +210,7 @@ def RegisterServer(
             clsctx &= pythoncom.CLSCTX_INPROC_SERVER
         else:  # True | "windows_exe"
             clsctx &= pythoncom.CLSCTX_LOCAL_SERVER
-    # We can't embed PyPy in a host process that isn't Python, so it can't serve in-process.
+    # We don't embed PyPy in host processes that aren't Python, so servers can't run in-process on it.
     if sys.implementation.name == "pypy" and clsctx & pythoncom.CLSCTX_INPROC_SERVER:
         clsctx &= ~pythoncom.CLSCTX_INPROC_SERVER
         if not clsctx:

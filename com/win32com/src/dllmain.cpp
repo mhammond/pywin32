@@ -262,7 +262,7 @@ STDAPI DllGetClassObject(REFCLSID rclsid, REFIID riid, LPVOID *ppv)
 HRESULT DoRegisterUnregister(LPCSTR fileName, int argc, char **argv)
 {
 #ifdef PYPY_VERSION
-    // Only reached from a host process that isn't Python (regsvr32), where we can't embed PyPy.
+    // Only reached from a host process that isn't Python (regsvr32), where we don't embed PyPy.
     // PyPy also lacks PyRun_SimpleFile.
     return E_NOTIMPL;
 #else

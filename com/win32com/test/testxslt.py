@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 import unittest
 
@@ -7,6 +8,10 @@ import win32com.test.util
 expected_output = "The jscript test worked.\nThe Python test worked"
 
 
+@unittest.skipIf(
+    sys.implementation.name == "pypy",
+    "The Python scripting engine runs in-process, where pywin32 doesn't embed PyPy",
+)
 class XSLT(win32com.test.util.TestCase):
     def testAll(self):
         output_name = tempfile.mktemp("-pycom-test")

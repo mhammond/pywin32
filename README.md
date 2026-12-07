@@ -69,7 +69,7 @@ See [NOGIL.md](NOGIL.md) for the blockers to supplying these artifacts.
 
 PyPy versions older than 3.12.16 (8.1.2) are not supported. This should be considered experimental.
 
-Pywin32 embeds Python in host processes that aren't Python (the service control manager, IIS, Excel, `regsvr32`, etc.) using CPython's embedding API, which PyPy doesn't support. The parts of pywin32 that rely on that aren't available:
+Some parts of pywin32 run Python inside host processes that aren't Python (the service control manager, IIS, Excel, `regsvr32`, etc.). Pywin32 only supports this for CPython, so these parts aren't available on PyPy:
 
 * Windows services: `servicemanager` and `pythonservice.exe` aren't built, so `win32serviceutil` can't install or run services.
 * Pythonwin: `Pythonwin.exe` and Scintilla aren't built, so the Pythonwin IDE and editor aren't available.

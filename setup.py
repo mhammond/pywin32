@@ -2091,7 +2091,7 @@ other_extensions = (
             libraries="advapi32",
         )
     ]
-    # We can't embed PyPy in IIS.
+    # We don't embed PyPy in IIS.
     if not is_pypy
     else []
 )
@@ -2118,7 +2118,7 @@ W32_exe_files = (
             optional_headers=["afxwin.h"],
         ),
     ]
-    # We can't embed PyPy in the service control manager or Pythonwin.exe.
+    # We don't embed PyPy in the service control manager or Pythonwin.exe.
     # PythonService.cpp also needs the PyConfig API, which PyPy lacks.
     # Skipping Pythonwin.exe also skips building Scintilla.
     if not is_pypy
