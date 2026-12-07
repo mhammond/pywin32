@@ -182,13 +182,16 @@ jobs:
           $Hash = (Get-FileHash pypy.zip -Algorithm SHA256).Hash
           if ($Hash -ne $env:PYPY_NIGHTLY_SHA256) { throw "Unexpected sha256 for pypy.zip: $Hash" }
           Expand-Archive pypy.zip -DestinationPath "$env:RUNNER_TEMP\pypy"
-          echo "UV_PYTHON=$env:RUNNER_TEMP\pypy\$env:PYPY_NIGHTLY_ZIP\pypy3.exe" >> $env:GITHUB_ENV
+          # No venv: the runner is thrown away, so `python` and `uv pip` both use the nightly directly.
+          $PyPyDir = "$env:RUNNER_TEMP\pypy\$env:PYPY_NIGHTLY_ZIP"
+          echo "$PyPyDir" >> $env:GITHUB_PATH
+          echo "UV_PYTHON=$PyPyDir\python.exe" >> $env:GITHUB_ENV
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: astral-sh/setup-uv@v10.4.2
-        with:
-          # python-version: ${{ matrix.python-version }}
-          activate-environment: true
+        # with:
+        # python-version: ${{ matrix.python-version }}
+        # activate-environment: true
 
       # Build once, then test the very wheel that gets uploaded.
       # Helpfiles are not shipped with the PyPy wheels anyway
