@@ -1,5 +1,6 @@
-print("This module depends on the dbapi20 compliance tests created by Stuart Bishop")
-print("(see db-sig mailing list history for info)")
+"""This module depends on the dbapi20 compliance tests created by Stuart Bishop
+(see db-sig mailing list history for info)"""
+
 import os
 import platform
 import random
@@ -8,6 +9,8 @@ import unittest
 
 import dbapi20
 import setuptestframework
+
+print(__doc__)
 
 _alphabet = "PYFGCRLAOEUIDHTNSQJKXBMWVZ"  # why, yes, I (vernondcole) do happen to use a dvorak keyboard
 tmp = "".join([random.choice(_alphabet) for x in range(9)])
