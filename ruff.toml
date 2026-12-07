@@ -72,6 +72,9 @@ extend-ignore = [
 "!adodbapi/**" = ["UP032"] # Use f-string instead of format call
 # S101 only applies to test suites.
 "!adodbapi/test/**" = ["S101"]
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
+"adodbapi/test/dbapi20.py" = ["UP031"]
+
 # TODO: Extend S101 to other unittest-based test folders
 # "!**/test/**" = ["S101"]
 # TODO: Make non-adodbapi changes in their own PRs

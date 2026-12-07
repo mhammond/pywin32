@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
 """Python DB API 2.0 driver compliance unit test suite.
 
    This software is Public Domain and may be used without restrictions.
@@ -121,10 +122,10 @@ class DatabaseAPI20Test(unittest.TestCase):
     table_prefix = "dbapi20test_"
     """If you need to specify a prefix for tables"""
 
-    ddl1 = f"create table {table_prefix}booze (name varchar(20))"
-    ddl2 = f"create table {table_prefix}barflys (name varchar(20), drink varchar(30))"
-    xddl1 = f"drop table {table_prefix}booze"
-    xddl2 = f"drop table {table_prefix}barflys"
+    ddl1 = "create table %sbooze (name varchar(20))" % table_prefix
+    ddl2 = "create table %sbarflys (name varchar(20), drink varchar(30))" % table_prefix
+    xddl1 = "drop table %sbooze" % table_prefix
+    xddl2 = "drop table %sbarflys" % table_prefix
 
     lowerfunc = "lower"  # Name of stored procedure to convert string->lowercase
 
@@ -270,9 +271,9 @@ class DatabaseAPI20Test(unittest.TestCase):
             cur2 = con.cursor()
             self.executeDDL1(cur1)
             cur1.execute(
-                f"insert into {self.table_prefix}booze values ('Victoria Bitter')"
+                "insert into %sbooze values ('Victoria Bitter')" % (self.table_prefix)
             )
-            cur2.execute(f"select name from {self.table_prefix}booze")
+            cur2.execute("select name from %sbooze" % self.table_prefix)
             booze = cur2.fetchall()
             self.assertEqual(len(booze), 1)
             self.assertEqual(len(booze[0]), 1)
@@ -291,7 +292,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.description should be none after executing a "
                 "statement that can return no rows (such as DDL)",
             )
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             self.assertEqual(
                 len(cur.description), 1, "cursor.description describes too many columns"
             )
@@ -308,7 +309,8 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertEqual(
                 cur.description[0][1],
                 self.driver.STRING,
-                f"cursor.description[x][1] must return column type. Got {cur.description[0][1]!r}",
+                "cursor.description[x][1] must return column type. Got %r"
+                % cur.description[0][1],
             )
 
             # Make sure self.description gets reset
@@ -334,7 +336,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "statements",
             )
             cur.execute(
-                f"insert into {self.table_prefix}booze values ('Victoria Bitter')"
+                "insert into %sbooze values ('Victoria Bitter')" % (self.table_prefix)
             )
             self.assertIn(
                 cur.rowcount,
@@ -342,7 +344,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.rowcount should == number or rows inserted, or "
                 "set to -1 after executing an insert statement",
             )
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             self.assertIn(
                 cur.rowcount,
                 {-1, 1},
@@ -411,40 +413,46 @@ class DatabaseAPI20Test(unittest.TestCase):
     def _paraminsert(self, cur):
         self.executeDDL2(cur)
         cur.execute(
-            f"insert into {self.table_prefix}barflys values ('Victoria Bitter', 'thi%s :may ca%(u)se? troub:1e')"
+            "insert into %sbarflys values ('Victoria Bitter', 'thi%%s :may ca%%(u)se? troub:1e')"
+            % (self.table_prefix)
         )
         self.assertIn(cur.rowcount, {-1, 1})
 
         if self.driver.paramstyle == "qmark":
             cur.execute(
-                f"insert into {self.table_prefix}barflys values (?, 'thi%s :may ca%(u)se? troub:1e')",
+                "insert into %sbarflys values (?, 'thi%%s :may ca%%(u)se? troub:1e')"
+                % self.table_prefix,
                 ("Cooper's",),
             )
         elif self.driver.paramstyle == "numeric":
             cur.execute(
-                f"insert into {self.table_prefix}barflys values (:1, 'thi%s :may ca%(u)se? troub:1e')",
+                "insert into %sbarflys values (:1, 'thi%%s :may ca%%(u)se? troub:1e')"
+                % self.table_prefix,
                 ("Cooper's",),
             )
         elif self.driver.paramstyle == "named":
             cur.execute(
-                f"insert into {self.table_prefix}barflys values (:beer, 'thi%s :may ca%(u)se? troub:1e')",
+                "insert into %sbarflys values (:beer, 'thi%%s :may ca%%(u)se? troub:1e')"
+                % self.table_prefix,
                 {"beer": "Cooper's"},
             )
         elif self.driver.paramstyle == "format":
             cur.execute(
-                f"insert into {self.table_prefix}barflys values (%s, 'thi%s :may ca%(u)se? troub:1e')",
+                "insert into %sbarflys values (%%s, 'thi%%s :may ca%%(u)se? troub:1e')"
+                % self.table_prefix,
                 ("Cooper's",),
             )
         elif self.driver.paramstyle == "pyformat":
             cur.execute(
-                f"insert into {self.table_prefix}barflys values (%(beer)s, 'thi%s :may ca%(u)se? troub:1e')",
+                "insert into %sbarflys values (%%(beer)s, 'thi%%s :may ca%%(u)se? troub:1e')"
+                % self.table_prefix,
                 {"beer": "Cooper's"},
             )
         else:
             self.fail("Invalid paramstyle")
         self.assertIn(cur.rowcount, {-1, 1})
 
-        cur.execute(f"select name, drink from {self.table_prefix}barflys")
+        cur.execute("select name, drink from %sbarflys" % self.table_prefix)
         res = cur.fetchall()
         self.assertEqual(len(res), 2, "cursor.fetchall returned too few rows")
         beers = [res[0][0], res[1][0]]
@@ -482,23 +490,23 @@ class DatabaseAPI20Test(unittest.TestCase):
             margs = [{"beer": "Cooper's"}, {"beer": "Boag's"}]
             if self.driver.paramstyle == "qmark":
                 cur.executemany(
-                    f"insert into {self.table_prefix}booze values (?)", largs
+                    "insert into %sbooze values (?)" % self.table_prefix, largs
                 )
             elif self.driver.paramstyle == "numeric":
                 cur.executemany(
-                    f"insert into {self.table_prefix}booze values (:1)", largs
+                    "insert into %sbooze values (:1)" % self.table_prefix, largs
                 )
             elif self.driver.paramstyle == "named":
                 cur.executemany(
-                    f"insert into {self.table_prefix}booze values (:beer)", margs
+                    "insert into %sbooze values (:beer)" % self.table_prefix, margs
                 )
             elif self.driver.paramstyle == "format":
                 cur.executemany(
-                    f"insert into {self.table_prefix}booze values (%s)", largs
+                    "insert into %sbooze values (%%s)" % self.table_prefix, largs
                 )
             elif self.driver.paramstyle == "pyformat":
                 cur.executemany(
-                    f"insert into {self.table_prefix}booze values (%(beer)s)",
+                    "insert into %sbooze values (%%(beer)s)" % (self.table_prefix),
                     margs,
                 )
             else:
@@ -507,9 +515,9 @@ class DatabaseAPI20Test(unittest.TestCase):
                 cur.rowcount,
                 {-1, 2},
                 "insert using cursor.executemany set cursor.rowcount to "
-                f"incorrect value {cur.rowcount!r}",
+                "incorrect value %r" % cur.rowcount,
             )
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             res = cur.fetchall()
             self.assertEqual(
                 len(res), 2, "cursor.fetchall retrieved incorrect number of rows"
@@ -517,7 +525,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             beers = [res[0][0], res[1][0]]
             beers.sort()
             self.assertEqual(
-                beers[0], "Boag's", f'incorrect data "{beers[0]}" retrieved'
+                beers[0], "Boag's", 'incorrect data "%s" retrieved' % beers[0]
             )
             self.assertEqual(beers[1], "Cooper's", "incorrect data retrieved")
         finally:
@@ -537,7 +545,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.executeDDL1(cur)
             self.assertRaises(self.driver.Error, cur.fetchone)
 
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             self.assertEqual(
                 cur.fetchone(),
                 None,
@@ -548,11 +556,11 @@ class DatabaseAPI20Test(unittest.TestCase):
             # cursor.fetchone should raise an Error if called after
             # executing a query that cannot return rows
             cur.execute(
-                f"insert into {self.table_prefix}booze values ('Victoria Bitter')"
+                "insert into %sbooze values ('Victoria Bitter')" % (self.table_prefix)
             )
             self.assertRaises(self.driver.Error, cur.fetchone)
 
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             r = cur.fetchone()
             self.assertEqual(
                 len(r), 1, "cursor.fetchone should have retrieved a single row"
@@ -583,7 +591,8 @@ class DatabaseAPI20Test(unittest.TestCase):
         tests.
         """
         populate = [
-            f"insert into {self.table_prefix}booze values ('{s}')" for s in self.samples
+            "insert into %sbooze values ('%s')" % (self.table_prefix, s)
+            for s in self.samples
         ]
         return populate
 
@@ -600,7 +609,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             for sql in self._populate():
                 cur.execute(sql)
 
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             r = cur.fetchmany()
             self.assertEqual(
                 len(r),
@@ -628,7 +637,7 @@ class DatabaseAPI20Test(unittest.TestCase):
 
             # Same as above, using cursor.arraysize
             cur.arraysize = 4
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             r = cur.fetchmany()  # Should get 4 rows
             self.assertEqual(
                 len(r), 4, "cursor.arraysize not being honoured by fetchmany"
@@ -640,7 +649,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertIn(cur.rowcount, {-1, 6})
 
             cur.arraysize = 6
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             rows = cur.fetchmany()  # Should get all rows
             self.assertIn(cur.rowcount, {-1, 6})
             self.assertEqual(len(rows), 6)
@@ -666,7 +675,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertIn(cur.rowcount, {-1, 6})
 
             self.executeDDL2(cur)
-            cur.execute(f"select name from {self.table_prefix}barflys")
+            cur.execute("select name from %sbarflys" % self.table_prefix)
             r = cur.fetchmany()  # Should get empty sequence
             self.assertEqual(
                 len(r),
@@ -696,7 +705,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             # after executing a a statement that cannot return rows
             self.assertRaises(self.driver.Error, cur.fetchall)
 
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             rows = cur.fetchall()
             self.assertIn(cur.rowcount, {-1, len(self.samples)})
             self.assertEqual(
@@ -720,7 +729,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertIn(cur.rowcount, {-1, len(self.samples)})
 
             self.executeDDL2(cur)
-            cur.execute(f"select name from {self.table_prefix}barflys")
+            cur.execute("select name from %sbarflys" % self.table_prefix)
             rows = cur.fetchall()
             self.assertIn(cur.rowcount, {-1, 0})
             self.assertEqual(
@@ -741,7 +750,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             for sql in self._populate():
                 cur.execute(sql)
 
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("select name from %sbooze" % self.table_prefix)
             rows1 = cur.fetchone()
             rows23 = cur.fetchmany(2)
             rows4 = cur.fetchone()
@@ -829,8 +838,8 @@ class DatabaseAPI20Test(unittest.TestCase):
         try:
             cur = con.cursor()
             self.executeDDL1(cur)
-            cur.execute(f"insert into {self.table_prefix}booze values (NULL)")
-            cur.execute(f"select name from {self.table_prefix}booze")
+            cur.execute("insert into %sbooze values (NULL)" % self.table_prefix)
+            cur.execute("select name from %sbooze" % self.table_prefix)
             r = cur.fetchall()
             self.assertEqual(len(r), 1)
             self.assertEqual(len(r[0]), 1)
