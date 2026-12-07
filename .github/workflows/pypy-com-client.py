@@ -1,7 +1,7 @@
 """Uses a COM client in fresh processes, as the crashes it guards against are intermittent.
 
-Those crashes (exit code 0xC0000005 with no output) were caused by PyPy's _Py_NewReference
-(pypy/pypy#5822, worked around in PyWinTypes.h).
+Those crashes (exit code 0xC0000005 with no output) came from objects we allocate ourselves,
+which PyPy doesn't support (pypy/pypy#5822, worked around in PyWinTypes.h).
 """
 
 from __future__ import annotations

@@ -153,7 +153,7 @@ jobs:
           retention-days: 1
 
   pypy:
-    name: Build and smoke test PyPy
+    name: Build and test PyPy
     runs-on: windows-2022
     timeout-minutes: *timeout-minutes
     strategy:
@@ -201,15 +201,12 @@ jobs:
       - name: Install
         run: uv pip install pywin32 --no-index --find-links=dist --no-cache
 
-      # Each import runs in a fresh process, and in its own step so a failure names the order that broke.
-      # Importing win32api first makes Windows resolve pywintypesXY.dll while loading win32api.pyd,
-      # before pywintypes.py can load it. That only works if PyPy's extension loader searches the
-      # directories pywin32_bootstrap adds with os.add_dll_directory.
+      # Checks PyPy finds pywintypesXY.dll through os.add_dll_directory. Tests import pywintypes first.
       - name: "Smoketest: Import win32api before pywintypes"
         run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
-      - name: "Smoketest: Import pywintypes before win32api"
-        run: python -c "import pywintypes; import win32api; print(pywintypes.__file__, win32api.__file__)"
 
+      # Guards the workaround in PyWinTypes.h for pypy/pypy#5822 against intermittent crashes,
+      # which the few fresh processes the tests start could miss.
       - name: Use a COM client
         run: python .github/workflows/pypy-com-client.py
 
@@ -236,8 +233,6 @@ jobs:
 
   # actions/setup-python does not provide prebuilt arm64 Python before 3.11, so we cross-compile.
   cross_compile_arm64:
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
     name: Cross-compile ARM64
     runs-on: windows-2022
     timeout-minutes: *timeout-minutes
@@ -305,9 +300,7 @@ jobs:
   build_msys2_mingw:
     needs: changes
     # Only builds, never tests, so pull requests that leave native sources alone can't break it.
-    # if: ${{ needs.changes.outputs.native == 'true' }}
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
+    if: ${{ needs.changes.outputs.native == 'true' }}
     runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
     defaults:
@@ -347,8 +340,6 @@ jobs:
 
   # This job can be run locally by running `pre-commit run`
   checkers:
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: *timeout-minutes
     steps:
@@ -381,8 +372,6 @@ jobs:
         if: ${{ !cancelled() }}
 
   type-checkers:
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: *timeout-minutes
     strategy:
