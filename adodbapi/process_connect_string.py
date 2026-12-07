@@ -57,7 +57,7 @@ def macro_call(macro_name, args, kwargs):
             if not "user" in kwargs or not kwargs["user"]:
                 # missing, blank, or Null username
                 return new_key, "Integrated Security=SSPI"
-            return new_key, "User ID=%(user)s; Password=%(password)s" % kwargs
+            return new_key, "User ID={user}; Password={password}".format(**kwargs)
 
         # helper function for testing ado operation -- undocumented
         elif macro_name == "find_temp_test_path":
