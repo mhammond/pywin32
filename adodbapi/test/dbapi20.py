@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
 """Python DB API 2.0 driver compliance unit test suite.
 
    This software is Public Domain and may be used without restrictions.

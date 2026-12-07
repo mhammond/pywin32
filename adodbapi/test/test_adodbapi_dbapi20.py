@@ -33,7 +33,7 @@ if "--verbose" in sys.argv:
     db.adodbapi.verbose = 3
 
 print(adodbapi.version)
-print("Tested with dbapi20 %s" % dbapi20.__version__)
+print("Tested with dbapi20", dbapi20.__version__)
 
 node = platform.node()
 
@@ -55,35 +55,23 @@ else:
     conn_kws["host"] = host
 
 conn_kws["provider"] = (
-    "Provider=%s;DataTypeCompatibility=80;MARS Connection=True;"
-    % os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
+    "Provider={};DataTypeCompatibility=80;MARS Connection=True;".format(
+        os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
+    )
 )
 connStr = "%(provider)s; %(security)s; Initial Catalog=%(name)s;Data Source=%(host)s"
 
 if sys.platform == "win32" and node != "z-PC":
     pass  # default should make a local SQL Server connection
 elif node == "xxx":  # try Postgres database
-    _computername = "25.223.161.222"
-    _databasename = "adotest"
-    _username = "adotestuser"
-    _password = "12345678"
-    _driver = "PostgreSQL Unicode"
-    _provider = ""
-    connStr = "%sDriver={%s};Server=%s;Database=%s;uid=%s;pwd=%s;" % (
-        _provider,
-        _driver,
-        _computername,
-        _databasename,
-        _username,
-        _password,
-    )
+    connStr = "Driver={PostgreSQL Unicode};Server=25.223.161.222;Database=adotest;uid=adotestuser;pwd=12345678;"
 elif node == "yyy":  # ACCESS data base is known to fail some tests.
     if is64bit.Python():
         driver = "Microsoft.ACE.OLEDB.12.0"
     else:
         driver = "Microsoft.Jet.OLEDB.4.0"
     testmdb = setuptestframework.makemdb(testfolder, mdb_name)
-    connStr = r"Provider=%s;Data Source=%s" % (driver, testmdb)
+    connStr = rf"Provider={driver};Data Source={testmdb}"
 
 print(f"Using Connection String like={connStr}")
 print(f"Keywords={conn_kws!r}")
@@ -147,16 +135,13 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         """Should create a procedure called deleteme
         that returns two result sets, first the number of rows in booze then "name from booze"
         """
-        sql = """
+        sql = f"""
             create procedure deleteme as
             begin
-                select count(*) from %sbooze
-                select name from %sbooze
+                select count(*) from {self.table_prefix}booze
+                select name from {self.table_prefix}booze
             end
-        """ % (
-            self.table_prefix,
-            self.table_prefix,
-        )
+        """
         cur.execute(sql)
 
     def help_nextset_tearDown(self, cur):
