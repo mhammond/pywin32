@@ -95,11 +95,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
         conn = self.getConnection()
-        conn.errorhandler = mycallable
+        conn.errorhandler = (
+            lambda connection, cursor, errorclass, errorvalue: None
+        )  # does not raise anything
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
         self.assertEqual(len(conn.messages), 0)
@@ -128,11 +127,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
         crsr = self.getConnection().cursor()
-        crsr.errorhandler = mycallable
+        crsr.errorhandler = (
+            lambda connection, cursor, errorclass, errorvalue: None
+        )  # does not raise anything
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
 
@@ -147,6 +145,41 @@ class CommonDBTests(unittest.TestCase):
             0,
             "Setting errorhandler to None should bring back the standard error handler",
         )
+
+    # DB-API 2.0's errorhandler receives the argument errorclass is instantiated with,
+    # so the raised error's args[0] must be that plain value, not a wrapped exception.
+    def testErrorValueIsConstructionArgumentConnection(self):
+        conn = self.getConnection()
+        del conn.messages[:]
+        with self.assertRaises(api.NotSupportedError) as cm:
+            conn.paramstyle = "not a paramstyle"
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertIn("not a paramstyle", errorvalue)
+        self.assertEqual(conn.messages, [(api.NotSupportedError, errorvalue)])
+
+    def testErrorValueIsConstructionArgumentCursor(self):
+        crsr = self.getConnection().cursor()
+        del crsr.messages[:]
+        with self.assertRaises(api.DatabaseError) as cm:
+            crsr.execute("SELECT abbtytddrf FROM dasdasd")
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertEqual(crsr.messages, [(type(cm.exception), errorvalue)])
+
+    def testOwnErrorHandlerReceivesConstructionArgument(self):
+        received = []
+        conn = self.getConnection()
+        conn.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+            received.append((connection, cursor, errorclass, errorvalue))
+        )  # does not raise anything
+        conn.paramstyle = "not a paramstyle"
+        self.assertEqual(len(received), 1)
+        connection, cursor, errorclass, errorvalue = received[0]
+        self.assertIs(connection, conn)
+        self.assertIsNone(cursor)
+        self.assertIs(errorclass, api.NotSupportedError)
+        self.assertIsInstance(errorvalue, str)
 
     def testUserDefinedConversions(self):
         try:
@@ -644,6 +677,11 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(rec["fldTwo"], inParam[0])
             self.assertEqual(rec.fldThree, inParam[1])
             self.assertEqual(rec.fldFour, inParam[2])
+            # unknown column names must raise, not return None
+            with self.assertRaises(KeyError):
+                rec["no_such_column"]
+            with self.assertRaises(AttributeError):
+                rec.no_such_column
         # test array operation
         # note that the fields vv        vv     vv    are out of order
         crsr.execute("select fldThree,fldFour,fldTwo from xx_%s" % config.tmp)
