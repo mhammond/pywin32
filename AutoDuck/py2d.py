@@ -3,9 +3,9 @@ from __future__ import annotations
 import io
 import re
 import sys
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
 from types import FunctionType, MethodType
-from typing import Generator, Generic, TypeVar, Union
+from typing import Generic, TypeVar, Union
 
 _T = TypeVar("_T")
 
