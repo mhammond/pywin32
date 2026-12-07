@@ -1,7 +1,5 @@
-"""adodbapi -- a pure Python PEP 249 DB-API package using Microsoft ADO
-
-Adodbapi can be run on CPython 3.9 and later.
-"""
+__doc__ = """adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
+NAME, DESCRIPTION = __doc__.split(" - ", 1)
 
 from setuptools import setup
 
@@ -10,10 +8,10 @@ with open("adodbapi.py") as a:  # find the version string in the source code
     VERSION = line.split('"')[1]
     print(f'adodbapi version="{VERSION}"')
 setup(
-    name="adodbapi",
+    name=NAME,
     maintainer="Vernon Cole",
     maintainer_email="vernondcole@gmail.com",
-    description="A pure Python package implementing PEP 249 DB-API using Microsoft ADO.",
+    description=DESCRIPTION,
     url="https://sourceforge.net/projects/adodbapi",
     keywords="database ado odbc dbapi db-api Microsoft SQL",
     long_description=open("README.txt").read(),
@@ -35,6 +33,7 @@ setup(
     author_email="vernondcole@gmail.com",
     platforms=["Windows", "Linux"],
     version=VERSION,
+    python_requires=">=3.9",
     package_dir={"adodbapi": ""},
     packages=["adodbapi"],
 )
