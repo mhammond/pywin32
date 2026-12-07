@@ -231,43 +231,32 @@ def _urlescape(name):
     Escaping is done in the manner in which AutoDuck(?) seems to be doing
     it.
     """
-    name = name.replace(" ", "_").replace("(", ".28").replace(")", ".29")
-    return name
-
-
-def _genCategoryHTMLFromDict(dict, output):
-    for key in sorted(dict):
-        topic = dict[key]
-        output.write(f'<LI><A HREF="{topic.context}">{topic.name}</A>\n')
+    return name.replace(" ", "_").replace("(", ".28").replace(")", ".29")
 
 
 def _genOneCategoryHTML(output_dir, cat, title, suffix, *dicts):
     # Overview
     fname = os.path.join(output_dir, cat.id + suffix + ".html")
-    output = open(fname, "w")
-    output.write("<HTML><TITLE>" + title + "</TITLE>\n")
-    output.write("<BODY>\n")
-    output.write("<H1>" + title + "</H1>\n")
-    for dict in dicts:
-        _genCategoryHTMLFromDict(dict, output)
-    output.write("</BODY></HTML>\n")
-    output.close()
+    with open(fname, "w", encoding="utf-8") as output:
+        output.write(f"<HTML><TITLE>{title}</TITLE><BODY><H1>{title}</H1>")
+        for dict in dicts:
+            for _, topic in sorted(dict.items()):
+                output.write(f'    <LI><A HREF="{topic.context}">{topic.name}</A>\n')
+        output.write("</BODY></HTML>\n")
 
 
 def _genCategoryTopic(output_dir, cat, title):
     fname = os.path.join(output_dir, cat.id + ".html")
-    output = open(fname, "w")
-    output.write("<HTML><TITLE>" + title + "</TITLE>\n")
-    output.write("<BODY>\n")
-    output.write("<H1>" + title + "</H1>\n")
-    for subtitle, suffix in (
-        ("Overviews", "_overview"),
-        ("Modules", "_modules"),
-        ("Objects", "_objects"),
-    ):
-        output.write(f'<LI><A HREF="{cat.id}{suffix}.html">{subtitle}</A>\n')
-    output.write("</BODY></HTML>\n")
-    output.close()
+    with open(fname, "w", encoding="utf-8") as output:
+        output.write(f"""\
+<HTML><TITLE>{title}</TITLE>
+<BODY>
+    <H1>{title}</H1>
+    <LI><A HREF="{cat.id}_overview.html">Overviews</A>
+    <LI><A HREF="{cat.id}_modules.html">Modules</A>
+    <LI><A HREF="{cat.id}_objects.html">Objects</A>
+</BODY></HTML>
+""")
 
 
 def genCategoryHTML(output_dir, cats):
@@ -443,17 +432,12 @@ def main():
     cats = parseCategories()
     for cat in cats:
         file = os.path.join(gen_dir, cat.dump_file)
-        # AutoDuck does not output in UTF-8
-        if sys.version_info >= (3, 10):
-            input = open(file, "r", encoding="locale")
-        else:
-            input = open(file, "r", encoding=None)
+        # AutoDuck is byte-oriented and passes UTF-8 sources through unchanged
+        with open(file, "r", encoding="utf-8") as input:
+            parseTopics(cat, input)
 
-        parseTopics(cat, input)
-        input.close()
-
-    output = open(sys.argv[2], "w")
-    genTOC(cats, output, sys.argv[3], sys.argv[4])
+    with open(sys.argv[2], "w", encoding="utf-8") as output:
+        genTOC(cats, output, sys.argv[3], sys.argv[4])
     genCategoryHTML(gen_dir, cats)
     # pprint.pprint(g_dModules["win32lz"].contains)
     # pprint.pprint(g_dObject["connection"].contains)

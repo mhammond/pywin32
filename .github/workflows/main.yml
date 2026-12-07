@@ -15,6 +15,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which of the slower jobs a pull request needs. Job-level `if:` rather than
+  # workflow-level `paths:`, which has no per-job filters and isn't available on workflow_call.
+  # Pushes to main run everything, to catch breakage from anything a filter misses.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      adodbapi: ${{ github.event_name != 'pull_request' || steps.filter.outputs.adodbapi == 'true' }}
+      native: ${{ github.event_name != 'pull_request' || steps.filter.outputs.native == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          filters: |
+            adodbapi:
+              - ".github/workflows/adodbapi_test.yaml"
+              - ".github/workflows/install-adodbapi-drivers.py"
+              - ".github/workflows/main.yml"
+              - "pyproject.toml"
+              - "setup.py"
+              - "adodbapi/**"
+              - "com/win32com/client/**"
+              # VARIANT conversions (dates, decimals, currency, binary SAFEARRAYs)
+              - "com/win32com/src/oleargs.cpp"
+              # Using late-bound `Dispatch("ADODB.Connection")` makes every call go through `IDispatch::Invoke`
+              - "com/win32com/src/PyIDispatch.cpp"
+              # pywintypes datetime, which adodbapi converts dates through
+              - "win32/src/PyTime.cpp"
+            # Anything that can change the result of compiling the extensions
+            native:
+              - ".github/workflows/main.yml"
+              - "pyproject.toml"
+              - "setup.py"
+              - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
+
   test:
     name: Build and test
     runs-on: ${{ matrix.os }}
@@ -88,7 +126,8 @@ jobs:
         run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
-        if: ${{ !contains(matrix.python-version, 't') }}
+        # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
+        if: ${{ !contains(matrix.python-version, 't') || (matrix.python-version == '3.15t' && matrix.python-architecture == 'x64') }}
         run: pip wheel . -v --wheel-dir=dist
 
       - uses: actions/upload-artifact@v4
@@ -98,6 +137,17 @@ jobs:
           name: artifacts-${{ matrix.python-version }}-${{ matrix.python-architecture }}
           path: dist/*.whl
           if-no-files-found: error
+
+      # Not named artifacts-*, so the merge job never includes it in the published artifacts.
+      # delete_freethreaded removes it once the adodbapi tests pass. After a failure it is kept,
+      # so "Re-run failed jobs" still finds it, and expires a day later.
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.python-version == '3.15t' && matrix.python-architecture == 'x64' }}
+        with:
+          name: freethreaded-${{ matrix.python-version }}-${{ matrix.python-architecture }}
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 1
 
   # actions/setup-python does not provide prebuilt arm64 Python before 3.11, so we cross-compile.
   cross_compile_arm64:
@@ -146,7 +196,29 @@ jobs:
         uses: geekyeggo/delete-artifact@v5
         with:
           name: artifacts-*
+
+  # adodbapi against all four database engines, using the wheels built above
+  adodbapi:
+    needs: [merge, changes]
+    if: ${{ needs.changes.outputs.adodbapi == 'true' }}
+    uses: ./.github/workflows/adodbapi_test.yaml
+
+  # The free-threaded wheel exists only for the adodbapi tests; don't leave it on a passing run.
+  delete_freethreaded:
+    runs-on: ubuntu-latest
+    needs: adodbapi
+    # Also when adodbapi was skipped by its paths filter. Still kept after a failure, for re-runs.
+    if: ${{ !failure() && !cancelled() }}
+    steps:
+      - name: Delete free-threaded Artifacts
+        uses: geekyeggo/delete-artifact@v5
+        with:
+          name: freethreaded-*
+
   build_msys2_mingw:
+    needs: changes
+    # Only builds, never tests, so pull requests that leave native sources alone can't break it.
+    if: ${{ needs.changes.outputs.native == 'true' }}
     runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
     defaults:

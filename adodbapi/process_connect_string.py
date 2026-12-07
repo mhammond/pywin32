@@ -1,4 +1,4 @@
-"""a clumsy attempt at a macro language to let the programmer execute code on the server (ex: determine 64bit)"""
+"""A clumsy attempt at a macro language to let the programmer execute code on the server (ex: determine 64bit)"""
 
 from . import is64bit
 
@@ -58,7 +58,7 @@ def macro_call(macro_name, args, kwargs):
                 not "user" in kwargs or not kwargs["user"]
             ):  # missing, blank, or Null username
                 return new_key, "Integrated Security=SSPI"
-            return new_key, "User ID=%(user)s; Password=%(password)s" % kwargs
+            return new_key, "User ID={user}; Password={password}".format(**kwargs)
 
         elif (
             macro_name == "find_temp_test_path"
