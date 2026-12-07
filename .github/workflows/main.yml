@@ -160,16 +160,16 @@ jobs:
       fail-fast: false
       matrix:
         # Needs multiple fixes that are not in PyPy 8.1.1, so wait for the release after it.
-        # The nightly below (git 56cda1805d69) has them, and reports PyPy 8.1.2-alpha0.
+        # The nightly below has them, and reports PyPy 8.1.2-alpha0.
         # TODO: Very temporary. Go back to `python-version: ["pypy>=3.12.16"]` and a plain
         # setup-uv `python-version` once that release is published and uv knows about it.
         # Until then, use a py3.12 branch nightly build, pinned to one revision and hash.
         #
         # uv selects PyPy by the Python version it implements, not by PyPy's own version.
-        python-version: ["pypy3.12-nightly-189863"]
+        python-version: ["pypy3.12-nightly-189912"]
     env:
-      PYPY_NIGHTLY_ZIP: pypy-c-jit-189863-56cda1805d69-win64
-      PYPY_NIGHTLY_SHA256: 6f6f7b10ec97fa6452de94acae24b6d3bbf08dc412c4ed01027924ad04ca4015
+      PYPY_NIGHTLY_ZIP: pypy-c-jit-189912-1c852b109b94-win64
+      PYPY_NIGHTLY_SHA256: 8bdcef821a8ec6068d195278e1ab2cb67de0026bde5005699487aa9a66994e86
     steps:
       - uses: actions/checkout@v7
 
