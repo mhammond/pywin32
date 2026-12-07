@@ -400,27 +400,32 @@ class TestOverlapped(unittest.TestCase):
         self.assertTrue(isinstance(overlapped.object, Foo))
 
     def _IOCPServerThread(self, handle, port, drop_overlapped_reference):
-        overlapped = pywintypes.OVERLAPPED()
-        win32pipe.ConnectNamedPipe(handle, overlapped)
-        if drop_overlapped_reference:
-            # Be naughty - the overlapped object is now dead, but
-            # GetQueuedCompletionStatus will still find it.  Our check of
-            # reference counting should catch that error.
-            overlapped = None
-            # even if we fail, be sure to close the handle to prevents hangs
-            try:
+        try:
+            overlapped = pywintypes.OVERLAPPED()
+            win32pipe.ConnectNamedPipe(handle, overlapped)
+            if drop_overlapped_reference:
+                # Be naughty - the overlapped object is now dead, but
+                # GetQueuedCompletionStatus will still find it.  Our check of
+                # reference counting should catch that error.
+                overlapped = None
                 self.assertRaises(
                     RuntimeError, win32file.GetQueuedCompletionStatus, port, -1
                 )
-            finally:
-                handle.Close()
-            return
+                return
 
-        result = win32file.GetQueuedCompletionStatus(port, -1)
-        ol2 = result[-1]
-        self.assertTrue(ol2 is overlapped)
-        data = win32file.ReadFile(handle, 512)[1]
-        win32file.WriteFile(handle, data)
+            result = win32file.GetQueuedCompletionStatus(port, -1)
+            ol2 = result[-1]
+            self.assertTrue(ol2 is overlapped)
+            data = win32file.ReadFile(handle, 512)[1]
+            win32file.WriteFile(handle, data)
+        except BaseException:
+            # The client's CallNamedPipe waits forever for our reply.
+            # Closing our end makes it fail instead of hanging the test suite.
+            handle.Close()
+            raise
+        finally:
+            if drop_overlapped_reference:
+                handle.Close()
 
     def testCompletionPortsNonQueued(self, test_overlapped_death=0):
         # In 204 we had a reference count bug when OVERLAPPED objects were
