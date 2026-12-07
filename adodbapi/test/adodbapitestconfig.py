@@ -1,34 +1,27 @@
-# Configure this to _YOUR_ environment in order to run the testcases.
-"testADOdbapiConfig.py v 2.6.2.B00"
+"""
+Test configuration, imported by adodbapitest.py
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# #
-# #  TESTERS:
-# #
-# #  You will need to make numerous modifications to this file
-# #  to adapt it to your own testing environment.
-# #
-# #  Skip down to the next "# #" line --
-# #  -- the things you need to change are below it.
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+TESTERS: no need to edit this file.
+Choose engines with command-line switches and servers with ADODBAPI_* environment variables.
+Run with --help to list both. The defaults are the original author's test servers.
+.github/workflows/adodbapi_test.yaml is a working setup of every engine on one machine.
+"""
+
+from __future__ import annotations
+
 import os
 import platform
 import random
 import sys
+from pathlib import Path
 
-import is64bit
 import setuptestframework
 import tryconnection
 
+__version__ = "2.6.2.B00"
+version = f"{Path(__file__).name} v{__version__}"
+
 print("\nPython", sys.version)
-node = platform.node()
-try:
-    print(
-        "node=%s, is64bit.os()= %s, is64bit.Python()= %s"
-        % (node, is64bit.os(), is64bit.Python())
-    )
-except:
-    pass
 
 if "--help" in sys.argv:
     print(
@@ -52,9 +45,7 @@ if "--help" in sys.argv:
     exit()
 
 # create a random name for temporary table names
-_alphabet = (
-    "PYFGCRLAOEUIDHTNSQJKXBMWVZ"  # why, yes, I do happen to use a dvorak keyboard
-)
+_alphabet = "PYFGCRLAOEUIDHTNSQJKXBMWVZ"  # why, yes, I (vernondcole) do happen to use a dvorak keyboard
 tmp = "".join([random.choice(_alphabet) for x in range(9)])
 mdb_name = "xx_" + tmp + ".mdb"  # generate a non-colliding name for the temporary .mdb
 testfolder = setuptestframework.maketemp()
@@ -73,14 +64,18 @@ if pth not in sys.path:
 cleanup = setuptestframework.getcleanupfunction()
 
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
+from adodbapi import is64bit
 
-print(adodbapi.version)  # show version
-print(__doc__)
+node = platform.node()
+print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
+# show versions
+print(adodbapi.version)
+print(version)
 
-verbose = False
+verbose: int | bool = False
 for a in sys.argv:
     if a.startswith("--verbose"):
-        arg = True
+        arg: int | bool = True
         try:
             arg = int(a.split("=")[1])
         except IndexError:
@@ -105,13 +100,13 @@ requested = {
 }
 
 
-def env(name, default):
+def env(name: str, default: str) -> str:
     """Read a test setting from environment variable ADODBAPI_<name>, else use default."""
     return os.environ.get("ADODBAPI_" + name, default)
 
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# # start your environment setup here v v v
+# # Connection settings, each overridable by its ADODBAPI_* variable
 SQL_HOST_NODE = env("MSSQL_HOST", "testsql.2txt.us,1430")
 
 if doAccessTest:
@@ -165,11 +160,9 @@ if doMySqlTest:
         # note the nonstandard port for obfuscation
         "port": env("MYSQL_PORT", "3330"),
         "driver": env("MYSQL_DRIVER", "MySQL ODBC 5.1 Driver"),
-    }  # or _driver="MySQL ODBC 3.51 Driver
-    c["macro_is64bit"] = [
-        "provider",
-        "Provider=MSDASQL;",
-    ]  # turn on the 64 bit ODBC adapter only if needed
+        # turn on the 64 bit ODBC adapter only if needed
+        "macro_is64bit": ["provider", "Provider=MSDASQL;"],
+    }
     cs = (
         "%(provider)sDriver={%(driver)s};Server=%(host)s;Port=%(port)s;"
         + "Database=%(database)s;user=%(user)s;password=%(password)s;Option=3;"
