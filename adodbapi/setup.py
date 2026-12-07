@@ -1,12 +1,14 @@
-__doc__ = """adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
-NAME, DESCRIPTION = __doc__.split(" - ", 1)
+"""adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
 
 from setuptools import setup
+
+NAME, DESCRIPTION = (__doc__ or "").split(" - ", 1)
 
 with open("adodbapi.py") as a:  # find the version string in the source code
     line = next(line for line in a if line.startswith("__version__"))
     VERSION = line.split('"')[1]
     print(f'adodbapi version="{VERSION}"')
+
 setup(
     name=NAME,
     maintainer="Vernon Cole",
