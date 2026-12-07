@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import re
 import sys
 from collections.abc import Iterable
@@ -169,4 +170,7 @@ def main(args: Iterable[str]) -> None:
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 15) and isinstance(sys.stdout, io.TextIOWrapper):
+        # Redirected stdout uses the locale encoding (cp1252 on Windows)
+        sys.stdout.reconfigure(encoding="utf-8")
     main(sys.argv[1:])

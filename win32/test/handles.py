@@ -3,6 +3,7 @@ import unittest
 
 import pywintypes
 import win32api
+import win32file
 
 
 class TestError1(Exception):
@@ -87,7 +88,7 @@ class PyHandleTestCase(unittest.TestCase):
             # Ideally, we'd:
             #     self.assertRaises(win32api.error, h.Close)
             # and everywhere markh has tried, that would pass - but not on
-            # github automation, where the .Close apparently works fine.
+            # GitHub automation, where the .Close apparently works fine.
             # (same for -1. Using 0 appears to work fine everywhere)
             # There still seems value in testing it though, so we just accept
             # either working or failing.
@@ -169,6 +170,16 @@ class PyHandleTestCase(unittest.TestCase):
     def testTypes(self):
         self.assertRaises(TypeError, pywintypes.HANDLE, "foo")
         self.assertRaises(TypeError, pywintypes.HANDLE, ())
+
+    def testNonIntAsHandleWarns(self):
+        # mhammond#2132: int() parses text and truncates floats, so these were
+        # silently used as a handle. That now warns; a future release will raise TypeError.
+        for bad in ("42", b"42", bytearray(b"42"), memoryview(b"42"), 42.7):
+            with self.assertWarns(FutureWarning):
+                try:
+                    win32file.GetFileType(bad)
+                except win32api.error:
+                    pass
 
 
 if __name__ == "__main__":

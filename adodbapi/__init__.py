@@ -1,4 +1,3 @@
-# nopycln: file # undecidable cases due to explicit re-exports https://github.com/hadialqattan/pycln/issues/205
 """adodbapi - A python DB API 2.0 (PEP 249) interface to Microsoft ADO
 
 Copyright (C) 2002 Henrik Ekelund, version 2.1 by Vernon Cole
@@ -37,24 +36,23 @@ from .apibase import (
     threadsafety as threadsafety,
 )
 
-
-def Binary(aString):
-    """This function constructs an object capable of holding a binary (long) string value."""
-    return bytes(aString)
+version = "adodbapi v" + __version__
 
 
+# -----------------------------------------------------------
+# conversion functions mandated by PEP 249: https://peps.python.org/pep-0249/#type-objects-and-constructors
 def Date(year, month, day):
-    "This function constructs an object holding a date value."
+    """This function constructs an object holding a date value."""
     return dateconverter.Date(year, month, day)
 
 
 def Time(hour, minute, second):
-    "This function constructs an object holding a time value."
+    """This function constructs an object holding a time value."""
     return dateconverter.Time(hour, minute, second)
 
 
 def Timestamp(year, month, day, hour, minute, second):
-    "This function constructs an object holding a time stamp value."
+    """This function constructs an object holding a time stamp value."""
     return dateconverter.Timestamp(year, month, day, hour, minute, second)
 
 
@@ -79,4 +77,6 @@ def TimestampFromTicks(ticks):
     return Timestamp(*time.gmtime(ticks)[:6])
 
 
-version = "adodbapi v" + __version__
+def Binary(aString):
+    """This function constructs an object capable of holding a binary (long) string value."""
+    return bytes(aString)

@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
 """Python DB API 2.0 driver compliance unit test suite.
 
    This software is Public Domain and may be used without restrictions.
@@ -16,6 +17,7 @@ __author__ = "Stuart Bishop <stuart@stuartbishop.net>"
 
 import time
 import unittest
+from typing import TYPE_CHECKING, Any, ClassVar
 
 # set this to "True" to follow API 2.0 to the letter
 TEST_FOR_NON_IDEMPOTENT_CLOSE = False
@@ -72,9 +74,9 @@ TEST_FOR_NON_IDEMPOTENT_CLOSE = False
 # - Reversed the polarity of buggy test in test_description
 # - Test exception hierarchy correctly
 # - self.populate is now self._populate(), so if a driver stub
-#   overrides self.ddl1 this change propogates
+#   overrides self.ddl1 this change propagates
 # - VARCHAR columns now have a width, which will hopefully make the
-#   DDL even more portible (this will be reversed if it causes more problems)
+#   DDL even more portable (this will be reversed if it causes more problems)
 # - cursor.rowcount being checked after various execute and fetchXXX methods
 # - Check for fetchall and fetchmany returning empty lists after results
 #   are exhausted (already checking for empty lists if select retrieved
@@ -87,7 +89,7 @@ class DatabaseAPI20Test(unittest.TestCase):
     """Test a database self.driver for DB API 2.0 compatibility.
     This implementation tests Gadfly, but the TestCase
     is structured so that other self.drivers can subclass this
-    test case to ensure compiliance with the DB-API. It is
+    test case to ensure compliance with the DB-API. It is
     expected that this TestCase may be expanded in the future
     if ambiguities or edge conditions are discovered.
 
@@ -105,12 +107,20 @@ class DatabaseAPI20Test(unittest.TestCase):
     confuse the unit tester - just 'import dbapi20'.
     """
 
-    # The self.driver module. This should be the module where the 'connect'
-    # method is to be found
-    driver = None
-    connect_args = ()  # List of arguments to pass to connect
-    connect_kw_args = {}  # Keyword arguments for connect
-    table_prefix = "dbapi20test_"  # If you need to specify a prefix for tables
+    if TYPE_CHECKING:
+        import adodbapi
+
+        driver = adodbapi
+        """The self.driver module.
+        This should be the module where the 'connect' method is to be found."""
+    else:
+        driver = None
+    connect_args: ClassVar[tuple[str, ...]] = ()
+    """List of arguments to pass to connect"""
+    connect_kw_args: ClassVar[dict[str, Any]] = {}
+    """Keyword arguments for connect"""
+    table_prefix = "dbapi20test_"
+    """If you need to specify a prefix for tables"""
 
     ddl1 = "create table %sbooze (name varchar(20))" % table_prefix
     ddl2 = "create table %sbarflys (name varchar(20), drink varchar(30))" % table_prefix
@@ -180,7 +190,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             # Must exist
             threadsafety = self.driver.threadsafety
             # Must be a valid value
-            self.assertTrue(threadsafety in (0, 1, 2, 3))
+            self.assertIn(threadsafety, {0, 1, 2, 3})
         except AttributeError:
             self.fail("Driver doesn't define threadsafety")
 
@@ -189,8 +199,8 @@ class DatabaseAPI20Test(unittest.TestCase):
             # Must exist
             paramstyle = self.driver.paramstyle
             # Must be a valid value
-            self.assertTrue(
-                paramstyle in ("qmark", "numeric", "named", "format", "pyformat")
+            self.assertIn(
+                paramstyle, {"qmark", "numeric", "named", "format", "pyformat"}
             )
         except AttributeError:
             self.fail("Driver doesn't define paramstyle")
@@ -319,22 +329,25 @@ class DatabaseAPI20Test(unittest.TestCase):
         try:
             cur = con.cursor()
             self.executeDDL1(cur)
-            self.assertTrue(
-                cur.rowcount in (-1, 0),  # Bug #543885
+            self.assertIn(
+                cur.rowcount,
+                {-1, 0},  # Bug #543885
                 "cursor.rowcount should be -1 or 0 after executing no-result "
                 "statements",
             )
             cur.execute(
                 "insert into %sbooze values ('Victoria Bitter')" % (self.table_prefix)
             )
-            self.assertTrue(
-                cur.rowcount in (-1, 1),
+            self.assertIn(
+                cur.rowcount,
+                {-1, 1},
                 "cursor.rowcount should == number or rows inserted, or "
                 "set to -1 after executing an insert statement",
             )
             cur.execute("select name from %sbooze" % self.table_prefix)
-            self.assertTrue(
-                cur.rowcount in (-1, 1),
+            self.assertIn(
+                cur.rowcount,
+                {-1, 1},
                 "cursor.rowcount should == number of rows returned, or "
                 "set to -1 after executing a select statement",
             )
@@ -403,7 +416,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             "insert into %sbarflys values ('Victoria Bitter', 'thi%%s :may ca%%(u)se? troub:1e')"
             % (self.table_prefix)
         )
-        self.assertTrue(cur.rowcount in (-1, 1))
+        self.assertIn(cur.rowcount, {-1, 1})
 
         if self.driver.paramstyle == "qmark":
             cur.execute(
@@ -437,7 +450,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             )
         else:
             self.fail("Invalid paramstyle")
-        self.assertTrue(cur.rowcount in (-1, 1))
+        self.assertIn(cur.rowcount, {-1, 1})
 
         cur.execute("select name, drink from %sbarflys" % self.table_prefix)
         res = cur.fetchall()
@@ -498,8 +511,9 @@ class DatabaseAPI20Test(unittest.TestCase):
                 )
             else:
                 self.fail("Unknown paramstyle")
-            self.assertTrue(
-                cur.rowcount in (-1, 2),
+            self.assertIn(
+                cur.rowcount,
+                {-1, 2},
                 "insert using cursor.executemany set cursor.rowcount to "
                 "incorrect value %r" % cur.rowcount,
             )
@@ -527,7 +541,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertRaises(self.driver.Error, cur.fetchone)
 
             # cursor.fetchone should raise an Error if called after
-            # executing a query that cannnot return rows
+            # executing a query that cannot return rows
             self.executeDDL1(cur)
             self.assertRaises(self.driver.Error, cur.fetchone)
 
@@ -537,10 +551,10 @@ class DatabaseAPI20Test(unittest.TestCase):
                 None,
                 "cursor.fetchone should return None if a query retrieves no rows",
             )
-            self.assertTrue(cur.rowcount in (-1, 0))
+            self.assertIn(cur.rowcount, {-1, 0})
 
             # cursor.fetchone should raise an Error if called after
-            # executing a query that cannnot return rows
+            # executing a query that cannot return rows
             cur.execute(
                 "insert into %sbooze values ('Victoria Bitter')" % (self.table_prefix)
             )
@@ -559,7 +573,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 None,
                 "cursor.fetchone should return None if no more rows available",
             )
-            self.assertTrue(cur.rowcount in (-1, 1))
+            self.assertIn(cur.rowcount, {-1, 1})
         finally:
             con.close()
 
@@ -619,7 +633,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.fetchmany should return an empty sequence after "
                 "results are exhausted",
             )
-            self.assertTrue(cur.rowcount in (-1, 6))
+            self.assertIn(cur.rowcount, {-1, 6})
 
             # Same as above, using cursor.arraysize
             cur.arraysize = 4
@@ -632,12 +646,12 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertEqual(len(r), 2)
             r = cur.fetchmany()  # Should be an empty sequence
             self.assertEqual(len(r), 0)
-            self.assertTrue(cur.rowcount in (-1, 6))
+            self.assertIn(cur.rowcount, {-1, 6})
 
             cur.arraysize = 6
             cur.execute("select name from %sbooze" % self.table_prefix)
             rows = cur.fetchmany()  # Should get all rows
-            self.assertTrue(cur.rowcount in (-1, 6))
+            self.assertIn(cur.rowcount, {-1, 6})
             self.assertEqual(len(rows), 6)
             self.assertEqual(len(rows), 6)
             rows = [r[0] for r in rows]
@@ -658,7 +672,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.fetchmany should return an empty sequence if "
                 "called after the whole result set has been fetched",
             )
-            self.assertTrue(cur.rowcount in (-1, 6))
+            self.assertIn(cur.rowcount, {-1, 6})
 
             self.executeDDL2(cur)
             cur.execute("select name from %sbarflys" % self.table_prefix)
@@ -669,7 +683,7 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.fetchmany should return an empty sequence if "
                 "query retrieved no rows",
             )
-            self.assertTrue(cur.rowcount in (-1, 0))
+            self.assertIn(cur.rowcount, {-1, 0})
 
         finally:
             con.close()
@@ -693,7 +707,7 @@ class DatabaseAPI20Test(unittest.TestCase):
 
             cur.execute("select name from %sbooze" % self.table_prefix)
             rows = cur.fetchall()
-            self.assertTrue(cur.rowcount in (-1, len(self.samples)))
+            self.assertIn(cur.rowcount, {-1, len(self.samples)})
             self.assertEqual(
                 len(rows),
                 len(self.samples),
@@ -712,12 +726,12 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "cursor.fetchall should return an empty list if called "
                 "after the whole result set has been fetched",
             )
-            self.assertTrue(cur.rowcount in (-1, len(self.samples)))
+            self.assertIn(cur.rowcount, {-1, len(self.samples)})
 
             self.executeDDL2(cur)
             cur.execute("select name from %sbarflys" % self.table_prefix)
             rows = cur.fetchall()
-            self.assertTrue(cur.rowcount in (-1, 0))
+            self.assertIn(cur.rowcount, {-1, 0})
             self.assertEqual(
                 len(rows),
                 0,
@@ -741,7 +755,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             rows23 = cur.fetchmany(2)
             rows4 = cur.fetchone()
             rows56 = cur.fetchall()
-            self.assertTrue(cur.rowcount in (-1, 6))
+            self.assertIn(cur.rowcount, {-1, 6})
             self.assertEqual(
                 len(rows23), 2, "fetchmany returned incorrect number of rows"
             )
@@ -777,7 +791,7 @@ class DatabaseAPI20Test(unittest.TestCase):
         # cur.execute(sql)
 
     def help_nextset_tearDown(self, cur):
-        "If cleaning up is needed after nextSetTest"
+        """If cleaning up is needed after nextSetTest"""
         raise NotImplementedError("Helper not implemented")
         # cur.execute("drop procedure deleteme")
 

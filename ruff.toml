@@ -1,13 +1,15 @@
-target-version = "py38" # Target the oldest supported version in editors and default CLI
+target-version = "py39" # Target the oldest supported version
 # This file is not UTF-8
-extend-exclude = ["Pythonwin/pywin/test/_dbgscript.py"]
+extend-exclude = ["pythonwin/pywin/test/_dbgscript.py"]
 
 [format]
 line-ending = "cr-lf"
 
 [lint]
 select = [
+  "B028", # no-explicit-stacklevel
   "C4", # flake8-comprehensions
+  "F401", # unused-import
   "F811", # redefined-while-unused
   "I", # isort
   "PLC", # Pylint Convention
@@ -17,44 +19,87 @@ select = [
   "YTT", # flake8-2020
 
   # String formatting, concatenating, interpolation, ...
+  "D2", # pydocstyle docstring styling
+  "D3", # pydocstyle docstring quotes
   "FLY", # static-join-to-f-string
   "G", # flake8-logging-format
-  # Note, we still want to allow multiline ISC
-  "UP025", # Remove unicode literals from strings
-  "UP030", # Use implicit references for positional format fields
-  # TODO: Still lots of manual fixes needed
-  # "UP031", # Use format specifiers instead of percent format
-  # "UP032", # Use f-string instead of format call
+  "ISC001", # single-line-implicit-string-concatenation
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
   "FA", # flake8-future-annotations
   "F404", # late-future-import
   "PYI", # flake8-pyi
-  "UP006", # non-pep585-annotation
-  "UP007", # non-pep604-annotation
-  "UP010", # unnecessary-future-import
-  "UP035", # deprecated-import
-  "UP037", # quoted-annotation
-  "UP043", # unnecessary-default-type-args
+
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP", # pyupgrade
 
   # Helps prevent circular imports and other unneeded imports
   "TC", # flake8-type-checking
+
+  # Tests use unittest, prefer its assertion methods over bare assert
+  "S101", # assert
+  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
 ]
-
 extend-ignore = [
-  # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
-  "PLE0704", # misplaced-bare-raise
-
+  # Docstring stylistic rules we don't care about
+  "D205", # missing-blank-line-after-summary
+  "D209", # new-line-after-last-paragraph
+  "D210", # surrounding-whitespace
+  # Lots of lazy or side-effect imports
+  "PLC0415", # import-outside-top-level
+  # We prefer explicit open mode parameter
+  "UP015", # redundant-open-modes
   # No such concerns for stdlib
   "TC003", # typing-only-standard-library-import
+  # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
+  "PLE0704", # misplaced-bare-raise
 ]
 
 [lint.per-file-ignores]
 # Explicit re-exports is fine in __init__.py, still a code smell elsewhere.
 "__init__.py" = ["PLC0414"]
+# TODO: Still lots of manual fixes needed
+# UP031: Use format specifiers instead of percent format
+"setup.py" = ["UP031"]
+"AutoDuck/*.py" = ["UP031"]
+"isapi/{install,samples/*,test/*}.py" = ["UP031"]
+"pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
+"com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
+"com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
+"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
+# Sometimes a .format is still more readable for very long lines
+"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
+# S101 only applies to test suites.
+"!adodbapi/test/**" = ["S101"]
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
+"adodbapi/test/dbapi20.py" = ["UP031"]
+
+# TODO: Extend S101 to other unittest-based test folders
+# "!**/test/**" = ["S101"]
+# TODO: Make non-adodbapi changes in their own PRs
+"com/win32com*/*" = ["D200", "D202", "D300", "D301"]
+"win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
+"pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
+"isapi/*" = ["D202", "D300"]
 # TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = ["C4", "YTT301", "UP031", "UP032"]
+"adodbapi/*" = ["C4"]
+
+[lint.pydocstyle]
+convention = "pep257" # Base style that ignores the most stylistic rules we don't want
+
+[lint.pyflakes]
+allowed-unused-imports = [
+  # Modules with known side-effects
+  "coloreditor", # Adds doc template
+  "IDLEenvironment", # Injects fast_readline into the IDLE auto-indent extension
+  "pythoncom", # pythoncomXX.dll loader
+  "pywintypes", # pywintypesXX.dll loader
+  "win32com", # Adds modules to path based on the registry
+  "win32traceutil", # Redirects output to win32trace remote collector
+  "win32ui", # Must always be imported before dde
+  # Note: com/win32com/client/gencache.py does read files on import, but only to fill in it's own dicts from cache
+]
 
 [lint.isort]
 combine-as-imports = true

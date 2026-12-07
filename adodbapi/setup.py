@@ -1,15 +1,9 @@
-"""adodbapi -- a pure Python PEP 249 DB-API package using Microsoft ADO
+__doc__ = """adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
 
-Adodbapi can be run on CPython 3.5 and later.
-"""
-
-NAME = "adodbapi"
+NAME, DESCRIPTION = __doc__.split(" - ", 1)
 MAINTAINER = "Vernon Cole"
 MAINTAINER_EMAIL = "vernondcole@gmail.com"
-DESCRIPTION = (
-    """A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
-)
-URL = "https://sourceforge.net/projects/adodbapi"
+URL = "http://sourceforge.net/projects/adodbapi"
 LICENSE = "LGPL"
 CLASSIFIERS = [
     "Development Status :: 5 - Production/Stable",
@@ -33,7 +27,7 @@ a = open("adodbapi.py")  # find the version string in the source code
 for line in a:
     if "__version__" in line:
         VERSION = line.split("'")[1]  # pyright: ignore[reportConstantRedefinition]
-        print('adodbapi version="%s"' % VERSION)
+        print(f'adodbapi version="{VERSION}"')
         break
 a.close()
 
@@ -50,14 +44,15 @@ def setup_package():
         description=DESCRIPTION,
         url=URL,
         keywords="database ado odbc dbapi db-api Microsoft SQL",
-        ##        download_url=DOWNLOAD_URL,
-        long_description=open("README.txt").read(),
+        long_description=open("README.md").read(),
+        long_description_content_type="text/markdown",
         license=LICENSE,
         classifiers=CLASSIFIERS,
         author=AUTHOR,
         author_email=AUTHOR_EMAIL,
         platforms=PLATFORMS,
         version=VERSION,
+        python_requires=">=3.9",
         package_dir={"adodbapi": ""},
         packages=["adodbapi"],
     )
