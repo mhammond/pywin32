@@ -158,7 +158,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         try:
             cur = con.cursor()
 
-            stmts = [self.ddl1] + self._populate()
+            stmts = [self.ddl1, *self._populate()]
             for sql in stmts:
                 cur.execute(sql)
 
