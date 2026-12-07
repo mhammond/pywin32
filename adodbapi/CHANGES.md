@@ -36,9 +36,9 @@
 
 * `variantConversion` lookups are simplified: the following will raise `KeyError`:
     ```python
-    oldconverter=adodbapi.variantConversions[adodbapi.adoStringTypes]
+    oldconverter = adodbapi.variantConversions[adodbapi.adoStringTypes]
     ```
     Refactor as:
     ```python
-    oldconverter=adodbapi.variantConversions[adodbapi.adoStringTypes[0]]
+    oldconverter = adodbapi.variantConversions[adodbapi.adoStringTypes[0]]
     ```
