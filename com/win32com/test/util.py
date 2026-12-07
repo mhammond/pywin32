@@ -40,6 +40,25 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
             except pythoncom.com_error:
                 # not registered.
                 break
+            if sys.implementation.name == "pypy":
+                # We only register local servers on PyPy, see win32com.server.register
+                try:
+                    hk = winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "CLSID\\%s" % clsid)
+                    command = winreg.QueryValue(hk, "LocalServer32")
+                except OSError:
+                    # no CLSID or LocalServer32 - not registered
+                    break
+                from win32com.server.register import _find_localserver_exe
+
+                # Registered as '{short exe path} "{localserver.py}" {clsid}'
+                exe = command.split(" ", 1)[0]
+                our_exe = win32api.GetShortPathName(_find_localserver_exe(True))
+                if os.path.normcase(exe) != os.path.normcase(our_exe):
+                    why_not = (
+                        f"{progid!r} is registered against a different Python ({exe})"
+                    )
+                    break
+                continue
             try:
                 HKCR = winreg.HKEY_CLASSES_ROOT
                 hk = winreg.OpenKey(HKCR, "CLSID\\%s" % clsid)
