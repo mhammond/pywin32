@@ -730,7 +730,7 @@ class Cursor:
 
         if self.connection is None:
             self._raiseCursorError(api.InterfaceError("Cursor has no connection"))
-            return
+            return  # Still return in case a custom errorHandler doesn't raise
         try:
             self.cmd = Dispatch("ADODB.Command")
             self.cmd.ActiveConnection = self.connection.connector
@@ -766,10 +766,13 @@ class Cursor:
             )
             klass = self.connection._suggest_error_class()
             self._raiseCursorError(klass(_message))
-        try:
-            self.rowcount = recordset.RecordCount
-        except:
-            self.rowcount = count
+        self.rowcount = count
+        # recordset is None if self.errorhandler didn't raise
+        if recordset is not None:
+            try:
+                self.rowcount = recordset.RecordCount
+            except pywintypes.com_error:
+                pass
         self.build_column_info(recordset)
 
         # The ADO documentation hints that obtaining the recordcount may be timeconsuming
@@ -1051,10 +1054,10 @@ class Cursor:
             self._raiseCursorError(
                 api.FetchFailedError("fetch() on closed connection or empty query set")
             )
-            return  # Still return in case a custom errorHandler doesn't raise
+            return ()  # Still return in case a custom errorHandler doesn't raise
 
         if self.rs.State == adc.adStateClosed or self.rs.BOF or self.rs.EOF:
-            return list()
+            return ()
         if limit:  # limit number of rows retrieved
             ado_results = self.rs.GetRows(limit)
         else:  # get all rows
