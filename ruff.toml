@@ -43,8 +43,6 @@ select = [
   # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
 ]
 extend-ignore = [
-  # Not that much more idiomatic astral-sh/ruff#24259
-  "FURB122", # for-loop-writes
   # Docstring stylistic rules we don't care about
   "D205", # missing-blank-line-after-summary
   "D209", # new-line-after-last-paragraph
