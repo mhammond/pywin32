@@ -1,36 +1,27 @@
-# Configure this to _YOUR_ environment in order to run the testcases.
-"testADOdbapiConfig.py v 2.6.2.B00"
+"""
+Test configuration, imported by adodbapitest.py
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# #
-# #  TESTERS:
-# #
-# #  You will need to make numerous modifications to this file
-# #  to adapt it to your own testing environment.
-# #
-# #  Skip down to the next "# #" line --
-# #  -- the things you need to change are below it.
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+TESTERS: no need to edit this file.
+Choose engines with command-line switches and servers with ADODBAPI_* environment variables.
+Run with --help to list both. The defaults are the original author's test servers.
+.github/workflows/adodbapi_test.yaml is a working setup of every engine on one machine.
+"""
+
 from __future__ import annotations
 
 import os
 import platform
 import random
 import sys
+from pathlib import Path
 
-import is64bit
 import setuptestframework
 import tryconnection
 
+__version__ = "2.6.2.B00"
+version = f"{Path(__file__).name} v{__version__}"
+
 print("\nPython", sys.version)
-node = platform.node()
-try:
-    print(
-        "node=%s, is64bit.os()= %s, is64bit.Python()= %s"
-        % (node, is64bit.os(), is64bit.Python())
-    )
-except:
-    pass
 
 if "--help" in sys.argv:
     print(
@@ -73,9 +64,13 @@ if pth not in sys.path:
 cleanup = setuptestframework.getcleanupfunction()
 
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
+from adodbapi import is64bit
 
-print(adodbapi.version)  # show version
-print(__doc__)
+node = platform.node()
+print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
+# show versions
+print(adodbapi.version)
+print(version)
 
 verbose: int | bool = False
 for a in sys.argv:
@@ -111,7 +106,7 @@ def env(name: str, default: str) -> str:
 
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# # start your environment setup here v v v
+# # Connection settings, each overridable by its ADODBAPI_* variable
 SQL_HOST_NODE = env("MSSQL_HOST", "testsql.2txt.us,1430")
 
 if doAccessTest:
@@ -187,7 +182,7 @@ if doPostgresTest:
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
     _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
-        kws["prov_drv"] = "Provider=MSDASQL;Driver={%s}" % _pg_driver
+        kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:
         kws["macro_is64bit"] = [
             "prov_drv",
@@ -196,7 +191,7 @@ if doPostgresTest:
         ]
     # get driver from https://www.postgresql.org/ftp/odbc/releases/
     # test using positional and keyword arguments (bad example for real code)
-    print("    ...Testing PostgreSQL login to {}...".format(_computername))
+    print(f"    ...Testing PostgreSQL login to {_computername}...")
     doPostgresTest, connStrPostgres, dbPostgresConnect = tryconnection.try_connection(
         verbose,
         "%(prov_drv)s;Server=%(host)s;Database=%(database)s;uid=%(user)s;pwd=%(password)s;port=%(port)s;",
