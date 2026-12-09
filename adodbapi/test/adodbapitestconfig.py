@@ -67,7 +67,7 @@ import adodbapi  # will (hopefully) be imported using the "pth" discovered above
 from adodbapi import is64bit
 
 node = platform.node()
-print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
+print(f"{node=}, {is64bit.os()=}, {is64bit.Python()=}")
 # show versions
 print(adodbapi.version)
 print(version)

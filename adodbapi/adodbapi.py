@@ -241,7 +241,7 @@ class Connection:
 
     def connect(self, kwargs, connection_maker=make_COM_connecter):
         if verbose > 9:
-            print(f"kwargs={kwargs!r}")
+            print(f"{kwargs=}")
         try:
             self.connection_string = (
                 kwargs["connection_string"] % kwargs
