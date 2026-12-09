@@ -17,10 +17,11 @@ Example
 """
 
 import traceback
+from decimal import Decimal  # noqa: F401 # code we exec() references it.
 from itertools import chain
 from types import MethodType
 
-import pythoncom  # Needed as code we eval() references it.
+import pythoncom  # Needed as code we exec() references it.
 import win32com.client
 import winerror
 from pywintypes import IIDType
