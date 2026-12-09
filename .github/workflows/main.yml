@@ -166,10 +166,10 @@ jobs:
         # Until then, use a py3.12 branch nightly build, pinned to one revision and hash.
         #
         # uv selects PyPy by the Python version it implements, not by PyPy's own version.
-        python-version: ["pypy3.12-nightly-189912"]
+        python-version: ["pypy3.12-nightly-189948"]
     env:
-      PYPY_NIGHTLY_ZIP: pypy-c-jit-189912-1c852b109b94-win64
-      PYPY_NIGHTLY_SHA256: 8bdcef821a8ec6068d195278e1ab2cb67de0026bde5005699487aa9a66994e86
+      PYPY_NIGHTLY_ZIP: pypy-c-jit-189948-6ce8eebe9bc3-win64
+      PYPY_NIGHTLY_SHA256: c5ac667a01ca3ada767a9b820b5c59483fe8d5e7e0d4eb94da91dd0080cf39e6
     steps:
       - uses: actions/checkout@v7
 
