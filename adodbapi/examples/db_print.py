@@ -48,7 +48,7 @@ else:
         print()
         print("result data description is:")
         print("            NAME Type         DispSize IntrnlSz Prec Scale Null?")
-        for d in c.description:
+        for d in c.description or ():
             print(
                 "{:>16} {:<12} {!s:>8} {:>8} {:>4} {:>5} {}".format(  # noqa: UP032
                     d[0],

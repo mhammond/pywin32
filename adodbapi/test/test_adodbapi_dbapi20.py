@@ -1,6 +1,8 @@
 """This module depends on the dbapi20 compliance tests created by Stuart Bishop
 (see db-sig mailing list history for info)"""
 
+from __future__ import annotations
+
 import os
 import platform
 import random
@@ -35,31 +37,25 @@ if "--verbose" in sys.argv:
 print(adodbapi.version)
 print("Tested with dbapi20", dbapi20.__version__)
 
-node = platform.node()
+conn_kws = {
+    "host": os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430"),
+    "name": os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest"),
+    # blank implies Windows security
+    "user": os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser"),
+    "password": os.environ.get("ADODBAPI_MSSQL_PASSWORD", "Sq1234567"),
+    # macro definition for keyword "security" using macro "auto_security"
+    "macro_auto_security": "security",
+    "provider": (
+        "Provider={};DataTypeCompatibility=80;MARS Connection=True;".format(
+            os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
+        )
+    ),
+}
 
-conn_kws = {}
-# if None, will use macro to fill in node name
-host = os.environ.get("ADODBAPI_MSSQL_HOST", "testsql.2txt.us,1430")
-instance = r"%s\SQLEXPRESS"
-conn_kws["name"] = os.environ.get("ADODBAPI_MSSQL_DATABASE", "adotest")
-
-# blank implies Windows security
-conn_kws["user"] = os.environ.get("ADODBAPI_MSSQL_USER", "adotestuser")
-conn_kws["password"] = os.environ.get("ADODBAPI_MSSQL_PASSWORD", "Sq1234567")
-# macro definition for keyword "security" using macro "auto_security"
-conn_kws["macro_auto_security"] = "security"
-
-if host is None:
-    conn_kws["macro_getnode"] = ["host", instance]
-else:
-    conn_kws["host"] = host
-
-conn_kws["provider"] = (
-    "Provider={};DataTypeCompatibility=80;MARS Connection=True;".format(
-        os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
-    )
-)
 connStr = "%(provider)s; %(security)s; Initial Catalog=%(name)s;Data Source=%(host)s"
+
+# TODO: Set the database target from command line rather than using the PC name
+node = platform.node()
 
 if sys.platform == "win32" and node != "z-PC":
     pass  # default should make a local SQL Server connection
@@ -89,8 +85,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         return self.id().split(".")[-1]
 
     def setUp(self):
-        # Call superclass setUp In case this does something in the
-        # future
+        # Call superclass setUp In case this does something in the future
         dbapi20.DatabaseAPI20Test.setUp(self)
         if self.getTestMethodName() == "test_callproc":
             con = self._connect()
@@ -164,6 +159,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
             cur.callproc("deleteme")
             numberofrows = cur.fetchone()
+            assert numberofrows is not None  # noqa: S101 # Can't use assertIsNotNone statically
             self.assertEqual(numberofrows[0], 6)
             self.assertTrue(cur.nextset())
             names = cur.fetchall()

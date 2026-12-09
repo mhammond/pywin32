@@ -24,8 +24,7 @@ version = f"{Path(__file__).name} v{__version__}"
 print("\nPython", sys.version)
 
 if "--help" in sys.argv:
-    print(
-        """Valid command-line switches are:
+    print("""Valid command-line switches are:
     --package - create a temporary test package
     --all - run all possible tests
     --time - do time format test
@@ -40,8 +39,7 @@ if "--help" in sys.argv:
     ADODBAPI_MSSQL_HOST, _DATABASE, _USER, _PASSWORD, _PROVIDER  (empty _USER = Windows security)
     ADODBAPI_MYSQL_HOST, _PORT, _DATABASE, _USER, _PASSWORD, _DRIVER
     ADODBAPI_PG_HOST, _PORT, _DATABASE, _USER, _PASSWORD, _DRIVER
-    """
-    )
+    """)
     exit()
 
 # create a random name for temporary table names
@@ -107,9 +105,9 @@ def env(name: str, default: str) -> str:
 SQL_HOST_NODE = env("MSSQL_HOST", "testsql.2txt.us,1430")
 
 if doAccessTest:
-    c = {
+    c: dict[str, str | list[str] | None] = {
         "mdb": setuptestframework.makemdb(testfolder, mdb_name),
-        # macro definition for keyword "provider"  using macro "is64bit" -- see documentation
+        # macro definition for keyword "provider" using macro "is64bit" -- see documentation
         # is64bit will return true for 64 bit versions of Python, so the macro will select the ACE provider
         "macro_is64bit": [
             "provider",
@@ -141,7 +139,9 @@ if doSqlServerTest:
         "provider": env("MSSQL_PROVIDER", "MSOLEDBSQL") + "; MARS Connection=True",
     }
     connStr = "Provider=%(provider)s; Initial Catalog=%(database)s; Data Source=%(host)s; %(security)s;"
-    print("    ...Testing MS-SQL login to {}...".format(c["host"]))
+    print(
+        "    ...Testing MS-SQL login to {}...".format(c.get("host", "local SQLEXPRESS"))
+    )
     (
         doSqlServerTest,
         connStrSQLServer,
@@ -175,9 +175,9 @@ if doPostgresTest:
     _databasename = env("PG_DATABASE", "adotest")
     _username = env("PG_USER", "adotestuser")
     _password = env("PG_PASSWORD", "12345678")
+    _pg_driver = env("PG_DRIVER", "")
     # note nonstandard port
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
-    _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
         kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:

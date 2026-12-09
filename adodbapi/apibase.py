@@ -13,7 +13,7 @@ import numbers
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn, overload
 
 from . import ado_consts as adc
 
@@ -27,7 +27,7 @@ verbose = False  # debugging flag
 def standardErrorHandler(
     connection: Connection,
     cursor: Cursor | None,
-    errorclass: type[BaseException],
+    errorclass: type[Error],
     errorvalue: object,
 ) -> NoReturn:
     err = (errorclass, errorvalue)
@@ -535,7 +535,12 @@ class SQLrow:  # a single database row
     def __len__(self):
         return self.rows.numberOfColumns
 
-    def __getitem__(self, key):  # used for row[key] type of value access
+    @overload
+    def __getitem__(self, key: int | str) -> Any: ...
+    @overload
+    def __getitem__(self, key: slice) -> tuple[Any, ...]: ...
+    def __getitem__(self, key: int | str | slice) -> Any:
+        """Used for row[key] type of value access"""
         if isinstance(key, int):  # normal row[1] designation
             try:
                 return self._getValue(key)
@@ -546,11 +551,15 @@ class SQLrow:  # a single database row
             vl = [self._getValue(i) for i in range(*indices)]
             return tuple(vl)
         try:
-            return self._getValue(
-                self.rows.columnNames[key.lower()]
-            )  # extension row[columnName] designation
+            # extension row[columnName] designation
+            return self._getValue(self.rows.columnNames[key.lower()])
         except (KeyError, TypeError) as er:
-            raise type(er)(f'No such key as "{key!r}" in {self!r}') from er
+            note = f'No such key as "{key!r}" in {self!r}'
+            if sys.version_info >= (3, 11):
+                er.add_note(note)
+                raise
+            else:
+                raise type(er)(note) from er
 
     def __iter__(self):
         return iter(self.__next__())
@@ -599,7 +608,14 @@ class SQLrows:
     def __len__(self):
         return self.numberOfRows
 
-    def __getitem__(self, item):  # used for row or row,column access
+    @overload
+    def __getitem__(self, item: int) -> SQLrow: ...
+    @overload
+    def __getitem__(self, item: slice) -> list[SQLrow]: ...
+    @overload
+    def __getitem__(self, item: tuple[int, int | str]) -> Any: ...
+    def __getitem__(self, item: int | slice | tuple[int, int | str]) -> object:
+        """Used for row or row,column access"""
         if not self.ado_results:
             return []
         if isinstance(item, slice):  # will return a list of row objects
@@ -638,14 +654,12 @@ class SQLrows:
     # # # # # functions to re-format SQL requests to other paramstyle requirements # # # # # # # # # #
 
 
-def changeNamedToQmark(
-    op,
-):  # convert from 'named' paramstyle to ADO required '?'mark parameters
+def changeNamedToQmark(op: str):
+    """Convert from 'named' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
     outparms = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:  # this is inside a quote
@@ -661,7 +675,7 @@ def changeNamedToQmark(
                 try:
                     chunk = sp[1]
                 except IndexError:
-                    chunk = None
+                    chunk = ""
                 if chunk:  # there was a parameter - parse it out
                     i = 0
                     c = chunk[0]
@@ -683,16 +697,14 @@ def changeNamedToQmark(
 def changeFormatToQmark(op: str):
     """Convert from 'format' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
-    outparams = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    outparams: list[str] = []
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:
-            if (
-                outOp != "" and chunk == ""
-            ):  # he used a double apostrophe to quote one apostrophe
+            if outOp != "" and chunk == "":
+                # he used a double apostrophe to quote one apostrophe
                 outOp = outOp[:-1]  # so take one away
             else:
                 outOp += "'" + chunk + "'"  # else pass the quoted string as is.
@@ -711,7 +723,7 @@ def changeFormatToQmark(op: str):
                         outparams.append(s)
                         outOp += "?"  # put in the Qmark
                     else:
-                        chunk = None
+                        chunk = ""
             else:  # proper '%s' format
                 sp = chunk.split("%s")  # make each %s
                 outOp += "?".join(sp)  # into ?

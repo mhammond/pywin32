@@ -78,5 +78,86 @@
       "reportAssignmentType": "warning", // python/typeshed#16680
       "reportIndexIssue": "warning" // python/typeshed#16680
     },
+    // adodbapi uses "standard" mode. Environments can't set typeCheckingMode, so each one spells out its rules.
+    {
+      "root": "adodbapi/test",
+      "extraPaths": [
+        // Resolve `adodbapi` to the package, not to the adodbapi/adodbapi.py module.
+        ".",
+        // Overriding extraPaths replaces the global ones, so repeat them.
+        "com",
+        "win32/Lib",
+        "pythonwin",
+      ],
+      // Relaxed globally
+      // TODO: Remove as they're resolved globally
+      "reportGeneralTypeIssues": "error",
+      "reportArgumentType": "error",
+      "reportAttributeAccessIssue": "error",
+      "reportCallIssue": "error",
+      "reportOperatorIssue": "error",
+      "reportOptionalCall": "error",
+      "reportOptionalIterable": "error",
+      "reportOptionalMemberAccess": "error",
+      "reportOptionalSubscript": "error",
+      "reportMissingImports": "error",
+      // Off in "basic" mode, on in "standard"
+      // TODO: Remove once "typeCheckingMode" is set to "standard"
+      "reportFunctionMemberAccess": "error",
+      "reportIncompatibleMethodOverride": "error",
+      "reportIncompatibleVariableOverride": "error",
+      "reportOverlappingOverload": "error",
+    },
+    {
+      "root": "adodbapi/examples",
+      "extraPaths": [
+        // Resolve `adodbapi` to the package, not to the adodbapi/adodbapi.py module.
+        ".",
+        // Overriding extraPaths replaces the global ones, so repeat them.
+        "com",
+        "win32/Lib",
+        "pythonwin",
+      ],
+      // Relaxed globally
+      // TODO: Remove as they're resolved globally
+      "reportGeneralTypeIssues": "error",
+      "reportArgumentType": "error",
+      "reportAttributeAccessIssue": "error",
+      "reportCallIssue": "error",
+      "reportOperatorIssue": "error",
+      "reportOptionalCall": "error",
+      "reportOptionalIterable": "error",
+      "reportOptionalMemberAccess": "error",
+      "reportOptionalSubscript": "error",
+      "reportMissingImports": "error",
+      // Off in "basic" mode, on in "standard"
+      // TODO: Remove once "typeCheckingMode" is set to "standard"
+      "reportFunctionMemberAccess": "error",
+      "reportIncompatibleMethodOverride": "error",
+      "reportIncompatibleVariableOverride": "error",
+      "reportOverlappingOverload": "error",
+    },
+    {
+      // The package itself only uses relative imports
+      "root": "adodbapi",
+      // Relaxed globally
+      // TODO: Remove as they're resolved globally
+      "reportGeneralTypeIssues": "error",
+      "reportArgumentType": "error",
+      "reportAttributeAccessIssue": "error",
+      "reportCallIssue": "error",
+      "reportOperatorIssue": "error",
+      "reportOptionalCall": "error",
+      "reportOptionalIterable": "error",
+      "reportOptionalMemberAccess": "error",
+      "reportOptionalSubscript": "error",
+      "reportMissingImports": "error",
+      // Off in "basic" mode, on in "standard"
+      // TODO: Remove once "typeCheckingMode" is set to "standard"
+      "reportFunctionMemberAccess": "error",
+      "reportIncompatibleMethodOverride": "error",
+      "reportIncompatibleVariableOverride": "error",
+      "reportOverlappingOverload": "error",
+    },
   ],
 }
