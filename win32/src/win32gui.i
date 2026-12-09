@@ -1906,6 +1906,7 @@ LRESULT DefWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 struct PyEnumWindowsCallback {
     PyObject *func;
     PyObject *extra;
+    BOOL stopped_by_callback;
 };
 
 BOOL CALLBACK PyEnumWindowsProc(
@@ -1926,6 +1927,8 @@ BOOL CALLBACK PyEnumWindowsProc(
         result = PyLong_AsLong(ret);
         if ((result == -1) && (PyErr_Occurred()))
             result = FALSE;
+        else if (!result)
+            cb->stopped_by_callback = TRUE;
     }
     Py_DECREF(ret);
     return result;
@@ -1944,16 +1947,17 @@ static PyObject *PyEnumWindows(PyObject *self, PyObject *args)
         PyErr_SetString(PyExc_TypeError, "First param must be a callable object");
         return NULL;
     }
-    PyEnumWindowsCallback cb;
-    cb.func = obFunc;
-    cb.extra = obOther;
+    PyEnumWindowsCallback cb = {obFunc, obOther, FALSE};
     Py_BEGIN_ALLOW_THREADS
+    SetLastError(0);
     rc = EnumWindows(PyEnumWindowsProc, (LPARAM)&cb);
     Py_END_ALLOW_THREADS
     if (!rc) {
         // Callback may have raised an exception already
         if (PyErr_Occurred())
             return NULL;
+        if (cb.stopped_by_callback)
+            Py_RETURN_NONE;
         return PyWin_SetAPIErrorOrReturnNone("EnumWindows");
     }
     Py_RETURN_NONE;
@@ -1974,18 +1978,19 @@ static PyObject *PyEnumThreadWindows(PyObject *self, PyObject *args)
         PyErr_SetString(PyExc_TypeError, "Second param must be a callable object");
         return NULL;
     }
-    PyEnumWindowsCallback cb;
-    cb.func = obFunc;
-    cb.extra = obOther;
+    PyEnumWindowsCallback cb = {obFunc, obOther, FALSE};
     Py_BEGIN_ALLOW_THREADS
+    SetLastError(0);
     rc = EnumThreadWindows(dwThreadId, PyEnumWindowsProc, (LPARAM)&cb);
     Py_END_ALLOW_THREADS
     if (!rc) {
         // Callback may have raised an exception already
         if (PyErr_Occurred())
             return NULL;
+        if (cb.stopped_by_callback)
+            Py_RETURN_NONE;
         return PyWin_SetAPIErrorOrReturnNone("EnumThreadWindows");
-        }
+    }
     Py_RETURN_NONE;
 }
 
@@ -2005,9 +2010,7 @@ static PyObject *PyEnumChildWindows(PyObject *self, PyObject *args)
         PyErr_SetString(PyExc_TypeError, "Second param must be a callable object");
         return NULL;
     }
-    PyEnumWindowsCallback cb;
-    cb.func = obFunc;
-    cb.extra = obOther;
+    PyEnumWindowsCallback cb = {obFunc, obOther, FALSE};
     Py_BEGIN_ALLOW_THREADS
     // According to MSDN, the return value is not used, and according to
     // #1350, may cause spurious exceptions.
@@ -2035,18 +2038,19 @@ static PyObject *PyEnumDesktopWindows(PyObject *self, PyObject *args)
         PyErr_SetString(PyExc_TypeError, "Second param must be a callable object");
         return NULL;
     }
-    PyEnumWindowsCallback cb;
-    cb.func = obFunc;
-    cb.extra = obOther;
+    PyEnumWindowsCallback cb = {obFunc, obOther, FALSE};
     Py_BEGIN_ALLOW_THREADS
+    SetLastError(0);
     rc = EnumDesktopWindows(hDesktop, PyEnumWindowsProc, (LPARAM)&cb);
     Py_END_ALLOW_THREADS
     if (!rc) {
         // Callback may have raised an exception already
         if (PyErr_Occurred())
             return NULL;
+        if (cb.stopped_by_callback)
+            Py_RETURN_NONE;
         return PyWin_SetAPIErrorOrReturnNone("EnumDesktopWindows");
-        }
+    }
     Py_RETURN_NONE;
 }
 
