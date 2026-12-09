@@ -23,7 +23,7 @@ Copyright (C) 2002 Henrik Ekelund, versions 2.1 and later by Vernon Cole
 
 DB-API 2.0 specification: https://peps.python.org/pep-0249/
 
-This module source should run correctly in CPython 3.4 or later.
+This module source should run correctly in CPython 3.9 or later.
 """
 
 import copy
