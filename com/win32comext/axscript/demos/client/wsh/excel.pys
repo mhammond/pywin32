@@ -1,5 +1,5 @@
-# app=WScript.Application
-# app._print_details_() # Use this to see what Python knows about a COM object.
+# app = WScript.Application
+# app._print_details_()  # Use this to see what Python knows about a COM object.
 g_index = 1
 
 
