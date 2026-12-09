@@ -93,8 +93,6 @@ extend-ignore = [
 "win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
-# TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = ["C4"]
 
 [lint.flake8-tidy-imports]
 ban-lazy = ["coloreditor", "IDLEenvironment", "pythoncom", "pywintypes", "win32com", "win32traceutil", "win32ui"]
