@@ -41,9 +41,6 @@ if TYPE_CHECKING:
     from win32com.client import DispatchBaseClass
     from win32com.client.dynamic import CDispatch
 
-__version__ = "2.6.2.0"
-version = "adodbapi v" + __version__
-
 try:
     import pythoncom
     import pywintypes
@@ -53,7 +50,7 @@ except ImportError:
 
     warnings.warn("pywin32 package required for adodbapi.", ImportWarning, stacklevel=2)
 
-__version__ = "2.6.2.0"
+__version__ = "2.7.0"
 version = "adodbapi v" + __version__
 
 try:
