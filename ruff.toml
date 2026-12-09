@@ -11,6 +11,7 @@ select = [
   "C4", # flake8-comprehensions
   "F401", # unused-import
   "F811", # redefined-while-unused
+  "FURB", # refurb
   "I", # isort
   "PLC", # Pylint Convention
   "PLE", # Pylint Error
@@ -46,7 +47,7 @@ extend-ignore = [
   "D205", # missing-blank-line-after-summary
   "D209", # new-line-after-last-paragraph
   "D210", # surrounding-whitespace
-  # Lots of lazy or side-effect imports
+  # Often used as lazy import, not configurable
   "PLC0415", # import-outside-top-level
   # We prefer explicit open mode parameter
   "UP015", # redundant-open-modes

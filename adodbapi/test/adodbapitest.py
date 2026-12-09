@@ -87,11 +87,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
         conn = self.getConnection()
-        conn.errorhandler = mycallable
+        conn.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+            None
+        )  # does not raise anything
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
         self.assertEqual(len(conn.messages), 0)
@@ -120,11 +119,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
         crsr = self.getConnection().cursor()
-        crsr.errorhandler = mycallable
+        crsr.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+            None
+        )  # does not raise anything
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
 
@@ -314,7 +312,7 @@ class CommonDBTests(unittest.TestCase):
             allowedReturnValues=[
                 "444444444444444444.00",
                 "444444444444444444,00",
-                decimal.Decimal("444444444444444444"),
+                decimal.Decimal(444444444444444444),
             ],
         )
         if self.getEngine() == "MSSQL":
