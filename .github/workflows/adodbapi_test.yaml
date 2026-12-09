@@ -56,10 +56,10 @@ jobs:
             python-architecture: x86
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@v10.4.2
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python-version }}
           python-arch: ${{ matrix.uv-arch }}
@@ -67,7 +67,7 @@ jobs:
 
       # The wheels main.yml built from this commit. The free-threaded wheel is a separate
       # artifact, kept out of the published "artifacts".
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ endsWith(matrix.python-version, 't') && format('freethreaded-{0}-{1}', matrix.python-version, matrix.python-architecture) || 'artifacts' }}
           path: dist
@@ -92,13 +92,13 @@ jobs:
           }
 
       - name: Start SQL Server
-        uses: ankane/setup-sqlserver@v1
+        uses: ankane/setup-sqlserver@82b78e23506d0c8acfb64e05728ac450ff8a98c6 # v1
         with:
           # Required by the action: accepts the SQL Server (Express) EULA for this CI runner.
           accept-eula: true
 
       - name: Start MariaDB
-        uses: ankane/setup-mariadb@v1
+        uses: ankane/setup-mariadb@6d0f4c60a92ccfffa65f777e7262efe2e15ff81d # v1
         with:
           database: ${{ env.ADODBAPI_MYSQL_DATABASE }}
 

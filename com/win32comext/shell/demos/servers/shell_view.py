@@ -371,7 +371,7 @@ class ShellFolderRoot(ShellFolderFileSystem):
         # This is the PIDL of us, as created by the shell.  This is our
         # top-level ID.  All other items under us have PIDLs defined
         # by us - see the notes at the top of the file.
-        # print("Initialize called with pidl={pidl!r}")
+        # print(f"Initialize called with {pidl=}")
         self.pidl = pidl
 
     def CreateViewObject(self, hwnd, iid):

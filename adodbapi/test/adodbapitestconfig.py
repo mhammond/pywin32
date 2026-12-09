@@ -60,14 +60,11 @@ if pth not in sys.path:
     #  look here _first_ to find modules
     sys.path.insert(1, pth)
 
-# function to clean up the temporary folder -- calling program must run this function before exit.
-cleanup = setuptestframework.getcleanupfunction()
-
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
 from adodbapi import is64bit
 
 node = platform.node()
-print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
+print(f"{node=}, {is64bit.os()=}, {is64bit.Python()=}")
 # show versions
 print(adodbapi.version)
 print(version)
@@ -182,7 +179,7 @@ if doPostgresTest:
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
     _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
-        kws["prov_drv"] = "Provider=MSDASQL;Driver={%s}" % _pg_driver
+        kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:
         kws["macro_is64bit"] = [
             "prov_drv",
@@ -191,7 +188,7 @@ if doPostgresTest:
         ]
     # get driver from https://www.postgresql.org/ftp/odbc/releases/
     # test using positional and keyword arguments (bad example for real code)
-    print("    ...Testing PostgreSQL login to {}...".format(_computername))
+    print(f"    ...Testing PostgreSQL login to {_computername}...")
     doPostgresTest, connStrPostgres, dbPostgresConnect = tryconnection.try_connection(
         verbose,
         "%(prov_drv)s;Server=%(host)s;Database=%(database)s;uid=%(user)s;pwd=%(password)s;port=%(port)s;",
@@ -213,7 +210,7 @@ if strict:
     missing = [k for k, wanted in requested.items() if wanted and not connected[k]]
     if missing:
         print("*** --strict: could not connect to requested engine(s):", missing)
-        cleanup(testfolder, mdb_name)
+        setuptestframework.cleanup(testfolder, mdb_name)
         sys.exit(1)
 
 if not (doAccessTest or doSqlServerTest or doMySqlTest or doPostgresTest):
