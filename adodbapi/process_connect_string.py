@@ -75,7 +75,7 @@ def macro_call(macro_name, args, kwargs):
                 tempfile.gettempdir(), "adodbapi_test", args[1]
             )
 
-        raise ValueError(f"Unknown connect string macro={macro_name}")
+        raise ValueError(f"Unknown connect string {macro_name=}")
     except:
         raise ValueError(f"Error in macro processing {macro_name} {args!r}")
 
