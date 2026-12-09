@@ -357,7 +357,7 @@ class InteractiveCore:
                 )
             except:
                 sys.stderr.write(
-                    ">>> \nError executing PYTHONSTARTUP script %r\n" % (rcfile)
+                    f">>> \nError executing PYTHONSTARTUP script {rcfile!r}\n"
                 )
                 traceback.print_exc(file=sys.stderr)
         self.AppendToPrompt([])
