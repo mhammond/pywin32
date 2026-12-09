@@ -106,6 +106,9 @@ extern PYWINTYPES_EXPORT PyObject *PyBuffer_FromMemory(void *buf, Py_ssize_t siz
 // Formats a python traceback into a character string - result must be free()ed
 PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_value, PyObject *exc_tb);
 
+// PyType_Ready, but also readies every type in tp_bases (and their bases) first.
+PYWINTYPES_EXPORT int PyWinType_Ready(PyTypeObject *pT);
+
 #include <tchar.h>
 /*
 ** Error/Exception handling
