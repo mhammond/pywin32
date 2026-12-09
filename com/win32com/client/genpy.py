@@ -1075,7 +1075,7 @@ class Generator:
 
         print(build._makeDocString(docDesc), file=self.file)
 
-        print(f"makepy_version = {makepy_version!r}", file=self.file)
+        print(f"{makepy_version = !r}", file=self.file)
         print(f"python_version = 0x{sys.hexversion:x}", file=self.file)
         print(file=self.file)
         print(
