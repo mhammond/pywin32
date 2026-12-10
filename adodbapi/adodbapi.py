@@ -204,6 +204,11 @@ def _configure_parameter(
                 # ADO cannot parse fractional seconds into an adDate parameter, so send
                 # the text and let the server convert it.
                 p.Type = adc.adVarWChar
+            elif s[:10] < "1899-12-30" and not com_fractional_dates:
+                # Text in an adDate parameter becomes a negative COM date for dates before
+                # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day
+                # (SourceForge bug #15). Send the text itself. Jet/ACE handles these dates.
+                p.Type = adc.adVarWChar
             p.Value = s
             p.Size = len(s)
 

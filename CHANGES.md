@@ -25,7 +25,7 @@ Coming in build 313, as yet unreleased
   * `callproc()` on a missing stored procedure, or one without EXECUTE permission, raised "You must supply -1 parameters" instead of the server's error. (SF #23)
   * Setting `connection.autocommit = False` did not begin a transaction, so `commit()` failed with "No transaction is active". (SF #25)
   * An empty string parameter was stored as a single space. (SF #27)
-  * COM date conversion of dates before 1899-12-30 subtracted the time of day instead of adding it. (SF #15; this mainly affected stored procedure parameters on CPython)
+  * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
