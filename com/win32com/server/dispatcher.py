@@ -215,7 +215,7 @@ class DispatcherWin32trace(DispatcherTrace):
         if self.logger is None:
             # If we have no logger, setup our output.
             import win32traceutil  # Sets up everything.
-        self._trace_(f"Object with win32trace dispatcher created (object={object!r})")
+        self._trace_(f"Object with win32trace dispatcher created ({object=})")
 
 
 class DispatcherOutputDebugString(DispatcherTrace):

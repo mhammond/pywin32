@@ -82,8 +82,6 @@ extend-ignore = [
 "win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
-# TODO: Make adodbapi changes in their own PRs
-"adodbapi/*" = ["C4"]
 
 [lint.pydocstyle]
 convention = "pep257" # Base style that ignores the most stylistic rules we don't want
