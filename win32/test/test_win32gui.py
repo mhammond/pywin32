@@ -67,7 +67,7 @@ class TestPyGetMemory(unittest.TestCase):
 class TestEnumWindowsFamily(unittest.TestCase):
     @classmethod
     def enum_callback_sle(cls, handle, data):
-        win32api.SetLastError(1)
+        win32api.SetLastError(126)
         return data
 
     @classmethod
@@ -84,15 +84,27 @@ class TestEnumWindowsFamily(unittest.TestCase):
             self.type_data_set = ("", (), {}, 2.718282)
         else:
             self.type_data_set = ("", (), {})
+        hwnd = win32gui.CreateWindow(
+            "STATIC", "test_win32gui", 0, 0, 0, 10, 10, 0, 0, 0, None
+        )
+        self.addCleanup(win32gui.DestroyWindow, hwnd)
 
     def test_enumwindows(self):
         win32api.SetLastError(0)
-        for data in (0, False):
-            self.assertRaises(
-                pywintypes.error, win32gui.EnumWindows, self.enum_callback_sle, data
-            )
-        for data in (None, 1, True):
+        for data in self.default_data_set:
             self.assertIsNone(win32gui.EnumWindows(self.enum_callback_sle, data))
+        for data in (0, False):
+            win32api.SetLastError(126)
+            self.assertIsNone(win32gui.EnumWindows(self.enum_callback, data))
+        seen = []
+
+        def stop_early_with_last_error(handle, extra):
+            win32api.SetLastError(126)
+            seen.append(handle)
+            return False
+
+        self.assertIsNone(win32gui.EnumWindows(stop_early_with_last_error, None))
+        self.assertEqual(len(seen), 1)
         win32api.SetLastError(0)
         for data in self.default_data_set:
             self.assertIsNone(win32gui.EnumWindows(self.enum_callback, data))
@@ -103,6 +115,33 @@ class TestEnumWindowsFamily(unittest.TestCase):
         for func in (self.enum_callback, self.enum_callback_sle):
             for data in self.type_data_set:
                 self.assertRaises(TypeError, win32gui.EnumWindows, func, data)
+
+    def test_enumthreadwindows(self):
+        tid = win32api.GetCurrentThreadId()
+        win32api.SetLastError(0)
+        for data in self.default_data_set:
+            self.assertIsNone(
+                win32gui.EnumThreadWindows(tid, self.enum_callback_sle, data)
+            )
+        for data in (0, False):
+            win32api.SetLastError(126)
+            self.assertIsNone(win32gui.EnumThreadWindows(tid, self.enum_callback, data))
+        win32api.SetLastError(0)
+        for data in self.default_data_set:
+            self.assertIsNone(win32gui.EnumThreadWindows(tid, self.enum_callback, data))
+        for data in self.default_data_set:
+            self.assertRaises(
+                ValueError,
+                win32gui.EnumThreadWindows,
+                tid,
+                self.enum_callback_exc,
+                data,
+            )
+        for func in (self.enum_callback, self.enum_callback_sle):
+            for data in self.type_data_set:
+                self.assertRaises(
+                    TypeError, win32gui.EnumThreadWindows, tid, func, data
+                )
 
     def test_enumchildwindows(self):
         win32api.SetLastError(0)
@@ -130,17 +169,14 @@ class TestEnumWindowsFamily(unittest.TestCase):
     def test_enumdesktopwindows(self):
         win32api.SetLastError(0)
         desktop = None
-        for data in (0, False):
-            self.assertRaises(
-                pywintypes.error,
-                win32gui.EnumDesktopWindows,
-                desktop,
-                self.enum_callback_sle,
-                data,
-            )
-        for data in (None, 1, True):
+        for data in self.default_data_set:
             self.assertIsNone(
                 win32gui.EnumDesktopWindows(desktop, self.enum_callback_sle, data)
+            )
+        for data in (0, False):
+            win32api.SetLastError(126)
+            self.assertIsNone(
+                win32gui.EnumDesktopWindows(desktop, self.enum_callback, data)
             )
         win32api.SetLastError(0)
         for data in self.default_data_set:
@@ -168,6 +204,14 @@ class TestEnumWindowsFamily(unittest.TestCase):
         for func in (self.enum_callback, self.enum_callback_sle):
             for data in self.type_data_set:
                 self.assertRaises(TypeError, win32gui.EnumDesktopWindows, 0, func, data)
+        # Invalid desktop handle must still raise a Win32 API error.
+        self.assertRaises(
+            pywintypes.error,
+            win32gui.EnumDesktopWindows,
+            1,
+            self.enum_callback,
+            True,
+        )
 
 
 class TestWindowProperties(unittest.TestCase):
