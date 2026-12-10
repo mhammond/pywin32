@@ -69,7 +69,7 @@ class TestPythonwinExe(unittest.TestCase):
             rc = "TIMEOUT"
         with open(self.tfn) as f:
             outs = f.read()
-        self.assertEqual(rc, 0, f"outs={outs!r}")
+        self.assertEqual(rc, 0, f"{outs=}")
         self.assertIn("Success!", outs)
         print("-- test_exe Ok! --", file=sys.stderr)
 
