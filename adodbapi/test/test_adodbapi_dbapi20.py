@@ -1,5 +1,6 @@
-print("This module depends on the dbapi20 compliance tests created by Stuart Bishop")
-print("(see db-sig mailing list history for info)")
+"""This module depends on the dbapi20 compliance tests created by Stuart Bishop
+(see db-sig mailing list history for info)"""
+
 import os
 import platform
 import random
@@ -8,6 +9,8 @@ import unittest
 
 import dbapi20
 import setuptestframework
+
+print(__doc__)
 
 _alphabet = "PYFGCRLAOEUIDHTNSQJKXBMWVZ"  # why, yes, I (vernondcole) do happen to use a dvorak keyboard
 tmp = "".join([random.choice(_alphabet) for x in range(9)])
@@ -20,11 +23,9 @@ else:
     pth = setuptestframework.find_ado_path()
 if pth not in sys.path:
     sys.path.insert(1, pth)
-# function to clean up the temporary folder -- calling program must run this function before exit.
-cleanup = setuptestframework.getcleanupfunction()
 
 import adodbapi
-import adodbapi.is64bit as is64bit
+from adodbapi import is64bit
 
 db = adodbapi
 
@@ -32,7 +33,7 @@ if "--verbose" in sys.argv:
     db.adodbapi.verbose = 3
 
 print(adodbapi.version)
-print("Tested with dbapi20 %s" % dbapi20.__version__)
+print("Tested with dbapi20", dbapi20.__version__)
 
 node = platform.node()
 
@@ -54,35 +55,23 @@ else:
     conn_kws["host"] = host
 
 conn_kws["provider"] = (
-    "Provider=%s;DataTypeCompatibility=80;MARS Connection=True;"
-    % os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
+    "Provider={};DataTypeCompatibility=80;MARS Connection=True;".format(
+        os.environ.get("ADODBAPI_MSSQL_PROVIDER", "MSOLEDBSQL")
+    )
 )
 connStr = "%(provider)s; %(security)s; Initial Catalog=%(name)s;Data Source=%(host)s"
 
 if sys.platform == "win32" and node != "z-PC":
     pass  # default should make a local SQL Server connection
 elif node == "xxx":  # try Postgres database
-    _computername = "25.223.161.222"
-    _databasename = "adotest"
-    _username = "adotestuser"
-    _password = "12345678"
-    _driver = "PostgreSQL Unicode"
-    _provider = ""
-    connStr = "%sDriver={%s};Server=%s;Database=%s;uid=%s;pwd=%s;" % (
-        _provider,
-        _driver,
-        _computername,
-        _databasename,
-        _username,
-        _password,
-    )
+    connStr = "Driver={PostgreSQL Unicode};Server=25.223.161.222;Database=adotest;uid=adotestuser;pwd=12345678;"
 elif node == "yyy":  # ACCESS data base is known to fail some tests.
     if is64bit.Python():
         driver = "Microsoft.ACE.OLEDB.12.0"
     else:
         driver = "Microsoft.Jet.OLEDB.4.0"
     testmdb = setuptestframework.makemdb(testfolder, mdb_name)
-    connStr = r"Provider=%s;Data Source=%s" % (driver, testmdb)
+    connStr = rf"Provider={driver};Data Source={testmdb}"
 
 print(f"Using Connection String like={connStr}")
 print(f"Keywords={conn_kws!r}")
@@ -146,16 +135,13 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         """Should create a procedure called deleteme
         that returns two result sets, first the number of rows in booze then "name from booze"
         """
-        sql = """
+        sql = f"""
             create procedure deleteme as
             begin
-                select count(*) from %sbooze
-                select name from %sbooze
+                select count(*) from {self.table_prefix}booze
+                select name from {self.table_prefix}booze
             end
-        """ % (
-            self.table_prefix,
-            self.table_prefix,
-        )
+        """
         cur.execute(sql)
 
     def help_nextset_tearDown(self, cur):
@@ -196,4 +182,4 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
 if __name__ == "__main__":
     unittest.main()
-    cleanup(testfolder, None)
+    setuptestframework.cleanup(testfolder, None)
