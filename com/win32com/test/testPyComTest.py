@@ -6,6 +6,7 @@ import sys
 sys.coinit_flags = 0  # Must be free-threaded!
 import datetime
 import decimal
+import gc
 import os
 import time
 
@@ -787,8 +788,14 @@ def TestGenerated():
     # only source of growth — exactly what we want to detect.
     if sysconfig.get_config_var("Py_GIL_DISABLED") and platform.machine() == "AMD64":
         o.GetByteArray(50 * 1024 * 1024)
+    # PyPy has no refcounting: the returned bytearray is only freed once collected.
+    # CPython frees it right away, keep expecting that there.
+    if sys.implementation.name == "pypy":
+        gc.collect()
     mem_before = GetMemoryUsage()
     o.GetByteArray(50 * 1024 * 1024)
+    if sys.implementation.name == "pypy":
+        gc.collect()
     mem_after = GetMemoryUsage()
     delta = mem_after - mem_before
     assert delta < 1024 * 1024, f"Memory not freed - delta {delta / (1024 * 1024)} MB"

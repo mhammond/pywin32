@@ -3,6 +3,7 @@ import os
 import random
 import shutil
 import socket
+import sys
 import tempfile
 import threading
 import time
@@ -17,7 +18,7 @@ import win32file
 import win32pipe
 import win32timezone
 import winerror
-from pywin32_testutil import testmain
+from pywin32_testutil import expected_failure_if_never_freed, testmain
 
 
 class TestReadBuffer(unittest.TestCase):
@@ -126,6 +127,10 @@ class TestSimpleOps(unittest.TestCase):
             "Expected GetFileAttributesEx to return the same attributes as GetFileAttributes",
         )
 
+        if sys.implementation.name == "pypy":
+            # pywin32 allocates its objects with C++ new, which PyPy never frees:
+            # https://github.com/pypy/pypy/issues/5822#issuecomment-7243979294
+            h.Close()
         h = None  # Close the file by removing the last reference to the handle!
 
         self.assertTrue(
@@ -352,6 +357,7 @@ class TestOverlapped(unittest.TestCase):
                 break
         h.Close()
 
+    @expected_failure_if_never_freed
     def testCompletionPortsMultiple(self):
         # Mainly checking that we can "associate" an existing handle.  This
         # failed in build 203.
@@ -394,27 +400,32 @@ class TestOverlapped(unittest.TestCase):
         self.assertTrue(isinstance(overlapped.object, Foo))
 
     def _IOCPServerThread(self, handle, port, drop_overlapped_reference):
-        overlapped = pywintypes.OVERLAPPED()
-        win32pipe.ConnectNamedPipe(handle, overlapped)
-        if drop_overlapped_reference:
-            # Be naughty - the overlapped object is now dead, but
-            # GetQueuedCompletionStatus will still find it.  Our check of
-            # reference counting should catch that error.
-            overlapped = None
-            # even if we fail, be sure to close the handle to prevents hangs
-            try:
+        try:
+            overlapped = pywintypes.OVERLAPPED()
+            win32pipe.ConnectNamedPipe(handle, overlapped)
+            if drop_overlapped_reference:
+                # Be naughty - the overlapped object is now dead, but
+                # GetQueuedCompletionStatus will still find it.  Our check of
+                # reference counting should catch that error.
+                overlapped = None
                 self.assertRaises(
                     RuntimeError, win32file.GetQueuedCompletionStatus, port, -1
                 )
-            finally:
-                handle.Close()
-            return
+                return
 
-        result = win32file.GetQueuedCompletionStatus(port, -1)
-        ol2 = result[-1]
-        self.assertTrue(ol2 is overlapped)
-        data = win32file.ReadFile(handle, 512)[1]
-        win32file.WriteFile(handle, data)
+            result = win32file.GetQueuedCompletionStatus(port, -1)
+            ol2 = result[-1]
+            self.assertTrue(ol2 is overlapped)
+            data = win32file.ReadFile(handle, 512)[1]
+            win32file.WriteFile(handle, data)
+        except BaseException:
+            # The client's CallNamedPipe waits forever for our reply.
+            # Closing our end makes it fail instead of hanging the test suite.
+            handle.Close()
+            raise
+        finally:
+            if drop_overlapped_reference:
+                handle.Close()
 
     def testCompletionPortsNonQueued(self, test_overlapped_death=0):
         # In 204 we had a reference count bug when OVERLAPPED objects were
@@ -462,6 +473,7 @@ class TestOverlapped(unittest.TestCase):
             t.join(3)
             self.assertFalse(t.is_alive(), "thread didn't finish")
 
+    @expected_failure_if_never_freed  # The dropped OVERLAPPED must be freed for GetQueuedCompletionStatus to notice it's dead
     def testCompletionPortsNonQueuedBadReference(self):
         self.testCompletionPortsNonQueued(True)
 

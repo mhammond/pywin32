@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import gc
 import os
 import site
 import sys
+import threading
 import unittest
 from collections import Counter
 from typing import TYPE_CHECKING
@@ -23,6 +25,27 @@ if TYPE_CHECKING:
 ##
 
 
+def expected_failure_on_pypy(reason: str):
+    """Mark a test as expected to fail on PyPy, because of a PyPy issue or limitation.
+
+    `reason` documents why, ideally with a link to the issue.
+    Once the test passes, the unexpected success fails the run, so the marker isn't forgotten.
+    """
+    if sys.implementation.name == "pypy":
+        return unittest.expectedFailure
+    return lambda test: test
+
+
+# pywin32 allocates most of its objects itself (C++ `new`) instead of through Python's allocator,
+# which isn't supported, and that PyPy never frees.
+never_freed_reason = (
+    "pywin32 allocates its objects with C++ new, which PyPy never frees: "
+    + "https://github.com/pypy/pypy/issues/5822#issuecomment-7243979294"
+)
+# For tests that rely on objects allocated by pywin32 being freed once unreferenced.
+expected_failure_if_never_freed = expected_failure_on_pypy(never_freed_reason)
+
+
 # This is a specialized TestCase adaptor which wraps a real test.
 class LeakTestCase(unittest.TestCase):
     """An 'adaptor' which takes another test.  In debug builds we execute the
@@ -36,7 +59,7 @@ class LeakTestCase(unittest.TestCase):
     ignore this.
     """
 
-    def __init__(self, real_test):
+    def __init__(self, real_test: unittest.TestCase):
         unittest.TestCase.__init__(self)
         self.real_test = real_test
         self.num_test_cases = 1
@@ -52,7 +75,7 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         ni = _GetInterfaceCount()
         ng = _GetGatewayCount()
-        self.real_test(result)
+        self._run_real_test(result)
         # Failed - no point checking anything else
         if result.shouldStop or not result.wasSuccessful():
             return
@@ -65,11 +88,75 @@ class LeakTestCase(unittest.TestCase):
                 lost_i,
                 lost_g,
             )
-            exc = AssertionError(msg)
-            result.addFailure(self.real_test, (exc.__class__, exc, None))
+            if sys.implementation.name == "pypy":
+                # Expected until pywin32's objects can be freed on PyPy
+                exc = AssertionError(f"{msg} ({never_freed_reason})")
+                result.addExpectedFailure(self.real_test, (exc.__class__, exc, None))
+            else:
+                exc = AssertionError(msg)
+                result.addFailure(self.real_test, (exc.__class__, exc, None))
 
     def runTest(self):
         raise NotImplementedError("not used")
+
+    def _run_real_test(self, result):
+        """Run the real test, and fail it if a thread raises an uncaught exception meanwhile.
+
+        Otherwise threading only prints those, and the test still passes.
+        """
+        test = self.real_test
+        thread_errors: list[threading.ExceptHookArgs] = []
+        previous_excepthook = threading.excepthook
+
+        def collect_thread_error(args: threading.ExceptHookArgs) -> None:
+            # Like threading's default hook, a thread exiting with SystemExit isn't an error.
+            if args.exc_type is not SystemExit:
+                thread_errors.append(args)
+
+        def print_thread_errors() -> None:
+            while thread_errors:
+                previous_excepthook(thread_errors.pop(0))
+
+        def raise_thread_error() -> None:
+            # Raised in the test, the exception is its outcome like any other:
+            # an error or failure, an expected failure, or a skip translated by TestResult.
+            if not thread_errors:
+                return
+            args = thread_errors.pop(0)
+            # Report the others the usual way, and fail the test with the first.
+            print_thread_errors()
+            exc = args.exc_value if args.exc_value is not None else args.exc_type()
+            if args.thread is not None and hasattr(exc, "add_note"):  # Python 3.11+
+                exc.add_note(f"Raised in thread {args.thread.name!r}")
+            raise exc
+
+        method_name = test._testMethodName
+        method = getattr(test, method_name)
+
+        # Checked at the end of the test method, which unittest.expectedFailure covers,
+        # unlike tearDown and cleanups. wraps keeps the method's unittest markers.
+        @functools.wraps(method)
+        def test_method(*args, **kwargs):
+            try:
+                ret = method(*args, **kwargs)
+            except BaseException:
+                # The test fails already, so report them as threading would have.
+                print_thread_errors()
+                raise
+            raise_thread_error()
+            return ret
+
+        threading.excepthook = collect_thread_error
+        setattr(test, method_name, test_method)
+        # And again after tearDown and other cleanups, for threads joined there.
+        test.addCleanup(raise_thread_error)
+        try:
+            test(result)
+        finally:
+            delattr(test, method_name)
+            threading.excepthook = previous_excepthook
+            # Left over if the test was skipped, since cleanups don't run then.
+            print_thread_errors()
 
     def _do_leak_tests(self, result=None):
         try:
@@ -80,7 +167,7 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         trc = gtrc()
         for i in range(self.num_leak_iters):
-            self.real_test(result)
+            self._run_real_test(result)
             if result.shouldStop:
                 break
         del i  # created after we remembered the refcount!

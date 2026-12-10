@@ -667,20 +667,8 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 	PyDict_SetItemString(d, "PyCtxtHandleType", (PyObject *)&PyCtxtHandleType);
 	PyDict_SetItemString(d, "PyCredHandleType", (PyObject *)&PyCredHandleType);
 
-    // Patch up any kwarg functions - SWIG doesn't like them.
-    for (PyMethodDef *pmd = win32securityMethods;pmd->ml_name;pmd++)
-        if   ((strcmp(pmd->ml_name, "DsGetDcName")==0)
-			||(strcmp(pmd->ml_name, "DuplicateTokenEx")==0)
-			||(strcmp(pmd->ml_name, "AdjustTokenPrivileges")==0)
-			||(strcmp(pmd->ml_name, "AdjustTokenGroups")==0)
-			||(strcmp(pmd->ml_name, "CreateRestrictedToken")==0)
-			||(strcmp(pmd->ml_name, "LsaAddAccountRights")==0)
-			||(strcmp(pmd->ml_name, "LsaRemoveAccountRights")==0)
-			||(strcmp(pmd->ml_name, "LogonUser")==0)
-			||(strcmp(pmd->ml_name, "LogonUserEx")==0)
-			){
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
-			}
+    if (PyModule_AddFunctions(m, win32securityKwargsMethods) == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 // Autoduck for objects defined in win32security_ds.cpp
@@ -719,11 +707,6 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @pyswig |DsUnBind|Closes a directory services handle created by <om win32security.DsBind>
 // @pyparm <o PyDS_HANDLE>|hDS||A handle to a directory service as returned by <om win32security.DsBind>
 
-%{
-// work around issues with SWIG and kwargs.
-#define PYDSGETDCNAME (PyCFunction)PyDsGetDcName
-%}
-%native (DsGetDcName) PYDSGETDCNAME;
 // @pyswig dict|DsGetDcName|Returns the name of a domain controller (DC) in a specified domain.
 // You can supply DC selection criteria to this function to indicate preference for a DC with particular characteristics.
 // @comm This function supports keyword arguments.
@@ -824,8 +807,6 @@ static PyObject * PyIsTokenRestricted(PyObject *self, PyObject *args)
 // @pyswig |RevertToSelf|Terminates the impersonation of a client application.
 BOOLAPI RevertToSelf();
 
-%native(LogonUser) pfn_PyLogonUser;
-%native(LogonUserEx) pfn_PyLogonUserEx;
 %{
 // @pyswig <o PyHANDLE>|LogonUser|Attempts to log a user on to the local computer, that is, to the computer from which LogonUser was called. You cannot use LogonUser to log on to a remote computer.
 // @comm Accepts keyword args
@@ -944,8 +925,6 @@ PyObject *PyLogonUserEx(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(password);
 	return ret;
 }
-PyCFunction pfn_PyLogonUser=(PyCFunction)PyLogonUser;
-PyCFunction pfn_PyLogonUserEx=(PyCFunction)PyLogonUserEx;
 %}
 
 // @pyswig <o PySID>, string, int|LookupAccountName|Accepts the name of a system and an account as input. It retrieves a security identifier (SID) for the account and the name of the domain on which the account was found.
@@ -1537,8 +1516,6 @@ PyObject *LookupPrivilegeDisplayName(PyObject *self, PyObject *args)
 }
 %}
 
-%native(AdjustTokenPrivileges) pfn_PyAdjustTokenPrivileges;
-%native(AdjustTokenGroups) pfn_PyAdjustTokenGroups;
 %{
 // @pyswig <o PyTOKEN_PRIVILEGES>|AdjustTokenPrivileges|Enables or disables privileges for an access token.
 // @rdesc Returns modified privileges for later restoral.  Privileges deleted from the token using
@@ -1597,7 +1574,6 @@ static PyObject *PyAdjustTokenPrivileges(PyObject *self, PyObject *args, PyObjec
 		PyWinObject_FreeTOKEN_PRIVILEGES(NewState);
 	return ret;
 }
-PyCFunction pfn_PyAdjustTokenPrivileges=(PyCFunction)PyAdjustTokenPrivileges;
 
 // @pyswig <o PyTOKEN_GROUPS>|AdjustTokenGroups|Sets the groups associated to an access token.
 // @rdesc Returns previous state of groups modified
@@ -1658,7 +1634,6 @@ static PyObject *PyAdjustTokenGroups(PyObject *self, PyObject *args, PyObject *k
 	PyWinObject_FreeTOKEN_GROUPS(newstate);
 	return ret;
 }
-PyCFunction pfn_PyAdjustTokenGroups=(PyCFunction)PyAdjustTokenGroups;
 %}
 
 // @pyswig object|GetTokenInformation|Retrieves a specified type of information about an access token. The calling process must have appropriate access rights to obtain the information.
@@ -2476,7 +2451,6 @@ static PyObject *PyLsaSetInformationPolicy(PyObject *self, PyObject *args)
 // @pyswig |LsaAddAccountRights|Adds a list of privileges to an account
 // @comm Account is created if it doesn't already exist.
 // @comm Accepts keyword args.
-%native(LsaAddAccountRights) pfn_PyLsaAddAccountRights;
 %{
 static PyObject *PyLsaAddAccountRights(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -2542,13 +2516,11 @@ static PyObject *PyLsaAddAccountRights(PyObject *self, PyObject *args, PyObject 
 		}
 	return ret;
 }
-PyCFunction pfn_PyLsaAddAccountRights=PyCFunction(PyLsaAddAccountRights);
 %}
 
 // @pyswig |LsaRemoveAccountRights|Removes privs from an account
 // @comm If AllRights parm is true, account is *deleted*
 // @comm Accepts keyword args.
-%native(LsaRemoveAccountRights) pfn_PyLsaRemoveAccountRights;
 %{
 static PyObject *PyLsaRemoveAccountRights(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -2614,7 +2586,6 @@ static PyObject *PyLsaRemoveAccountRights(PyObject *self, PyObject *args, PyObje
 		}
 	return ret;
 }
-PyCFunction pfn_PyLsaRemoveAccountRights=PyCFunction(PyLsaRemoveAccountRights);
 %}
 
 // @pyswig [<o PyUnicode>, ...]|LsaEnumerateAccountRights|Lists privileges held by SID
@@ -3062,7 +3033,6 @@ BOOLAPI DuplicateToken(
 
 // @pyswig <o PyHANDLE>|DuplicateTokenEx|Extended version of DuplicateToken.
 // @comm Accepts keyword arguments
-%native(DuplicateTokenEx) pfnPyDuplicateTokenEx;
 %{
 static PyObject *PyDuplicateTokenEx(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -3089,7 +3059,6 @@ static PyObject *PyDuplicateTokenEx(PyObject *self, PyObject *args, PyObject *kw
 		return PyWin_SetAPIError("DuplicateTokenEx");
 	return PyWinObject_FromHANDLE(hnewtoken);
 }
-PyCFunction pfnPyDuplicateTokenEx=(PyCFunction)PyDuplicateTokenEx;
 %}
 
 // @pyswig bool|CheckTokenMembership|Checks if a SID is enabled in a token
@@ -3119,7 +3088,6 @@ static PyObject *PyCheckTokenMembership(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHANDLE>|CreateRestrictedToken|Creates a restricted copy of an access token with reduced privs - requires win2K or higher
-%native(CreateRestrictedToken) pfn_PyCreateRestrictedToken;
 %{
 static PyObject *PyCreateRestrictedToken(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -3155,7 +3123,6 @@ static PyObject *PyCreateRestrictedToken(PyObject *self, PyObject *args, PyObjec
 		free(SidsToRestrict);
 	return ret;
 }
-PyCFunction pfn_PyCreateRestrictedToken = (PyCFunction)PyCreateRestrictedToken;
 %}
 
 // @pyswig <o PyLsaLogon_HANDLE>|LsaRegisterLogonProcess|Creates a trusted connection to LSA
@@ -4118,3 +4085,20 @@ static PyObject *PyMapGenericMask(PyObject *self, PyObject *args)
 #define DS_SPN_ADD_SPN_OP DS_SPN_ADD_SPN_OP
 #define DS_SPN_REPLACE_SPN_OP DS_SPN_REPLACE_SPN_OP
 #define DS_SPN_DELETE_SPN_OP DS_SPN_DELETE_SPN_OP
+
+%{
+// SWIG always registers %native functions as METH_VARARGS, without METH_KEYWORDS,
+// so these are added to the module by its init code instead.
+static PyMethodDef win32securityKwargsMethods[] = {
+	{"DsGetDcName", (PyCFunction)PyDsGetDcName, METH_VARARGS | METH_KEYWORDS},
+	{"DuplicateTokenEx", (PyCFunction)PyDuplicateTokenEx, METH_VARARGS | METH_KEYWORDS},
+	{"AdjustTokenPrivileges", (PyCFunction)PyAdjustTokenPrivileges, METH_VARARGS | METH_KEYWORDS},
+	{"AdjustTokenGroups", (PyCFunction)PyAdjustTokenGroups, METH_VARARGS | METH_KEYWORDS},
+	{"CreateRestrictedToken", (PyCFunction)PyCreateRestrictedToken, METH_VARARGS | METH_KEYWORDS},
+	{"LsaAddAccountRights", (PyCFunction)PyLsaAddAccountRights, METH_VARARGS | METH_KEYWORDS},
+	{"LsaRemoveAccountRights", (PyCFunction)PyLsaRemoveAccountRights, METH_VARARGS | METH_KEYWORDS},
+	{"LogonUser", (PyCFunction)PyLogonUser, METH_VARARGS | METH_KEYWORDS},
+	{"LogonUserEx", (PyCFunction)PyLogonUserEx, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

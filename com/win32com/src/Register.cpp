@@ -156,6 +156,7 @@ int PyWinType_Ready(PyTypeObject *pT)
                 return -1;
         }
     }
+    // CPython readies a type on its first attribute lookup, PyPy doesn't
     return PyType_Ready(pT);
 }
 

@@ -123,7 +123,11 @@ class TestCerts(unittest.TestCase):
                 cert["Context"], CERT_STORE_ADD_REPLACE_EXISTING
             )
             # Getting 2 certs here - main thing is we get 1!
-            self.assertTrue(len(store.CertEnumCertificatesInStore()))
+            certs = store.CertEnumCertificatesInStore()
+            self.assertTrue(len(certs))
+            # Free them now, rather than when garbage collected, so the store can close.
+            for c in certs:
+                c.CertFreeCertificateContext()
             self.assertFalse(len(store.CertEnumCTLsInStore()))
             context.CertFreeCertificateContext()
             try:

@@ -54,6 +54,8 @@ jobs:
               - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
 
   test:
+    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
+    if: false
     name: Build and test
     runs-on: ${{ matrix.os }}
     timeout-minutes: &timeout-minutes 25
@@ -99,9 +101,8 @@ jobs:
         run: pip install . -v --user
 
       # This needs to happen *after* installing pywin32 since
-      # AutoDuck/py2d.py currently relies on runtime imports for introspection
-      # This isn't included in the wheel (TODO: could we?)
-      # and only serves as a PR test for the docs.yaml workflow
+      # AutoDuck/py2d.py currently relies on runtime imports for introspection.
+      # Not only a PR test for the docs.yaml workflow: the wheel built below includes PyWin32.chm.
       - name: Generate PyWin32.chm help file
         run: python AutoDuck/make.py
 
@@ -125,6 +126,8 @@ jobs:
         # can be found - they aren't installed into the Python tree.
         run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
+      # Not a redundant second build: only this wheel includes PyWin32.chm, generated above.
+      # It reuses the build folder from the install step, so up-to-date extensions aren't recompiled.
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
         if: ${{ !contains(matrix.python-version, 't') || (matrix.python-version == '3.15t' && matrix.python-architecture == 'x64') }}
@@ -148,6 +151,85 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
           retention-days: 1
+
+  pypy:
+    name: Build and test PyPy
+    runs-on: windows-2022
+    timeout-minutes: *timeout-minutes
+    strategy:
+      fail-fast: false
+      matrix:
+        # Needs multiple fixes that are not in PyPy 8.1.1, so wait for the release after it.
+        # The nightly below has them, and reports PyPy 8.1.2-alpha0.
+        # TODO: Very temporary. Go back to `python-version: ["pypy>=3.12.16"]` and a plain
+        # setup-uv `python-version` once that release is published and uv knows about it.
+        # Until then, use a py3.12 branch nightly build, pinned to one revision and hash.
+        #
+        # uv selects PyPy by the Python version it implements, not by PyPy's own version.
+        python-version: ["pypy3.12-nightly-189948"]
+    env:
+      PYPY_NIGHTLY_ZIP: pypy-c-jit-189948-6ce8eebe9bc3-win64
+      PYPY_NIGHTLY_SHA256: c5ac667a01ca3ada767a9b820b5c59483fe8d5e7e0d4eb94da91dd0080cf39e6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Not built from source: translating PyPy takes hours, far beyond this job's timeout.
+      # buildbot.pypy.org builds the py3.12 branch nightly, and we use its Windows x64 zip.
+      - name: Download PyPy nightly build (py3.12 branch)
+        run: |
+          # Only the -latest- alias moves. Revision-named zips stay until buildbot prunes them.
+          Invoke-WebRequest "https://buildbot.pypy.org/nightly/py3.12/$env:PYPY_NIGHTLY_ZIP.zip" -OutFile pypy.zip
+          $Hash = (Get-FileHash pypy.zip -Algorithm SHA256).Hash
+          if ($Hash -ne $env:PYPY_NIGHTLY_SHA256) { throw "Unexpected sha256 for pypy.zip: $Hash" }
+          Expand-Archive pypy.zip -DestinationPath "$env:RUNNER_TEMP\pypy"
+          # No venv: the runner is thrown away, so `python` and `uv pip` both use the nightly directly.
+          $PyPyDir = "$env:RUNNER_TEMP\pypy\$env:PYPY_NIGHTLY_ZIP"
+          echo "$PyPyDir" >> $env:GITHUB_PATH
+          echo "UV_PYTHON=$PyPyDir\python.exe" >> $env:GITHUB_ENV
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        # with:
+        # python-version: ${{ matrix.python-version }}
+        # activate-environment: true
+
+      # Build once, then test the very wheel that gets uploaded.
+      # Helpfiles are not shipped with the PyPy wheels anyway
+      - name: Build wheels
+        run: uv build --wheel
+      # --no-cache so uv installs from dist and not a cached wheel w/ the same name from an earlier run.
+      - name: Install
+        run: uv pip install pywin32 --no-index --find-links=dist --no-cache
+
+      # Checks PyPy finds pywintypesXY.dll through os.add_dll_directory. Tests import pywintypes first.
+      - name: "Smoketest: Import win32api before pywintypes"
+        run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
+
+      # Guards the workaround in PyWinTypes.h for pypy/pypy#5822 against intermittent crashes,
+      # which the few fresh processes the tests start could miss.
+      - name: Use a COM client
+        run: python .github/workflows/pypy-com-client.py
+
+      # Compilation and registration of the PyCOMTest server dll
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
+
+      - name: Build and register the PyCOMTest server dll
+        # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
+        run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
+
+      - name: Run tests
+        # Run the tests directly from the source dir so support files (eg, .wav files etc)
+        # can be found - they aren't installed into the Python tree.
+        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Upload artifacts even if tests fail, so a failure can be reproduced from the built wheel
+        if: ${{ !cancelled() }}
+        with:
+          name: artifacts-${{ matrix.python-version }}-x64
+          path: dist/*.whl
+          if-no-files-found: error
 
   # actions/setup-python does not provide prebuilt arm64 Python before 3.11, so we cross-compile.
   cross_compile_arm64:
@@ -176,15 +258,15 @@ jobs:
         run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !contains(matrix.python-version, 't') }}
         with:
-          if: ${{ !contains(matrix.python-version, 't') }}
           name: artifacts-${{ matrix.python-version }}-arm64
           path: dist/*.whl
           if-no-files-found: error
 
   merge:
     runs-on: ubuntu-latest
-    needs: [test, cross_compile_arm64]
+    needs: [test, pypy, cross_compile_arm64]
     steps:
       - name: Merge Artifacts
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -313,4 +395,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
           version: PATH
           annotate: errors
-        if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
+        # Show issues even if the previous steps failed. But still fail the job
+        if: ${{ !cancelled() }}

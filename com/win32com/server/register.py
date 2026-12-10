@@ -99,7 +99,7 @@ def _cat_registrar():
     )
 
 
-def _find_localserver_exe(mustfind):
+def _find_localserver_exe(mustfind: bool):
     if sys.platform != "win32":
         return sys.executable
     if os.path.splitext(os.path.basename(pythoncom.__file__))[0].endswith("_d"):
@@ -210,6 +210,11 @@ def RegisterServer(
             clsctx &= pythoncom.CLSCTX_INPROC_SERVER
         else:  # True | "windows_exe"
             clsctx &= pythoncom.CLSCTX_LOCAL_SERVER
+    # We don't embed PyPy in host processes that aren't Python, so servers can't run in-process on it.
+    if sys.implementation.name == "pypy" and clsctx & pythoncom.CLSCTX_INPROC_SERVER:
+        clsctx &= ~pythoncom.CLSCTX_INPROC_SERVER
+        if not clsctx:
+            raise ValueError("pywin32 can't register in-process COM servers on PyPy")
     # Now setup based on the clsctx left over.
     if clsctx & pythoncom.CLSCTX_INPROC_SERVER:
         # get the module to use for registration.
@@ -261,7 +266,7 @@ def RegisterServer(
         else:
             # Running from .py sources - we need to write
             # 'python.exe win32com\server\localserver.py {clsid}"
-            exeName = _find_localserver_exe(1)
+            exeName = _find_localserver_exe(True)
             exeName = win32api.GetShortPathName(exeName)
             pyfile = _find_localserver_module()
             command = f'{exeName} "{pyfile}" {clsid}'
