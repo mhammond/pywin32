@@ -1,0 +1,166 @@
+# adodbapi tests against all four supported database engines:
+# Microsoft SQL Server, PostgreSQL, MariaDB and Access (Jet/ACE).
+# Every server and driver is installed on the runner, so no outside servers are needed.
+#
+# Called by main.yml after its build, so adodbapi is tested with the pywin32 wheels
+# (and win32com) built from the same commit.
+name: adodbapi
+
+on:
+  workflow_call:
+
+env:
+  # adodbapitestconfig.py and test_adodbapi_dbapi20.py read these.
+  ADODBAPI_MSSQL_HOST: localhost
+  ADODBAPI_MSSQL_DATABASE: adotest
+  ADODBAPI_MSSQL_USER: adotestuser
+  # Throwaway credentials for servers that only exist on the runner
+  ADODBAPI_MSSQL_PASSWORD: Sq1234567-ci
+  ADODBAPI_MYSQL_HOST: localhost
+  ADODBAPI_MYSQL_PORT: "3306"
+  ADODBAPI_MYSQL_DATABASE: adodbapitest
+  # setup-mariadb on Windows makes the OS user (runneradmin, no password) its admin
+  # and gives it the test database, but without GRANT OPTION, so test as that user.
+  ADODBAPI_MYSQL_USER: runneradmin
+  ADODBAPI_MYSQL_PASSWORD: ""
+  ADODBAPI_PG_HOST: localhost
+  ADODBAPI_PG_PORT: "5432"
+  ADODBAPI_PG_DATABASE: adotest
+  ADODBAPI_PG_USER: adotestuser
+  ADODBAPI_PG_PASSWORD: "12345678"
+
+jobs:
+  test:
+    name: All engines, Python ${{ matrix.python-version }} ${{ matrix.python-architecture }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only test the oldest and newest supported Python. This should cover new breaking changes and support drops.
+        # Drawback is a less obvious failure boundary, but worth due to https://gh.io/actions-limits
+        # Plus the newest free-threaded build, to catch regressions on the way to full support.
+        python-version: ["3.9", "3.15", "3.15t"]
+        python-architecture: [x64, x86]
+        include:
+          # uv's names for the architectures
+          - python-architecture: x64
+            uv-arch: x86_64
+            odbc-platform: 64-bit
+          - python-architecture: x86
+            uv-arch: x86
+            odbc-platform: 32-bit
+        exclude:
+          # Free-threading on 32-bit Python is too rare to be worth a runner
+          - python-version: "3.15t"
+            python-architecture: x86
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          python-arch: ${{ matrix.uv-arch }}
+          activate-environment: true
+
+      # The wheels main.yml built from this commit. The free-threaded wheel is a separate
+      # artifact, kept out of the published "artifacts".
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ endsWith(matrix.python-version, 't') && format('freethreaded-{0}-{1}', matrix.python-version, matrix.python-architecture) || 'artifacts' }}
+          path: dist
+
+      - name: Install pywin32 from this commit's wheels
+        run: uv pip install --no-index --find-links=dist pywin32
+
+      # ---------- Database servers ----------
+      # SQL Server setup fails on disks reporting a physical sector size over 4 KB, which
+      # some runner VMs do. Microsoft's registry workaround needs a reboot, so it can't help here:
+      # https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size
+      # Stop at once with a clear message instead of a cryptic setup failure minutes later.
+      - name: Check the disk sector size SQL Server needs
+        run: |
+          $info = fsutil fsinfo sectorinfo C:
+          $info | Select-String "PhysicalBytesPerSectorFor"
+          $line = $info | Select-String "^PhysicalBytesPerSectorForAtomicity" | Select-Object -First 1
+          $bytes = [int]($line.Line -split ":")[-1].Trim()
+          if ($bytes -gt 4096) {
+            "::error::This runner's disk has $bytes-byte physical sectors; SQL Server can't install on it. Re-run this job to get another runner."
+            exit 1
+          }
+
+      - name: Start SQL Server
+        uses: ankane/setup-sqlserver@82b78e23506d0c8acfb64e05728ac450ff8a98c6 # v1
+        with:
+          # Required by the action: accepts the SQL Server (Express) EULA for this CI runner.
+          accept-eula: true
+
+      - name: Start MariaDB
+        uses: ankane/setup-mariadb@6d0f4c60a92ccfffa65f777e7262efe2e15ff81d # v1
+        with:
+          database: ${{ env.ADODBAPI_MYSQL_DATABASE }}
+
+      # PostgreSQL is preinstalled on Windows runners but its service is stopped.
+      - name: Start PostgreSQL
+        run: |
+          Get-Service postgresql* | Set-Service -StartupType Manual
+          Get-Service postgresql* | Start-Service
+          Get-Service postgresql*
+
+      # ---------- Client drivers ----------
+      - name: Install OLE DB and ODBC drivers
+        run: choco install msoledbsql psqlodbc mysql.odbc -y --no-progress
+
+      # 64-bit: the ACE OLE DB provider for Access. 32-bit: MySQL Connector/ODBC (Jet ships with Windows).
+      - name: Install ${{ matrix.python-architecture }} drivers Chocolatey lacks
+        run: python .github/workflows/install-adodbapi-drivers.py
+
+      - name: Find installed ${{ matrix.odbc-platform }} ODBC driver names
+        run: |
+          $drivers = Get-OdbcDriver -Platform ${{ matrix.odbc-platform }}
+          $drivers | Sort-Object Name | Format-Table Name, Platform -AutoSize
+          $mysql = ($drivers | Where-Object Name -like "MySQL ODBC * Unicode Driver" | Select-Object -First 1).Name
+          $pg = ($drivers | Where-Object Name -like "PostgreSQL Unicode*" | Select-Object -First 1).Name
+          if (-not $mysql) { throw "MySQL ODBC driver not found" }
+          if (-not $pg) { throw "PostgreSQL ODBC driver not found" }
+          "ADODBAPI_MYSQL_DRIVER=$mysql" >> $env:GITHUB_ENV
+          "ADODBAPI_PG_DRIVER=$pg" >> $env:GITHUB_ENV
+          "Using MySQL driver: $mysql; PostgreSQL driver: $pg"
+
+      # ---------- Test databases and logins ----------
+      - name: Create SQL Server database and login
+        run: |
+          sqlcmd -S localhost -U sa -P "YourStrong!Passw0rd" -C -b -Q @"
+          CREATE DATABASE $env:ADODBAPI_MSSQL_DATABASE;
+          CREATE LOGIN $env:ADODBAPI_MSSQL_USER WITH PASSWORD = '$env:ADODBAPI_MSSQL_PASSWORD', CHECK_POLICY = OFF;
+          "@
+          sqlcmd -S localhost -U sa -P "YourStrong!Passw0rd" -C -b -d $env:ADODBAPI_MSSQL_DATABASE -Q @"
+          CREATE USER $env:ADODBAPI_MSSQL_USER FOR LOGIN $env:ADODBAPI_MSSQL_USER;
+          ALTER ROLE db_owner ADD MEMBER $env:ADODBAPI_MSSQL_USER;
+          "@
+
+      # The runner image sets PGUSER/PGPASSWORD for the preinstalled superuser.
+      - name: Create PostgreSQL database and user
+        id: servers_ready
+        run: |
+          & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE USER $env:ADODBAPI_PG_USER WITH PASSWORD '$env:ADODBAPI_PG_PASSWORD';"
+          & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE DATABASE $env:ADODBAPI_PG_DATABASE OWNER $env:ADODBAPI_PG_USER;"
+
+      # ---------- Tests ----------
+      - name: adodbapi unit tests, all engines
+        working-directory: adodbapi/test
+        run: python adodbapitest.py --all --strict
+
+      - name: adodbapi unit tests from a temporary package copy (Jet only)
+        # Run even if the previous unit tests failed, but only when the servers were set up.
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
+        working-directory: adodbapi/test
+        run: python adodbapitest.py --package --strict
+
+      - name: DB-API 2.0 compliance tests (SQL Server)
+        # Run even if the previous unit tests failed, but only when the servers were set up.
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
+        working-directory: adodbapi/test
+        run: python test_adodbapi_dbapi20.py

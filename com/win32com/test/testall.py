@@ -128,6 +128,7 @@ unittest_modules = [
         "testArrays",
         "testClipboard",
         "testConversionErrors",
+        "testGencache",
     ],
     # Level 2 tests - wants our demo COM objects registered.
     # (these are strange; on GitHub CI they get further than expected when
@@ -258,7 +259,7 @@ def make_test_suite(
     return suite, import_failures
 
 
-def usage(why: str) -> NoReturn:
+def usage(why: str | getopt.error) -> NoReturn:
     print(f"""\
 {why}
 

@@ -63,15 +63,15 @@ class EventDemoService(win32serviceutil.ServiceFramework):
             info = win32gui_struct.UnpackDEV_BROADCAST(data)
             msg = f"A device event occurred: {event_type:x} - {info}"
         elif control == win32service.SERVICE_CONTROL_HARDWAREPROFILECHANGE:
-            msg = f"A hardware profile changed: type={event_type}, data={data}"
+            msg = f"A hardware profile changed: {event_type=}, {data=}"
         elif control == win32service.SERVICE_CONTROL_POWEREVENT:
-            msg = "A power event: setting %s" % data
+            msg = f"A power event: setting {data}"
         elif control == win32service.SERVICE_CONTROL_SESSIONCHANGE:
             # data is a single elt tuple, but this could potentially grow
             # in the future if the win32 struct does
-            msg = f"Session event: type={event_type}, data={data}"
+            msg = f"Session event: {event_type=}, {data=}"
         else:
-            msg = "Other event: code=%d, type=%s, data=%s" % (control, event_type, data)
+            msg = f"Other event: {control=}, {event_type=}, {data=}"
 
         servicemanager.LogMsg(
             servicemanager.EVENTLOG_INFORMATION_TYPE,
