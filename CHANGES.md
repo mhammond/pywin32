@@ -20,6 +20,12 @@ Coming in build 313, as yet unreleased
 
 ### adodbapi
 
+* Fixed bugs reported on adodbapi's old SourceForge tracker (mhammond#2840):
+  * A `datetime` parameter with a sub-second part raised "Application uses a value of the wrong type". Milliseconds are now kept. (SF #17)
+  * `callproc()` on a missing stored procedure, or one without EXECUTE permission, raised "You must supply -1 parameters" instead of the server's error. (SF #23)
+  * Setting `connection.autocommit = False` did not begin a transaction, so `commit()` failed with "No transaction is active". (SF #25)
+  * An empty string parameter was stored as a single space. (SF #27)
+  * COM date conversion of dates before 1899-12-30 subtracted the time of day instead of adding it. (SF #15; this mainly affected stored procedure parameters on CPython)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 

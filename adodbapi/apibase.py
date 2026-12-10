@@ -191,6 +191,10 @@ class TimeConverter:  # this is a generic time converter skeleton
         integerPart = d.toordinal() - self._ordinal_1899_12_31
         ms = (t[3] * 3600 + t[4] * 60 + t[5]) * 1000000 + microseconds
         fractPart = float(ms) / 86400000000.0
+        if integerPart < 0:
+            # COM dates before 1899-12-30 are negative, but the time of day is still
+            # counted forward from midnight: 1899-12-29 06:00 is -1.25, not -0.75.
+            return integerPart - fractPart
         return integerPart + fractPart
 
     def DateObjectFromCOMDate(self, comDate):
@@ -211,9 +215,14 @@ class TimeConverter:  # this is a generic time converter skeleton
         # all purpose date to ISO format converter
 
     def DateObjectToIsoFormatString(self, obj):
-        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS:ms' (ms optional)"""
+        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS.mmm' (.mmm optional)"""
         try:  # most likely, a datetime.datetime
             s = obj.isoformat(" ")
+            if isinstance(obj, datetime.datetime) and obj.microsecond:
+                # Providers reject six decimal places, and ADO keeps only milliseconds.
+                s = obj.replace(microsecond=0).isoformat(" ") + ".%03d" % (
+                    obj.microsecond // 1000
+                )
         except (TypeError, AttributeError):
             if isinstance(obj, datetime.date):
                 s = obj.isoformat() + " 00:00:00"  # return exact midnight
@@ -239,7 +248,9 @@ class pythonDateTimeConverter(TimeConverter):  # standard since Python 2.3
         else:
             fComDate = float(comDate)  # ComDate is number of days since 1899-12-31
         integerPart = int(fComDate)
-        floatpart = fComDate - integerPart
+        # Before 1899-12-30 the number is negative, but the time of day is still
+        # counted forward from midnight, so use the size of the fraction.
+        floatpart = abs(fComDate - integerPart)
         ##if floatpart == 0.0:
         ##    return datetime.date.fromordinal(integerPart + self._ordinal_1899_12_31)
         dte = datetime.datetime.fromordinal(
