@@ -172,9 +172,8 @@ class CScintillaView(docview.CtrlView, control.CScintillaColorEditInterface):
 
         # Hook commands that do nothing other than send Scintilla messages.
         for command, reflection in command_reflectors:
-            handler = (
-                lambda id, code, ss=self.SendScintilla, tosend=reflection: ss(tosend)
-                and 0
+            handler = lambda id, code, ss=self.SendScintilla, tosend=reflection: (
+                ss(tosend) and 0
             )
             self.HookCommand(handler, command)
 
@@ -314,9 +313,7 @@ class CScintillaView(docview.CtrlView, control.CScintillaColorEditInterface):
             if cmdid is None:
                 # No event of that name - no point displaying it.
                 print(
-                    'View.AppendMenu(): Unknown event "{}" specified for menu text "{}" - ignored'.format(
-                        event, text
-                    )
+                    f'View.AppendMenu(): Unknown event "{event}" specified for menu text "{text}" - ignored'
                 )
                 return
             keyname = configManager.get_key_binding(event, self._GetSubConfigNames())
@@ -799,9 +796,8 @@ def LoadConfiguration():
     configManager = ConfigManager(configName)
     if configManager.last_error:
         bTryDefault = 0
-        msg = "Error loading configuration '{}'\n\n{}".format(
-            configName,
-            configManager.last_error,
+        msg = (
+            f"Error loading configuration '{configName}'\n\n{configManager.last_error}"
         )
         if configName != "default":
             msg += "\n\nThe default configuration will be loaded."
