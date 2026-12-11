@@ -30,7 +30,7 @@ def FinalizeHelp():
 
 
 def OpenHelpFile(fileName, helpCmd=None, helpArg=None):
-    "Open a help file, given a full path"
+    """Open a help file, given a full path"""
     # default help arg.
     win32ui.DoWaitCursor(1)
     try:
@@ -79,7 +79,6 @@ def ListAllHelpFiles():
 
 def _ListAllHelpFilesInRoot(root):
     """Returns a list of (helpDesc, helpFname) for all registered help files"""
-
     retList = []
     try:
         key = win32api.RegOpenKey(
@@ -130,7 +129,6 @@ def SetHelpMenuOtherHelp(mainMenu):
     """Modifies the main Help Menu to handle all registered help files.
     mainMenu -- The main menu to modify - usually from docTemplate.GetSharedMenu()
     """
-
     # Load all help files from the registry.
     global helpIDMap
     if helpIDMap is None:
