@@ -787,7 +787,6 @@ def call_func(spec, *args):
 
     Call a function specified by 'module.function' and return the result.
     """
-
     return resolve_func(spec)(*args)
 
 

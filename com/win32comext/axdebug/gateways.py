@@ -67,9 +67,7 @@ class DebugDocumentInfo:
         RaiseNotImpl("GetName")
 
     def GetDocumentClassId(self):
-        """
-        Result must be an IID object (or string representing one).
-        """
+        """Result must be an IID object (or string representing one)."""
         RaiseNotImpl("GetDocumentClassId")
 
 
@@ -524,15 +522,11 @@ class DebugExpressionContext:
         pass
 
     def ParseLanguageText(self, code, radix, delim, flags):
-        """
-        result is IDebugExpression
-        """
+        """result is IDebugExpression"""
         RaiseNotImpl("ParseLanguageText")
 
     def GetLanguageInfo(self):
-        """
-        result is (string langName, iid langId)
-        """
+        """result is (string langName, iid langId)"""
         RaiseNotImpl("GetLanguageInfo")
 
 

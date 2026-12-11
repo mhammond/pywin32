@@ -7,9 +7,7 @@ from pywin.mfc import dialog
 
 
 class MyDialog(dialog.Dialog):
-    """
-    Example using simple controls
-    """
+    """Example using simple controls"""
 
     _dialogstyle = (
         win32con.WS_MINIMIZEBOX
