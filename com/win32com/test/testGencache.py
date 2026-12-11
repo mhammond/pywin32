@@ -93,12 +93,8 @@ class TestGetModule(unittest.TestCase):
         self._clear_gen_py_modules(self._gen_py_modules_at_setup)
         shutil.rmtree(self.gen_dir, ignore_errors=True)
 
-    def _clear_gen_py_modules(self, loaded_at_setup=frozenset()):
-        """Forget win32com.gen_py.* modules from sys.modules.
-
-        Pass loaded_at_setup to keep the modules that already existed when the
-        test started.
-        """
+    def _clear_gen_py_modules(self, loaded_at_setup):
+        """Forget only generated modules loaded by this test."""
         for module_name in [
             name
             for name in sys.modules
@@ -161,7 +157,7 @@ class TestGetModule(unittest.TestCase):
         # Break it the way %TEMP% cleanup, antivirus quarantine or a failed
         # regeneration do: remove only __init__.py, keep the child modules.
         os.unlink(os.path.join(pkg_dir, "__init__.py"))
-        self._clear_gen_py_modules()
+        self._clear_gen_py_modules(self._gen_py_modules_at_setup)
 
         mod = gencache.EnsureModule(*info, bForDemand=True)
         self.assertIsNotNone(mod)

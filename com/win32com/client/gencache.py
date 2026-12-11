@@ -755,26 +755,18 @@ def _GetModule(fname) -> ModuleType:
     mod_name = "win32com.gen_py.%s" % fname
     with ModuleMutex(fname):
         __import__(mod_name)
-    mod = sys.modules[mod_name]
-    loader = getattr(mod, "__loader__", None)
-    if isinstance(loader, NamespaceLoader):
-        # The gen_py cache directory exists but is missing its __init__.py, so
-        # the import created a PEP 420 namespace package rather than loading a
-        # generated module.  Such a package gets a namespace loader
-        # (importlib.machinery.NamespaceLoader, the private _NamespaceLoader on
-        # Python 3.9/3.10) rather than a regular module loader, so this check
-        # works on every supported Python version.
-        # Returning it would only fail later with a confusing AttributeError,
-        # so raise ImportError instead - callers such as EnsureModule will
-        # regenerate.  The namespace package must also be evicted from
-        # sys.modules, or any retry would get the broken object straight back
-        # from memory.
-        del sys.modules[mod_name]
-        raise ImportError(
-            f"{mod_name} is a namespace package, not a generated module."
-            + " The gen_py cache directory is missing its __init__.py"
-        )
-    return mod
+        mod = sys.modules[mod_name]
+        loader = getattr(mod, "__loader__", None)
+        if isinstance(loader, NamespaceLoader):
+            # A generated directory missing its __init__.py can import as a
+            # PEP 420 namespace package. Evict it before releasing the mutex
+            # so concurrent callers can retry and EnsureModule can regenerate.
+            del sys.modules[mod_name]
+            raise ImportError(
+                f"{mod_name} is a namespace package, not a generated module."
+                + " The gen_py cache directory is missing its __init__.py"
+            )
+        return mod
 
 
 def Rebuild(verbose=1):
