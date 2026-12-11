@@ -220,8 +220,9 @@ class TimeConverter:  # this is a generic time converter skeleton
             s = obj.isoformat(" ")
             if isinstance(obj, datetime.datetime) and obj.microsecond:
                 # Providers reject six decimal places, and ADO keeps only milliseconds.
-                s = obj.replace(microsecond=0).isoformat(" ") + ".%03d" % (
-                    obj.microsecond // 1000
+                s = (
+                    obj.replace(microsecond=0).isoformat(" ")
+                    + f".{obj.microsecond // 1000:03d}"
                 )
         except (TypeError, AttributeError):
             if isinstance(obj, datetime.date):

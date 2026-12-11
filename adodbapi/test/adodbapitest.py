@@ -1005,23 +1005,26 @@ class CommonDBTests(unittest.TestCase):
             self.assertAlmostEqual(row.f, xf)
         self.helpRollbackTblTemp()
 
-
     def helpDatetimeColumnType(self):
         return "timestamp" if self.getEngine() == "PostgreSQL" else "datetime"
 
     def testEmptyStringParameter(self):
-        # SourceForge bug #27: an empty string parameter was stored as a single space
+        # An empty string parameter was stored as a single space
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
         with conn.cursor() as crsr:
-            crsr.execute(f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData VARCHAR(10))")
-            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)", (1, ""))
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData VARCHAR(10))"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)", (1, "")
+            )
             crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
             self.assertEqual(crsr.fetchone()[0], "")
         self.helpRollbackTblTemp()
 
     def testDateBefore1900(self):
-        # SourceForge bug #15: dates before 1899-12-30 had their time of day subtracted
+        # Dates before 1899-12-30 had their time of day subtracted
         value = datetime.datetime(1810, 12, 25, 13, 15, 22)
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
@@ -1029,13 +1032,16 @@ class CommonDBTests(unittest.TestCase):
             crsr.execute(
                 f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
             )
-            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)", (1, value))
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, value),
+            )
             crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
             self.assertEqual(crsr.fetchone()[0], value)
         self.helpRollbackTblTemp()
 
     def testDatetimeParameterWithMilliseconds(self):
-        # SourceForge bug #17: a datetime parameter with a sub-second part raised an error
+        # A datetime parameter with a sub-second part raised an error
         value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789000)
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
@@ -1043,7 +1049,10 @@ class CommonDBTests(unittest.TestCase):
             crsr.execute(
                 f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
             )
-            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)", (1, value))
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, value),
+            )
             crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
             got = crsr.fetchone()[0]
             # column precision differs by engine, from whole seconds up
@@ -1051,7 +1060,7 @@ class CommonDBTests(unittest.TestCase):
         self.helpRollbackTblTemp()
 
     def testAutocommitOffStartsTransaction(self):
-        # SourceForge bug #25: setting autocommit = False did not begin a transaction
+        # Setting autocommit = False did not begin a transaction
         try:
             conn = self.getAnotherConnection({"autocommit": True})
         except NotImplementedError:
@@ -1063,7 +1072,9 @@ class CommonDBTests(unittest.TestCase):
             crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (100)")
             conn.rollback()
             crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
-            self.assertEqual(len(crsr.fetchall()), 9, "the INSERT should be rolled back")
+            self.assertEqual(
+                len(crsr.fetchall()), 9, "the INSERT should be rolled back"
+            )
         conn.close()
         self.helpRollbackTblTemp()
 
@@ -1098,7 +1109,7 @@ class TestADOwithSQLServer(CommonDBTests):
         return config.dbSqlServerconnect(*config.connStrSQLServer[0], **keys)
 
     def testCallprocMissingProcedure(self):
-        # SourceForge bug #23: "You must supply -1 parameters" instead of the server's error
+        # "You must supply -1 parameters" instead of the server's error
         crsr = self.conn.cursor()
         with self.assertRaises(api.DatabaseError) as cm:
             crsr.callproc("dbo.sp_NoSuchProcedureForTesting", [1])
@@ -1106,7 +1117,7 @@ class TestADOwithSQLServer(CommonDBTests):
         self.assertNotIn("You must supply", str(cm.exception))
 
     def testDatetime2Milliseconds(self):
-        # SourceForge bug #17: milliseconds are kept exactly in a datetime2(3) column
+        # Milliseconds are kept exactly in a datetime2(3) column
         value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789000)
         crsr = self.conn.cursor()
         crsr.execute("CREATE TABLE #dt2ms (d datetime2(3))")
@@ -1520,10 +1531,11 @@ class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
         self.assertGreater(obj, t1)
         self.assertLess(obj, t2)
 
-
     def testCOMDateBefore1900(self):
-        # SourceForge bug #15: before 1899-12-30 the time of day still counts forward
-        self.assertAlmostEqual(self.tc.COMDate(datetime.datetime(1899, 12, 29, 6, 0)), -1.25)
+        # Before 1899-12-30 the time of day still counts forward
+        self.assertAlmostEqual(
+            self.tc.COMDate(datetime.datetime(1899, 12, 29, 6, 0)), -1.25
+        )
         self.assertEqual(
             self.tc.DateObjectFromCOMDate(-1.25), datetime.datetime(1899, 12, 29, 6, 0)
         )
@@ -1532,12 +1544,15 @@ class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
         self.assertLess(abs(back - value), datetime.timedelta(milliseconds=2))
 
     def testIsoFormatStringMilliseconds(self):
-        # SourceForge bug #17: providers reject six decimal places
+        # Providers reject six decimal places
         f = self.tc.DateObjectToIsoFormatString
         self.assertEqual(
-            f(datetime.datetime(2014, 7, 10, 12, 34, 56, 789123)), "2014-07-10 12:34:56.789"
+            f(datetime.datetime(2014, 7, 10, 12, 34, 56, 789123)),
+            "2014-07-10 12:34:56.789",
         )
-        self.assertEqual(f(datetime.datetime(2014, 7, 10, 12, 34, 56)), "2014-07-10 12:34:56")
+        self.assertEqual(
+            f(datetime.datetime(2014, 7, 10, 12, 34, 56)), "2014-07-10 12:34:56"
+        )
 
 
 suites = [unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonDateTimeConverter)]

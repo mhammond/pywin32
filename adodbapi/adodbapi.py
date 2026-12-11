@@ -146,9 +146,7 @@ def format_parameters(ADOparameters, show_value=False):
         return "[]"
 
 
-def _configure_parameter(
-    p, value, adotype, settings_known, com_fractional_dates=False
-):
+def _configure_parameter(p, value, adotype, settings_known, com_fractional_dates=False):
     """Configure the given ADO Parameter 'p' with the Python 'value'.
 
     com_fractional_dates: send datetimes that have a sub-second part as COM dates.
@@ -171,7 +169,7 @@ def _configure_parameter(
         if length > 0:  # v2.1 Cole something does not like p.Size as Zero
             p.Size = length  # v2.1 Jevon
         elif p.Type == adc.adBSTR:
-            # ADO sends an empty adBSTR as a single space (SourceForge bug #27).
+            # ADO sends an empty adBSTR as a single space.
             # An adVarWChar of size 1 holding "" is sent as an empty string.
             p.Type = adc.adVarWChar
             p.Size = 1
@@ -197,7 +195,7 @@ def _configure_parameter(
         else:  # probably a string
             # provide the date as a string in the format 'YYYY-MM-dd'
             s = dateconverter.DateObjectToIsoFormatString(value)
-            if "." in s[19:]:  # has milliseconds (SourceForge bug #17)
+            if "." in s[19:]:  # has milliseconds
                 if com_fractional_dates and adotype in api.adoDateTimeTypes:
                     p.Value = dateconverter.COMDate(value)
                     return
@@ -206,8 +204,8 @@ def _configure_parameter(
                 p.Type = adc.adVarWChar
             elif s[:10] < "1899-12-30" and not com_fractional_dates:
                 # Text in an adDate parameter becomes a negative COM date for dates before
-                # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day
-                # (SourceForge bug #15). Send the text itself. Jet/ACE handles these dates.
+                # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day.
+                # Send the text itself. Jet/ACE handles these dates.
                 p.Type = adc.adVarWChar
             p.Value = s
             p.Size = len(s)
@@ -423,7 +421,7 @@ class Connection:
                 except:
                     pass
                 if not self._autocommit and not self.transaction_level:
-                    # turning autocommit off must start a transaction (SourceForge bug #25)
+                    # turning autocommit off must start a transaction
                     self.transaction_level = self.connector.BeginTrans()
             return
         elif name == "paramstyle":
@@ -847,7 +845,9 @@ class Cursor:
     def _buildADOparameterList(self, parameters, sproc=False):
         self.parameters = parameters
         dbms = (self.connection.dbms_name or "").lower()
-        com_dates = "jet" in dbms or "access" in dbms  # Jet/ACE: see _configure_parameter
+        com_dates = (
+            "jet" in dbms or "access" in dbms
+        )  # Jet/ACE: see _configure_parameter
         if parameters is None:
             parameters = []
 
@@ -870,7 +870,7 @@ class Cursor:
                 if self.cmd.Parameters.Count == 0:
                     # Not even a return value: the procedure does not exist, or the user
                     # may not execute it. Build our own list and let the server report
-                    # the real error (SourceForge bug #23).
+                    # the real error.
                     parameters_known = False
                 elif len(parameters) != self.cmd.Parameters.Count - 1:
                     raise api.ProgrammingError(
@@ -905,8 +905,8 @@ class Cursor:
                             p = self.cmd.Parameters(i)
                         try:
                             _configure_parameter(
-                            p, value, p.Type, parameters_known, com_dates
-                        )
+                                p, value, p.Type, parameters_known, com_dates
+                            )
                         except Exception as e:
                             _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {value!r}\n"
                             self._raiseCursorError(
