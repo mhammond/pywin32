@@ -131,7 +131,6 @@ class _BaseAuth:
 
         Wrap a message to be sent to the other side. Encrypted if encrypt is True.
         """
-
         size_info = self.ctxt.QueryContextAttributes(sspicon.SECPKG_ATTR_SIZES)
         trailer_size = size_info["SecurityTrailer"]
         block_size = size_info["BlockSize"]

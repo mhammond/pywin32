@@ -558,7 +558,7 @@ def StartService(serviceName, args=None, machine=None):
 
 
 def RestartService(serviceName, args=None, waitSeconds=30, machine=None):
-    "Stop the service, and then start it again (with some tolerance for allowing it to stop.)"
+    """Stop the service, and then start it again (with some tolerance for allowing it to stop.)"""
     try:
         StopService(serviceName, machine)
     except pywintypes.error as exc:

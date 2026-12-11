@@ -77,11 +77,10 @@ extend-ignore = [
 
 # TODO: Extend S101 to other unittest-based test folders
 # "!**/test/**" = ["S101"]
-# TODO: Make non-adodbapi changes in their own PRs
-"com/win32com*/*" = ["D200", "D202", "D300", "D301"]
-"win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
-"pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
-"isapi/*" = ["D202", "D300"]
+"com/win32com/storagecon.py" = ["D301"]
+"com/win32comext/adsi/demos/scp.py" = ["D301"]
+"win32/{Lib,Demos}/*" = ["D301"]
+"pythonwin/pywin/framework/stdin.py" = ["D301"]
 
 [lint.pydocstyle]
 convention = "pep257" # Base style that ignores the most stylistic rules we don't want

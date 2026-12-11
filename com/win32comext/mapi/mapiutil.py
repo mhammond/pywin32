@@ -182,7 +182,6 @@ def SetProperties(msg, propDict):
     2 calls made to the object, regardless of the dictionary contents
     (only 1 if dictionary full of int keys)
     """
-
     newProps = []
     # First pass over the properties we should get IDs for.
     for key, val in propDict.items():

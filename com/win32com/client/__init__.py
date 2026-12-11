@@ -87,9 +87,7 @@ def GetObject(Pathname=None, Class=None, clsctx=None):
 
 
 def GetActiveObject(Class, clsctx=pythoncom.CLSCTX_ALL):
-    """
-    Python friendly version of GetObject's ProgID/CLSID functionality.
-    """
+    """Python friendly version of GetObject's ProgID/CLSID functionality."""
     resultCLSID = pywintypes.IID(Class)
     dispatch = pythoncom.GetActiveObject(resultCLSID)
     dispatch = dispatch.QueryInterface(pythoncom.IID_IDispatch)
@@ -97,9 +95,7 @@ def GetActiveObject(Class, clsctx=pythoncom.CLSCTX_ALL):
 
 
 def Moniker(Pathname, clsctx=pythoncom.CLSCTX_ALL):
-    """
-    Python friendly version of GetObject's moniker functionality.
-    """
+    """Python friendly version of GetObject's moniker functionality."""
     moniker, i, bindCtx = pythoncom.MkParseDisplayName(Pathname)
     dispatch = moniker.BindToObject(bindCtx, None, pythoncom.IID_IDispatch)
     return __WrapDispatch(dispatch, Pathname, clsctx=clsctx)
@@ -427,7 +423,6 @@ def getevents(clsid):
     Visibility changed:  1
     >>>
     """
-
     # find clsid given progid or clsid
     clsid = str(pywintypes.IID(clsid))
     # return default outgoing interface for that class

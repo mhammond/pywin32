@@ -55,7 +55,6 @@ class COMException(pythoncom.com_error):
         desc -- A short-cut for description.
         hresult -- A short-cut for scode.
         """
-
         # convert a WIN32 error into an HRESULT
         scode = scode or hresult
         if scode and scode != 1:  # We don't want S_FALSE mapped!

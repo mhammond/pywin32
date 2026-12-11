@@ -16,7 +16,6 @@ def SendEMAPIMail(
     Subject and Message are strings
     Send{To,CC,BCC} are comma-separated address lists
     MAPIProfile is the name of the MAPI profile"""
-
     # initialize and log on
     mapi.MAPIInitialize(None)
     session = mapi.MAPILogonEx(

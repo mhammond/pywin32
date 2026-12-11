@@ -83,7 +83,7 @@ class VirtualDirParameters:
         self.__dict__.update(kw)
 
     def is_root(self):
-        "This virtual directory is a root directory if parent and name are blank"
+        """This virtual directory is a root directory if parent and name are blank"""
         parent, name = self.split_path()
         return not parent and not name
 
@@ -107,7 +107,7 @@ class ScriptMapParams:
         self.__dict__.update(kw)
 
     def __str__(self):
-        "Format this parameter suitable for IIS"
+        """Format this parameter suitable for IIS"""
         items = [self.Extension, self.Module, self.Flags]
         # IIS gets upset if there is a trailing verb comma, but no verbs
         if self.Verbs:
@@ -256,7 +256,6 @@ def split_path(path):
     >>> split_path('foo/bar')
     ['/foo', 'bar']
     """
-
     if not path.startswith("/"):
         path = "/" + path
     return path.rsplit("/", 1)
@@ -354,7 +353,7 @@ def AssignScriptMaps(script_maps, target, update="replace"):
 
 
 def get_unique_items(sequence, reference):
-    "Return items in sequence that can't be found in reference."
+    """Return items in sequence that can't be found in reference."""
     return tuple([item for item in sequence if item not in reference])
 
 
@@ -577,7 +576,7 @@ def RemoveDirectory(params, options):
 
 
 def RemoveScriptMaps(vd_params, options):
-    "Remove script maps from the already installed virtual directory"
+    """Remove script maps from the already installed virtual directory"""
     parent, name = vd_params.split_path()
     target_dir = GetObject(FindPath(options, vd_params.Server, parent))
     installed_maps = list(target_dir.ScriptMaps)
@@ -660,7 +659,7 @@ def GetLoaderModuleName(mod_name: str, check_module=None):
 
 
 def InstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Install the extension"
+    """Install the extension"""
     if not hasattr(sys, "frozen"):
         conf_module_name = os.path.abspath(conf_module_name)
         if not os.path.isfile(conf_module_name):
@@ -673,7 +672,7 @@ def InstallModule(conf_module_name, params, options, log=lambda *args: None):
 
 
 def UninstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Remove the extension"
+    """Remove the extension"""
     loader_dll = GetLoaderModuleName(conf_module_name, False)
     _PatchParamsModule(params, loader_dll, False)
     Uninstall(params, options)
