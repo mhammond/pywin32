@@ -39,9 +39,9 @@ from win32com.client import util
 # So make the type parameter optional and using `__init__` inference for now,
 # and consider relying on typeshed's `pywin32-stubs` later.
 if TYPE_CHECKING:
-    from typing_extensions import TypeVar  # noqa: TC004 # False-positive
+    from typing_extensions import TypeVar as _TypeVar
 
-    _HLICOMT = TypeVar("_HLICOMT", default=Any)
+    _HLICOMT = _TypeVar("_HLICOMT", default=Any)
 else:
     _HLICOMT = TypeVar("_HLICOMT")
 
