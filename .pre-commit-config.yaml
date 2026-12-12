@@ -7,10 +7,11 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
         exclude: (\.(diff|patch)|(^|/)Copyright)$
+      # end-of-file-fixer before mixed-line-ending to avoid adding a mixed EOF
+      - id: end-of-file-fixer
       - id: mixed-line-ending
         args: [--fix=crlf]
         exclude: (\.(diff|patch)|(^|/)Copyright)$
-      - id: end-of-file-fixer
       - id: check-case-conflict
   - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
     rev: v2.14.0
@@ -30,8 +31,9 @@ repos:
         entry: |
           python -c "
           import shutil, subprocess, sys
-          cmd = [shutil.which('uv'), 'pip'] if shutil.which('uv') else [sys.executable, '-m', 'pip']
-          subprocess.run([*cmd, 'install', '--group', 'checkers', '-U'], check=True)
+          uv = shutil.which('uv')
+          cmd = [uv, 'pip', 'install', '--python', sys.executable] if uv else [sys.executable, '-m', 'pip', 'install']
+          subprocess.run([*cmd, '--group', 'checkers', '-U'], check=True)
           "
         language: system
         pass_filenames: false
@@ -64,6 +66,3 @@ repos:
 
 # Vendored
 exclude: ^(com/win32comext/mapi/src/MAPIStubLibrary/|pythonwin/Scintilla/).*$
-
-ci:
-  autoupdate_schedule: quarterly
