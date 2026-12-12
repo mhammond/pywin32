@@ -24,7 +24,7 @@ Details
 """
 
 import sys
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import pythoncom
 import pywintypes
@@ -38,7 +38,12 @@ from win32com.client import util
 # would also require statically exposing many types from pythoncom.
 # So make the type parameter optional and using `__init__` inference for now,
 # and consider relying on typeshed's `pywin32-stubs` later.
-_HLICOMT = TypeVar("_HLICOMT", default=Any)  # incomplete
+if TYPE_CHECKING:
+    from typing_extensions import TypeVar  # noqa: TC004 # False-positive
+
+    _HLICOMT = TypeVar("_HLICOMT", default=Any)
+else:
+    _HLICOMT = TypeVar("_HLICOMT")
 
 
 class HLIRoot(browser.HLIPythonObject[None]):
