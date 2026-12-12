@@ -27,7 +27,7 @@ verbose = False  # debugging flag
 def standardErrorHandler(
     connection: Connection,
     cursor: Cursor | None,
-    errorclass: type[BaseException],
+    errorclass: type[Error],
     errorvalue: object,
 ) -> NoReturn:
     err = (errorclass, errorvalue)

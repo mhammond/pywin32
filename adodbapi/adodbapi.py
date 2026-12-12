@@ -26,12 +26,14 @@ DB-API 2.0 specification: https://peps.python.org/pep-0249/
 This module source should run correctly in CPython 3.9 or later.
 """
 
+from __future__ import annotations
+
 import copy
 import decimal
 import os
 import weakref
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, NoReturn
 
 from . import ado_consts as adc, apibase as api, process_connect_string
 
@@ -230,7 +232,10 @@ class Connection:
         self.cursors = weakref.WeakValueDictionary[int, Cursor]()
         self.dbms_name = ""
         self.dbms_version = ""
-        self.errorhandler = None  # use the standard error handler for this instance
+        self.errorhandler: (
+            Callable[[Connection, Cursor | None, type[api.Error], object], NoReturn]
+            | None
+        ) = None  # use the standard error handler for this instance
         self.transaction_level = 0  # 0 == Not in a transaction, at the top level
         self._autocommit = False
 
@@ -288,7 +293,7 @@ class Connection:
         if verbose:
             print(f"adodbapi New connection at {id(self):X}")
 
-    def _raiseConnectionError(self, error: BaseException) -> None:
+    def _raiseConnectionError(self, error: api.Error) -> None:
         # -> None because `self.errorhandler` may not throw,
         # and it can only be set after self.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
@@ -531,17 +536,21 @@ class Cursor:
     ## errorhandler...
     ##   allows the programmer to override the connection's default error handler
 
-    def __init__(self, connection):
+    def __init__(self, connection: Connection):
         self.command = None
         self._ado_prepared = False
-        self.messages = []
+        self.messages: list[tuple[type[api.Error], object]] = []
         self.connection: Connection = connection
-        self.paramstyle = connection.paramstyle  # used for overriding the paramstyle
-        self._parameter_names = []
+        self.paramstyle = connection.paramstyle
+        """Used for overriding the paramstyle"""
+        self._parameter_names: list[str] = []
         self.recordset_is_remote = False
-        self.rs = None  # the ADO recordset for this cursor
-        self.converters = []  # conversion function for each column
-        self.columnNames = {}  # names of columns {lowercase name : number,...}
+        self.rs = None
+        """The ADO recordset for this cursor"""
+        self.converters: list[Callable[[object], object]] = []
+        """Conversion function for each column"""
+        self.columnNames: dict[str, int] = {}
+        """Names of columns {lowercase name : number,...}"""
         self.numberOfColumns = 0
         self._description = None
         self.rowcount = -1
@@ -575,7 +584,7 @@ class Cursor:
         """Allow database cursors to be used with context managers."""
         self.close()
 
-    def _raiseCursorError(self, error: BaseException) -> None:
+    def _raiseCursorError(self, error: api.Error) -> None:
         # -> None because `self.errorhandler` may not throw,
         # and it can only be set after Connection.__init__, so we can't make it generic.
         eh = self.errorhandler or api.standardErrorHandler
@@ -601,9 +610,8 @@ class Cursor:
         for i in range(self.numberOfColumns):
             f = self.rs.Fields(i)
             try:
-                self.converters.append(
-                    varCon[f.Type]
-                )  # conversion function for this column
+                # conversion function for this column
+                self.converters.append(varCon[f.Type])
             except KeyError:
                 self._raiseCursorError(
                     api.InternalError(f"Data column of Unknown ADO type={f.Type}")
@@ -701,7 +709,7 @@ class Cursor:
 
         if self.connection is None:
             self._raiseCursorError(api.InterfaceError("Cursor has no connection"))
-            return
+            return  # Still return in case a custom errorHandler doesn't raise
         try:
             self.cmd = Dispatch("ADODB.Command")
             self.cmd.ActiveConnection = self.connection.connector
@@ -991,7 +999,7 @@ class Cursor:
             self._raiseCursorError(
                 api.FetchFailedError("fetch() on closed connection or empty query set")
             )
-            return
+            return []  # Still return in case a custom errorHandler doesn't raise
 
         if self.rs.State == adc.adStateClosed or self.rs.BOF or self.rs.EOF:
             return []
