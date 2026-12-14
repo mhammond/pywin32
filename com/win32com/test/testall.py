@@ -71,12 +71,16 @@ def ExecuteSilentlyIfOK(cmd: str, testcase: TestCase) -> str:
     return RemoveRefCountOutput(data)
 
 
-@unittest.skipIf(
+skip_without_universal = unittest.skipIf(
     platform.machine() == "ARM64",
-    "PyCOMTest cannot currently be run on ARM64 "
+    "Cannot currently be run on ARM64 "
     + "due to lacking win32com.universal implementation "
     + "in com/win32com/src/univgw.cpp",
 )
+"""Servers with vtable interfaces (not only IDispatch) go through win32com.universal"""
+
+
+@skip_without_universal
 class PyCOMTest(TestCase):
     no_leak_tests = True  # done by the test itself
 
@@ -96,6 +100,7 @@ class PyCOMTest(TestCase):
         data = ExecuteSilentlyIfOK(cmd, self)
 
 
+@skip_without_universal
 class PippoTest(TestCase):
     def testit(self) -> None:
         # Check we are registered before spawning the process.
@@ -112,7 +117,7 @@ class PippoTest(TestCase):
 # This is a list of "win32com.test.???" module names, optionally with a
 # function in that module if the module isn't unitest based...
 unittest_modules = [
-    # Level 1 tests - fast and few dependencies - good for CI!
+    # Level 1 tests - no setup needed
     [
         "testIterators",
         "testvbscript_regexp",
@@ -125,16 +130,23 @@ unittest_modules = [
         "testxslt",
         "testCollections",
         "errorSemantics.test",
-        "testArrays",
         "testClipboard",
         "testConversionErrors",
         "testGencache",
+        "testmakepy",
     ],
-    # Level 2 tests - wants our demo COM objects registered.
-    # (these are strange; on GitHub CI they get further than expected when
-    # our objects are not installed, so fail to quietly fail with "can't
-    # register" like they do locally. So really just a nod to CI)
-    ["testAXScript", "testDictionary", "testServers", "testvb", "testMarshal"],
+    # Level 2 tests - use our test COM servers. They register the Python ones,
+    # which needs an administrator, and are skipped when they can't.
+    # PyCOMTest's own server must be built and registered first,
+    # see com/TestSources/PyCOMTest/buildAndRegister.bat
+    [
+        "testAXScript",
+        "testDictionary",
+        "testServers",
+        "testvb",
+        "testMarshal",
+        "testArrays",
+    ],
     # Level 3 tests - Requires Office or other non-free stuff.
     [
         "testMSOffice.TestAll",
@@ -143,8 +155,6 @@ unittest_modules = [
         "testExplorer.TestAll",
         "testExchange.test",
     ],
-    # Level 4 tests - we try and run `makepy` over every typelib installed!
-    ["testmakepy.TestAll"],
 ]
 
 # A list of other unittest modules we use - these are fully qualified module
@@ -155,8 +165,6 @@ unittest_other_modules = [
     # Level 2 tests.
     [],
     # Level 3 tests.
-    [],
-    # Level 4 tests.
     [],
 ]
 
@@ -174,22 +182,17 @@ output_checked_programs = [
     ],
     # Level 3 tests
     [],
-    # Level 4 tests.
-    [],
 ]
 
 custom_test_cases = [
     # Level 1 tests.
-    [
-        PyCOMTest,
-    ],
+    [],
     # Level 2 tests.
     [
+        PyCOMTest,
         PippoTest,
     ],
     # Level 3 tests
-    [],
-    # Level 4 tests.
     [],
 ]
 
@@ -259,24 +262,27 @@ def make_test_suite(
     return suite, import_failures
 
 
-def usage(why: str | getopt.error) -> NoReturn:
+def usage(why: str | getopt.error = "") -> NoReturn:
+    if why:
+        print(why, end="\n\n")
     print(f"""\
-{why}
-
 win32com test suite
-usage: testall [-v] test_level
-  where test_level is an integer 1-4.  Level 1 tests are quick,
-  level 2 tests invoke Word, IE etc, level 3 take ages!
-  level 4 we try and run `makepy` over every typelib installed""")
-    sys.exit(1)
+usage: testall [-h] [-v] [test_level]
+  where test_level is an integer 1-{len(unittest_modules)}, each including the levels before it.
+  It defaults to 2.
+  Level 1 tests need no setup, level 2 tests use our test COM servers,
+  level 3 tests need Office or other non-free software.""")
+    sys.exit(bool(why))
 
 
 if __name__ == "__main__":
     try:
-        opts, args = getopt.getopt(sys.argv[1:], "v")
+        opts, args = getopt.getopt(sys.argv[1:], "hv", ["help"])
     except getopt.error as why:
         usage(why)
     for opt, val in opts:
+        if opt in ("-h", "--help"):
+            usage()
         if opt == "-v":
             verbosity += 1
 
@@ -291,8 +297,8 @@ if __name__ == "__main__":
         test_level = 2  # default to quick test with local objects
     except ValueError:
         usage("Test names are not supported yet")
-    if test_level < 1 or test_level > 4:
-        usage("Only levels 1-4 are supported")
+    if test_level < 1 or test_level > len(unittest_modules):
+        usage(f"Only levels 1-{len(unittest_modules)} are supported")
     CleanGenerated()
 
     suite, import_failures = make_test_suite(test_level)
