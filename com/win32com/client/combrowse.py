@@ -23,6 +23,8 @@ Details
 
 """
 
+from __future__ import annotations
+
 import sys
 
 import pythoncom
@@ -31,7 +33,7 @@ import win32api
 import win32con
 import win32ui
 from pywin.tools import browser
-from win32com.client import util
+from win32com.client import selecttlb, util
 
 
 class HLIRoot(browser.HLIPythonObject):
@@ -536,14 +538,14 @@ class HLIHeadingRegisterdTypeLibs(HLICOM):
     def GetText(self):
         return "Registered Type Libraries"
 
-    def GetSubList(self):
+    def GetSubList(self) -> list[HLIRegisteredTypeLibrary]:
         # Explicit lookup in the registry.
-        ret = []
+        ret: list[HLIRegisteredTypeLibrary] = []
         key = win32api.RegOpenKey(win32con.HKEY_CLASSES_ROOT, "TypeLib")
         win32ui.DoWaitCursor(1)
         try:
             num = 0
-            while 1:
+            while True:
                 try:
                     keyName = win32api.RegEnumKey(key, num)
                 except win32api.error:
@@ -551,26 +553,31 @@ class HLIHeadingRegisterdTypeLibs(HLICOM):
                 # Enumerate all version info
                 subKey = win32api.RegOpenKey(key, keyName)
                 name = None
+                bestVersionStr: str | None = None
                 try:
                     subNum = 0
-                    bestVersion = 0.0
-                    while 1:
+                    bestVersion: tuple[int, int] | None = None
+                    while True:
                         try:
                             versionStr = win32api.RegEnumKey(subKey, subNum)
                         except win32api.error:
                             break
                         try:
-                            versionFlt = float(versionStr)
+                            version = selecttlb.ParseTypelibVersion(versionStr)
                         except ValueError:
-                            versionFlt = 0  # ????
-                        if versionFlt > bestVersion:
-                            bestVersion = versionFlt
+                            # Not hex, rank below any valid version, but still list it
+                            version = (-1, -1)
+                        if bestVersion is None or version > bestVersion:
+                            bestVersion = version
+                            bestVersionStr = versionStr
                             name = win32api.RegQueryValue(subKey, versionStr)
                         subNum += 1
                 finally:
                     win32api.RegCloseKey(subKey)
                 if name is not None:
-                    ret.append(HLIRegisteredTypeLibrary((keyName, versionStr), name))
+                    ret.append(
+                        HLIRegisteredTypeLibrary((keyName, bestVersionStr), name)
+                    )
                 num += 1
         finally:
             win32api.RegCloseKey(key)

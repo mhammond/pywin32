@@ -216,7 +216,7 @@ def GetTypeLibsForSpec(arg):
                 # (as some libs use hex, other's don't.  Both examples from MS, of course.)
                 if spec.dll is None:
                     tlb = pythoncom.LoadRegTypeLib(
-                        spec.clsid, spec.major, spec.minor, spec.lcid
+                        spec.clsid, *spec.GetVersion(), spec.lcid
                     )
                 else:
                     tlb = pythoncom.LoadTypeLib(spec.dll)
@@ -262,10 +262,7 @@ def GenerateFromTypeLibSpec(
         if typelibInfo.dll is None:
             # Version numbers not always reliable if enumerated from registry.
             tlb = pythoncom.LoadRegTypeLib(
-                typelibInfo.clsid,
-                typelibInfo.major,
-                typelibInfo.minor,
-                typelibInfo.lcid,
+                typelibInfo.clsid, *typelibInfo.GetVersion(), typelibInfo.lcid
             )
         else:
             tlb = pythoncom.LoadTypeLib(typelibInfo.dll)

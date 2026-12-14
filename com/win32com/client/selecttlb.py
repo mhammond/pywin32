@@ -1,23 +1,62 @@
 """Utilities for selecting and enumerating the Type Libraries installed on the system"""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pythoncom
 import win32api
 import win32con
 
+if TYPE_CHECKING:
+    from pywintypes import IIDType
+
+
+def _ParseVersionNumber(value: str | int) -> int:
+    """Parse one part of a type library version, as read from the registry.
+
+    Registry version keys *should* be hex, see
+    https://www.betaarchive.com/wiki/index.php?title=Microsoft_KB_Archive/816970
+    Integers are returned unchanged, so already parsed values can go through here again.
+
+    Raises ValueError when the value isn't hex (some type libraries register
+    versions such as "CS2", see mhammond/pywin32#379).
+    """
+    if isinstance(value, int):
+        return value
+    return int(value, 16)
+
+
+def ParseTypelibVersion(version: str) -> tuple[int, int]:
+    """Parse a type library's "major.minor" registry key name into integers.
+
+    A missing minor version is 0. Raises ValueError when either part isn't hex.
+    """
+    major, _, minor = version.partition(".")
+    return _ParseVersionNumber(major), _ParseVersionNumber(minor or "0")
+
 
 class TypelibSpec:
-    def __init__(self, clsid, lcid, major, minor, flags=0):
+    def __init__(
+        self,
+        clsid: str | IIDType | None,
+        lcid: int | str,
+        major: str | int,
+        minor: str | int,
+        flags: int = 0,
+    ):
         self.clsid = str(clsid)
         self.lcid = int(lcid)
         # We avoid assuming 'major' or 'minor' are integers - when
         # read from the registry there is some confusion about if
         # they are base 10 or base 16 (they *should* be base 16, but
         # how they are written is beyond our control.)
+        # Use GetVersion() to get them as integers.
         self.major = major
         self.minor = minor
-        self.dll = None
-        self.desc = None
-        self.ver_desc = None
+        self.dll: str | None = None
+        self.desc: str | None = None
+        self.ver_desc: str | None = None
         self.flags = flags
 
     # For the SelectList
@@ -55,6 +94,29 @@ class TypelibSpec:
         tlb = pythoncom.LoadTypeLib(self.dll)
         self.FromTypelib(tlb, None)
         return 1
+
+    def GetVersion(self) -> tuple[int, int]:
+        """Return the (major, minor) version as integers.
+
+        Versions read from the registry are strings that should be hex. When they
+        aren't, the version is read from the type library file itself (see Resolve()).
+        Raises ValueError when neither works.
+        """
+        try:
+            return _ParseVersionNumber(self.major), _ParseVersionNumber(self.minor)
+        except ValueError:
+            pass
+        try:
+            resolved = self.Resolve()
+        except pythoncom.com_error:
+            resolved = False
+        if not resolved:
+            raise ValueError(
+                f"Can't determine the version of type library {self.clsid} "
+                f"({self.ver_desc!r}): registered as {self.major!r}.{self.minor!r}"
+            )
+        # Resolve() read them from the type library itself, as integers
+        return _ParseVersionNumber(self.major), _ParseVersionNumber(self.minor)
 
     def FromTypelib(self, typelib, dllName=None):
         la = typelib.GetLibAttr()
@@ -112,8 +174,8 @@ def EnumTlbs(excludeFlags=0):
             # to know the info, we must load the tlb by filename and request it.
             # The Resolve() method on the TypelibSpec does this.
             # For this reason, keep the version numbers as strings - that
-            # way we can't be wrong!  Let code that really needs an int to work
-            # out what to do.  FWIW, https://www.betaarchive.com/wiki/index.php?title=Microsoft_KB_Archive/816970
+            # way we can't be wrong!  Code that really needs an int should use
+            # TypelibSpec.GetVersion().  FWIW, https://www.betaarchive.com/wiki/index.php?title=Microsoft_KB_Archive/816970
             # is pretty clear that they *should* be hex.
             major = major_minor[0]
             minor = major_minor[1]
@@ -165,11 +227,14 @@ def SelectTlb(title="Select Library", excludeFlags=0):
     """Display a list of all the type libraries, and select one.   Returns None if cancelled"""
     import pywin.dialogs.list
 
-    items = EnumTlbs(excludeFlags)
-    # fixup versions - we assume hex (see __init__ above)
-    for i in items:
-        i.major = int(i.major, 16)
-        i.minor = int(i.minor, 16)
+    items = []
+    for item in EnumTlbs(excludeFlags):
+        try:
+            item.major, item.minor = item.GetVersion()
+        except ValueError:
+            # Neither a valid registered version nor a loadable file: makepy couldn't use it anyway.
+            continue
+        items.append(item)
     items.sort()
     rc = pywin.dialogs.list.SelectFromLists(title, items, ["Type Library"])
     if rc is None:

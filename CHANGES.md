@@ -25,6 +25,10 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* Fixed type library versions read from the registry being parsed inconsistently. Added `selecttlb.ParseTypelibVersion` and `TypelibSpec.GetVersion`, which treat versions as hex and fall back to reading the type library file (mhammond#379, mhammond#1312, [@Avasam][Avasam]):
+  * makepy's library selection no longer crashes on non-hex versions such as Photoshop's `CS2`
+  * The COM browser now lists libraries with hex versions such as `2.c` under their latest version, instead of comparing them as decimals or skipping them
+  * `win32com.client.CastTo` now accepts a `TypelibSpec` from `selecttlb.SelectTlb`, and `makepy` can load a `TypelibSpec` from `selecttlb.EnumTlbs` that has no DLL path
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])

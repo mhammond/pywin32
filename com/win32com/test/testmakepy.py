@@ -40,8 +40,8 @@ def TestBuildAll(verbose=1):
         if makepy.bForDemandDefault:
             # This only builds enums etc by default - build each
             # interface manually
-            tinfo = (info.clsid, info.lcid, info.major, info.minor)
-            mod = gencache.EnsureModule(info.clsid, info.lcid, info.major, info.minor)
+            tinfo = (info.clsid, info.lcid, *info.GetVersion())
+            mod = gencache.EnsureModule(*tinfo)
             for name in mod.NamesToIIDMap:
                 makepy.GenerateChildFromTypeLibSpec(name, tinfo)
     return num
@@ -51,7 +51,7 @@ def _TestEnsureModule(info):
     # This used to fail when called concurrently from multiple processes. See mhammond/pywin32#1923 .
     # The issue only happens when bForDemand is set as that creates a package instead of
     # a single module.
-    tinfo = (info.clsid, info.lcid, int(info.major), int(info.minor))
+    tinfo = (info.clsid, info.lcid, *info.GetVersion())
     mod = gencache.EnsureModule(*tinfo, bForDemand=True)
     if makepy.bForDemandDefault:
         for name in mod.NamesToIIDMap:
