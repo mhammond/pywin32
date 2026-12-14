@@ -29,6 +29,7 @@ Coming in build 313, as yet unreleased
   * makepy's library selection no longer crashes on non-hex versions such as Photoshop's `CS2`
   * The COM browser now lists libraries with hex versions such as `2.c` under their latest version, instead of comparing them as decimals or skipping them
   * `win32com.client.CastTo` now accepts a `TypelibSpec` from `selecttlb.SelectTlb`, and `makepy` can load a `TypelibSpec` from `selecttlb.EnumTlbs` that has no DLL path
+  * `makepy.GenerateFromTypeLibSpec` now names the generated module after the loaded type library's version when given a `TypelibSpec`, so `gencache` finds it. It used the unparsed registry version strings (eg, `x2xc` instead of `x2x12`). The given `TypelibSpec` is no longer modified
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])

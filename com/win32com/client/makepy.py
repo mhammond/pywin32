@@ -64,6 +64,7 @@ Examples:
 
 """
 
+import copy
 import importlib
 import os
 import sys
@@ -266,7 +267,11 @@ def GenerateFromTypeLibSpec(
             )
         else:
             tlb = pythoncom.LoadTypeLib(typelibInfo.dll)
-        typelibs = [(tlb, typelibInfo)]
+        # Name the generated module after what was really loaded, like gencache expects.
+        # Registry versions may be unparsed strings, and COM may load a newer minor version.
+        spec = copy.copy(typelibInfo)
+        spec.FromTypelib(tlb)
+        typelibs = [(tlb, spec)]
     elif hasattr(typelibInfo, "GetLibAttr"):
         # A real typelib object!
         # Could also use isinstance(typelibInfo, PyITypeLib) instead, but PyITypeLib is not directly exposed by pythoncom.
