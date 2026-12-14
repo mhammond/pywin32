@@ -27,7 +27,6 @@ required for an official build - see README.md for that process.
 # Originally by Thomas Heller, started in 2000 or so.
 import logging
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -305,15 +304,6 @@ class WinExt_win32com(WinExt):
 
 
 class WinExt_win32com_mapi(WinExt_win32com):
-    def __init__(self, name, **kw):
-        libs = kw.get("libraries", "")
-        # The stand-alone exchange SDK has these libs
-        # Additional utility functions are only available for 32-bit builds.
-        if not platform.machine() in ("AMD64", "ARM64", "x86_64"):
-            libs += " version user32 advapi32 Ex2KSdk sadapi netapi32"
-        kw["libraries"] = libs
-        super().__init__(name, **kw)
-
     def get_pywin32_dir(self):
         # 'win32com.mapi.exchange' is currently the only
         # one with this special requirement
@@ -811,10 +801,6 @@ class my_build_ext(build_ext):
                 *self.swig_opts,
                 *ext.swig_opts,
             ]
-            if platform.machine() in ("AMD64", "ARM64", "x86_64"):
-                swig_cmd.append("-DSWIG_PY64BIT")
-            else:
-                swig_cmd.append("-DSWIG_PY32BIT")
             target = swig_targets[source]
             interface_parent = swig_interface_parents.get(
                 os.path.basename(os.path.splitext(source)[0]),
@@ -837,11 +823,6 @@ class my_build_ext(build_ext):
             rebuild = self.force or (
                 ext and newer_group(ext.swig_deps + [fqsource], fqtarget)
             )
-
-            # can remove once edklib is no longer used for 32-bit builds
-            # (see edk-related includes in that file)
-            if source == "com/win32comext/mapi/src/exchange.i":
-                rebuild = True
 
             logging.debug("should swig %s->%s=%s", source, target, rebuild)
             if rebuild:
