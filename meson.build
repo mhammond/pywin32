@@ -5,7 +5,10 @@ project(
   default_options: [
     'buildtype=release',
     'b_ndebug=if-release',
-    'cpp_std=c++17',
+    # vc++17 rather than c++17 for MSVC: c++17 adds /permissive-, and the code still relies on
+    # non-conforming idioms, like passing string literals to char * parameters.
+    # TODO: Make the code conform, then use c++17 for MSVC too.
+    'cpp_std=vc++17,c++17',
   ],
 )
 
@@ -16,7 +19,6 @@ cxx = meson.get_compiler('cpp')
 
 is_msvc = cxx.get_argument_syntax() == 'msvc'
 cpu = host_machine.cpu_family()
-is_64bit = cpu in ['x86_64', 'aarch64']
 py_version = py.language_version()
 py_ver = py_version.replace('.', '')
 pkg_dir = py.get_install_dir()
@@ -108,6 +110,11 @@ else
     # Strip release binaries. meson-python packs the build outputs as they are,
     # so the strip option would only apply to a `meson install`.
     add_project_link_arguments('-s', language: 'cpp')
+  endif
+  if cxx.get_linker_id() == 'ld.lld'
+    # Clang honors PythonCOM.h's #pragma comment(lib) as well, and lld fails on a missing default library.
+    # Like with MSVC above, link_with passes the real one.
+    add_project_link_arguments(f'-Wl,-Xlink=-nodefaultlib:pythoncom@dbg@.lib', language: 'cpp')
   endif
 endif
 
@@ -1080,7 +1087,9 @@ foreach name, binary : binaries
               # we never use the .doc files
               '-dnone',
               '-c++',
-              is_64bit ? '-DSWIG_PY64BIT' : '-DSWIG_PY32BIT',
+              # No SWIG_PY32BIT, even for 32-bit builds: exchange.i's SWIG_PY32BIT code wraps
+              # Exchange 2000 SDK utilities (EdkMAPI.h, Ex2KSdk.lib), an SDK that is no longer available.
+              # TODO: Remove that code from exchange.i
               swig_args,
               '-I' + meson.current_source_dir() / fs.parent(source),
               '-o', '@OUTPUT0@',
