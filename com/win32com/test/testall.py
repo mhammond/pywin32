@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 import getopt
+import importlib
 import os
 import platform
 import re
 import shutil
 import sys
-import traceback
 import unittest
-from collections.abc import Callable
 from textwrap import dedent
-from types import ModuleType
 from typing import NoReturn
 
 import win32com
@@ -84,7 +82,7 @@ skip_without_universal = unittest.skipIf(
 class PyCOMTest(TestCase):
     no_leak_tests = True  # done by the test itself
 
-    def testit(self) -> None:
+    def runTest(self) -> None:
         # Check that the item is registered, so we get the correct
         # 'skipped' behaviour (and recorded as such) rather than either
         # error or silence due to non-registration.
@@ -102,7 +100,7 @@ class PyCOMTest(TestCase):
 
 @skip_without_universal
 class PippoTest(TestCase):
-    def testit(self) -> None:
+    def runTest(self) -> None:
         # Check we are registered before spawning the process.
         from win32com.test import pippo_server
 
@@ -114,152 +112,93 @@ class PippoTest(TestCase):
         ExecuteSilentlyIfOK(cmd, self)
 
 
-# This is a list of "win32com.test.???" module names, optionally with a
-# function in that module if the module isn't unitest based...
+# Test modules for each level. A leading dot makes a name relative to win32com.test.
+# A module that isn't unittest based names the function to call after a colon.
 unittest_modules = [
     # Level 1 tests - no setup needed
     [
-        "testIterators",
-        "testvbscript_regexp",
-        "testStorage",
-        "testStreams",
-        "testWMI",
-        "policySemantics",
-        "testShell",
-        "testROT",
-        "testxslt",
-        "testCollections",
-        "errorSemantics.test",
-        "testClipboard",
-        "testConversionErrors",
-        "testGencache",
-        "testmakepy",
+        ".testIterators",
+        ".testvbscript_regexp",
+        ".testStorage",
+        ".testStreams",
+        ".testWMI",
+        ".policySemantics",
+        ".testShell",
+        ".testROT",
+        ".testxslt",
+        ".testCollections",
+        ".errorSemantics:test",
+        ".testClipboard",
+        ".testConversionErrors",
+        ".testGencache",
+        ".testmakepy",
+        "win32com.directsound.test.ds_test",
     ],
     # Level 2 tests - use our test COM servers. They register the Python ones,
     # which needs an administrator, and are skipped when they can't.
     # PyCOMTest's own server must be built and registered first,
     # see com/TestSources/PyCOMTest/buildAndRegister.bat
     [
-        "testAXScript",
-        "testDictionary",
-        "testServers",
-        "testvb",
-        "testMarshal",
-        "testArrays",
+        ".testAXScript",
+        ".testDictionary",
+        ".testServers",
+        ".testvb",
+        ".testMarshal",
+        ".testArrays",
     ],
     # Level 3 tests - Requires Office or other non-free stuff.
     [
-        "testMSOffice.TestAll",
-        "testMSOfficeEvents.test",
-        "testAccess.test",
-        "testExplorer.TestAll",
-        "testExchange.test",
+        ".testMSOffice:TestAll",
+        ".testMSOfficeEvents:test",
+        ".testAccess:test",
+        ".testExplorer:TestAll",
+        ".testExchange:test",
     ],
 ]
 
-# A list of other unittest modules we use - these are fully qualified module
-# names and the module is assumed to be unittest based.
-unittest_other_modules = [
-    # Level 1 tests.
-    ["win32com.directsound.test.ds_test"],
-    # Level 2 tests.
-    [],
-    # Level 3 tests.
-    [],
-]
-
-
-output_checked_programs = [
-    # Level 1 tests.
-    [],
-    # Level 2 tests.
-    [
-        ("cscript.exe /nologo //E:vbscript testInterp.vbs", "VBScript test worked OK"),
-        (
-            "cscript.exe /nologo //E:vbscript testDictionary.vbs",
-            "VBScript has successfully tested Python.Dictionary",
-        ),
-    ],
-    # Level 3 tests
-    [],
-]
-
+# Test cases each level runs on top of its unittest_modules.
 custom_test_cases = [
     # Level 1 tests.
     [],
     # Level 2 tests.
     [
-        PyCOMTest,
-        PippoTest,
+        ShellTestCase(
+            "cscript.exe /nologo //E:vbscript testInterp.vbs",
+            "VBScript test worked OK",
+        ),
+        ShellTestCase(
+            "cscript.exe /nologo //E:vbscript testDictionary.vbs",
+            "VBScript has successfully tested Python.Dictionary",
+        ),
+        PyCOMTest(),
+        PippoTest(),
     ],
     # Level 3 tests
     [],
 ]
 
 
-def get_test_mod_and_func(
-    test_name: str, import_failures: list[tuple[str, BaseException]]
-) -> tuple[None, None] | tuple[ModuleType, Callable[[], object] | None]:
-    if test_name.find(".") > 0:
-        mod_name, func_name = test_name.split(".")
-    else:
-        mod_name = test_name
-        func_name = None
-    fq_mod_name = "win32com.test." + mod_name
-    try:
-        __import__(fq_mod_name)
-        mod = sys.modules[fq_mod_name]
-    except Exception as error:
-        import_failures.append((mod_name, error))
-        return None, None
-    func = None if func_name is None else getattr(mod, func_name)
-    return mod, func
-
-
 # Return a test suite all loaded with the tests we want to run
-def make_test_suite(
-    test_level: int,
-) -> tuple[unittest.TestSuite, list[tuple[str, BaseException]]]:
+def make_test_suite(test_level: int) -> unittest.TestSuite:
     suite = unittest.TestSuite()
-    import_failures: list[tuple[str, BaseException]] = []
     loader = TestLoader()
     for i in range(test_level):
-        for mod_name in unittest_modules[i]:
-            mod, func = get_test_mod_and_func(mod_name, import_failures)
-            if mod is None:
-                raise ModuleNotFoundError(f"no such module '{mod_name}'")
-            if func is not None:
-                test = CapturingFunctionTestCase(func, description=mod_name)
-            else:
-                if hasattr(mod, "suite"):
-                    test = mod.suite()
-                else:
-                    test = loader.loadTestsFromModule(mod)
-            assert test.countTestCases() > 0, f"No tests loaded from {mod!r}"
-            suite.addTest(test)
-        for cmd, output in output_checked_programs[i]:
-            suite.addTest(ShellTestCase(cmd, output))
-
-        for test_class in custom_test_cases[i]:
-            suite.addTest(unittest.defaultTestLoader.loadTestsFromTestCase(test_class))
-    # other "normal" unittest modules.
-    for i in range(test_level):
-        for mod_name in unittest_other_modules[i]:
-            try:
-                __import__(mod_name)
-            except Exception as error:
-                import_failures.append((mod_name, error))
-                continue
-
-            mod = sys.modules[mod_name]
-            if hasattr(mod, "suite"):
+        for name in unittest_modules[i]:
+            mod_name, _, func_name = name.partition(":")
+            mod = importlib.import_module(mod_name, package="win32com.test")
+            if func_name:
+                test = CapturingFunctionTestCase(
+                    getattr(mod, func_name), description=name
+                )
+            elif hasattr(mod, "suite"):
                 test = mod.suite()
             else:
                 test = loader.loadTestsFromModule(mod)
             assert test.countTestCases() > 0, f"No tests loaded from {mod!r}"
             suite.addTest(test)
+        suite.addTests(custom_test_cases[i])
 
-    return suite, import_failures
+    return suite
 
 
 def usage(why: str | getopt.error = "") -> NoReturn:
@@ -301,7 +240,7 @@ if __name__ == "__main__":
         usage(f"Only levels 1-{len(unittest_modules)} are supported")
     CleanGenerated()
 
-    suite, import_failures = make_test_suite(test_level)
+    suite = make_test_suite(test_level)
     if verbosity:
         if hasattr(sys, "gettotalrefcount"):
             print(
@@ -317,17 +256,6 @@ if __name__ == "__main__":
             # A little row of markers so the dots show how close to finished
             print("|" * suite.countTestCases())
     testResult = TestRunner(verbosity=verbosity).run(suite)
-    if import_failures:
-        testResult.stream.writeln(
-            "*** The following test modules could not be imported ***"
-        )
-        for mod_name, error in import_failures:
-            desc = "\n".join(traceback.format_exception_only(type(error), error))
-            testResult.stream.write(f"{mod_name}: {desc}")
-        testResult.stream.writeln(
-            f"*** {len(import_failures)} test(s) could not be run ***"
-        )
-
     # re-print unit-test error here so it is noticed
     if not testResult.wasSuccessful():
         print("*" * 20, "- unittest tests FAILED")
