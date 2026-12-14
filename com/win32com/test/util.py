@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import os
 import sys
@@ -10,6 +12,7 @@ import pywin32_testutil
 import pywintypes
 import win32api
 import win32com
+import win32con
 import winerror
 from pythoncom import _GetGatewayCount, _GetInterfaceCount
 from win32com.shell.shell import IsUserAnAdmin
@@ -84,6 +87,32 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         print("Registration command was:")
         print(cmd)
         raise RuntimeError("Registration of engine '%s' failed" % filename)
+
+
+def RegisterTypelibForCurrentUser(
+    testcase: unittest.TestCase, versions: dict[str, str], dll: str | None = None
+) -> str:
+    """Register a fake type library until the end of the test.
+
+    It is registered for the current user, which HKEY_CLASSES_ROOT includes, so no administrator is needed.
+    `versions` maps registry version keys (they should be hex "major.minor") to descriptions.
+    Returns the type library's CLSID.
+    """
+    clsid = str(pythoncom.CreateGuid())
+    path = rf"Software\Classes\TypeLib\{clsid}"
+    testcase.addCleanup(win32api.RegDeleteTree, win32con.HKEY_CURRENT_USER, path)
+    for version, desc in versions.items():
+        win32api.RegSetValue(
+            win32con.HKEY_CURRENT_USER, rf"{path}\{version}", win32con.REG_SZ, desc
+        )
+        if dll is not None:
+            win32api.RegSetValue(
+                win32con.HKEY_CURRENT_USER,
+                rf"{path}\{version}\0\win32",
+                win32con.REG_SZ,
+                dll,
+            )
+    return clsid
 
 
 def ExecuteShellCommand(
