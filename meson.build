@@ -1087,9 +1087,6 @@ foreach name, binary : binaries
               # we never use the .doc files
               '-dnone',
               '-c++',
-              # No SWIG_PY32BIT, even for 32-bit builds: exchange.i's SWIG_PY32BIT code wraps
-              # Exchange 2000 SDK utilities (EdkMAPI.h, Ex2KSdk.lib), an SDK that is no longer available.
-              # TODO: Remove that code from exchange.i
               swig_args,
               '-I' + meson.current_source_dir() / fs.parent(source),
               '-o', '@OUTPUT0@',
