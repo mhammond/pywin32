@@ -1,0 +1,31 @@
+// Version information for a pywin32 binary, configured by meson.build for each target.
+// Same fields as win32verstamp.py, which setup.py used to stamp binaries after linking.
+1 VERSIONINFO
+FILEVERSION @VERSION_COMMAS@
+PRODUCTVERSION @VERSION_COMMAS@
+FILEFLAGSMASK 0x3fL
+// VS_FF_DEBUG | VS_FF_PRERELEASE for debug builds
+FILEFLAGS @FILE_FLAGS@
+// VOS_NT_WINDOWS32
+FILEOS 0x40004L
+// VFT_APP or VFT_DLL
+FILETYPE @FILE_TYPE@
+FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904E4"
+    BEGIN
+      VALUE "Comments", "https://github.com/mhammond/pywin32"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "InternalName", "@FILENAME@"
+      VALUE "OriginalFilename", "@FILENAME@"
+      VALUE "ProductName", "PyWin32"
+      VALUE "ProductVersion", "@VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1252
+  END
+END

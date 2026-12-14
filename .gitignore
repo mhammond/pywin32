@@ -1,4 +1,3 @@
-MANIFEST
 build
 dist
 __pycache__
@@ -14,7 +13,9 @@ __pycache__
 *.pdb
 *.whl
 arm64libs/
-pywin32.egg-info/
+*.egg-info/
+# meson-python's temporary build directories
+.mesonpy-*/
 PyWin32.kpf
 # Pythonwin compiled config cache (see pywin/scintilla/config.py)
 *.cfc
@@ -37,29 +38,6 @@ com/TestSources/PyCOMTest/x64/
 !com/TestSources/PyCOMTest/PyCOMTest.sln
 !com/TestSources/PyCOMTest/PyCOMTest.vcxproj
 
-# SWIG generated files.
-com/win32comext/adsi/src/*.cpp
-!com/win32comext/adsi/src/PyADSIUtil.cpp
-com/win32comext/adsi/src/Py*.h
-!com/win32comext/adsi/src/PyADSIUtil.cpp
-com/win32comext/mapi/src/*.cpp
-!com/win32comext/mapi/src/mapiutil.cpp
-!com/win32comext/mapi/src/mapiguids.cpp
-!com/win32comext/mapi/src/mapiStubLibrary.cpp
-!com/win32comext/mapi/src/PyIMAPIAdviseSink.cpp
-!com/win32comext/mapi/src/exchangeguids.cpp
-com/win32comext/mapi/src/Py*.h
-!com/win32comext/mapi/src/PyIMAPIAdviseSink.h
-!com/win32comext/mapi/src/PyMAPIUtil.h
-win32/src/*_swig.cpp
-
-# Generated from message files
-win32/src/PerfMon/PyPerfMsgs.h
-win32/src/PythonServiceMessages.h
-win32/src/win32service_messages.h
-win32/src/win32evtlog_messages.h
-isapi/src/pyISAPI_messages.h
-
 # Eclipse + PyDev
 .project
 .pydevproject
@@ -81,4 +59,7 @@ uv.lock
 .idea/
 .DS_Store
 vagrant_helpers/bootstrap-salt.ps1
-.vscode/
+.vscode/*.json
+!.vscode/settings.json
+!.vscode/extensions.json
+

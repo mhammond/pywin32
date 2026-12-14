@@ -47,8 +47,7 @@ should report the compiler version:
 
 )
 
-Note however that it's *not* necessary to configure the environment in this
-way to build pywin32 - it's build process should find these tools automatically.
+Note however that it's *not* necessary to configure the environment in this way for a build matching your machine's architecture, when no other compiler (like MinGW's `gcc`) is on `PATH`: Meson then sets it up itself. See [Build](#build) for the other cases.
 
 ## For Visual Studio 2019
 
@@ -122,64 +121,56 @@ way to build pywin32 - it's build process should find these tools automatically.
 
 ### Microsoft Message Compiler
 
-Search the executable
-
-```shell
-cd "c:\Program Files (x86)\Windows Kits"
-dir /b /s mc.exe
-```
-
-Append location to the `path` (example)
-
-```shell
-set "path=%path%;c:\Program Files (x86)\Windows Kits\10\bin\10.0.18362.0\x64"
-```
-
-Test with
+The Microsoft Message Compiler (`mc.exe`) comes with the Windows SDK. The MSVC environment (`vcvarsall.bat`, or the one Meson sets up) puts it on `PATH`. Test with
 
 ```shell
 where mc
 ```
 
-(Note that the above process for 'mc' doesn't appear necessary for VS2017, but
-@mhammond hasn't tried with VS2019 - please share your experiences!)
-
 # Build
 
-Once everything is setup, just execute the following from the pywin32 directory:
+pywin32 builds with [meson-python](https://mesonbuild.com/meson-python/). Once everything is setup, just execute the following from the pywin32 directory:
 
 ```shell
 pip install . -v
 ```
 
-Some modules need obscure SDKs to build - `pip install` should succeed, gracefully
-telling you why it failed to build them with the `-v` flag - if the build actually fails with your
-configuration, please [open an issue](https://github.com/mhammond/pywin32/issues).
+Meson sets up the MSVC environment for your machine's architecture by itself, unless it finds another compiler on `PATH`. In that case, either add `--config-settings=setup-args=--vsenv` to force it, or set up the environment yourself first. Setting it up yourself is also how to build for another architecture, like 32-bit Python on a 64-bit machine:
+
+```shell
+"C:\Program Files (x86)\Microsoft Visual Studio\XXXX\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" x64_x86
+py -3.14-32 -m pip install . -v
+```
+
+Some modules need SDKs that aren't always installed (MFC for Pythonwin, DirectSound). The build skips them and says so in its `-v` output. If the build actually fails with your configuration, please [open an issue](https://github.com/mhammond/pywin32/issues).
 
 ## Cross-compiling for ARM64 (Microsoft Visual C++ 14.1 and up)
 
 - Follow the `For Visual Studio XXXX` instructions above and pick the optional ARM64 build tools
 
 - Download prebuilt Python ARM64 binaries to a temporary location on your machine. You will need this location in a later step.
-  - This script downloads a Python ARM64 build [from NuGet](https://www.nuget.org/packages/pythonarm64/#versions-tab) that matches the version you used to run it.
+  - This script downloads a Python ARM64 build [from NuGet](https://www.nuget.org/packages/pythonarm64/#versions-tab) that matches the version you used to run it. It also writes a Meson cross file, `cross-arm64.ini`, that points the build at them.
 
     ```shell
-    python .github\workflows\download-arm64-libs.py ./arm64libs
+    python .github\workflows\download-arm64-libs.py arm64libs
     ```
 
-- Optional: by default, `setuptools` finds the latest Visual Studio install and sets up the ARM64 cross-compilation environment itself. To use a specific install or toolset instead, set up the environment yourself, and tell `setuptools` to use it as is:
+- Set up the ARM64 cross-compilation environment. Meson only ever sets up an environment for your machine's own architecture.
 
     ```shell
-    "C:\Program Files (x86)\Microsoft Visual Studio\XXXX\BuildTools\vc\Auxiliary\Build\vcvarsall.bat" x86_arm64
-    set DISTUTILS_USE_SDK=1
+    "C:\Program Files (x86)\Microsoft Visual Studio\XXXX\BuildTools\VC\Auxiliary\Build\vcvarsall.bat" x64_arm64
     ```
 
-  Both are needed. Without `DISTUTILS_USE_SDK`, `setuptools` ignores this environment and runs `vcvarsall.bat` on its own.
-
-- Build the wheel, passing the directory from earlier. Pass `--plat-name=win-arm64` to *each* of the `build_ext`, `build` and `bdist_wheel` commands. Otherwise you may get a mixed platform build and/or linker errors.
+- Build the wheel, passing the cross file from earlier by its absolute path.
 
     ```shell
-    python -m build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
+    python -m build --wheel "--config-setting=setup-args=--cross-file=%CD%\arm64libs\cross-arm64.ini"
+    ```
+
+- Retag the wheel for ARM64. On Windows, Python's `sysconfig` always reports the running Python's platform, so the wheel comes out named like an x64 one (`win_amd64`), although its content is ARM64. This uses [`wheel`](https://pypi.org/project/wheel/) through [uv](https://docs.astral.sh/uv/):
+
+    ```shell
+    uvx --from wheel==0.48.0 wheel tags --platform-tag=win_arm64 --remove "<path to wheel>"
     ```
 
 - Copy the built wheel to the target machine and install directly:

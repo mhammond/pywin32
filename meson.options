@@ -1,0 +1,6 @@
+option(
+  'python_debug',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build for a debug Python (python_d.exe): every binary gets the _d suffix. Auto-detected, except when cross-compiling.',
+)

@@ -41,12 +41,10 @@ class CPippo:
 
 
 def BuildTypelib():
-    from setuptools.modified import newer
-
     this_dir = os.path.dirname(__file__)
     idl = os.path.abspath(os.path.join(this_dir, "pippo.idl"))
     tlb = os.path.splitext(idl)[0] + ".tlb"
-    if newer(idl, tlb):
+    if not os.path.isfile(tlb) or os.path.getmtime(idl) > os.path.getmtime(tlb):
         print(f"Compiling {idl}")
         rc = os.system(f'midl "{idl}"')
         assert not rc, "Compiling MIDL failed!"

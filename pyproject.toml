@@ -1,9 +1,72 @@
 [build-system]
-requires = [
-  "setuptools >=77.0.3", # made PEP-639 license deprecations introduced by 77.0.0 into warnings rather than errors
-  "setuptools >=84.0.0; python_version >= '3.10'", # required for compiler initialization compatibility; setuptools 83 and msys2 dropped support for Python 3.9
+requires = ["meson-python >=0.19.0", "meson >=1.10.0"]
+build-backend = "mesonpy"
+
+[project]
+name = "pywin32"
+# The build number. Static, so uv can resolve the project without building it (meson.build reads it).
+# For a release, see the "Release process" in README.md
+version = "312.1"
+description = "Python for Windows Extensions"
+readme = "README.md"
+authors = [{ name = "Mark Hammond (et al)", email = "mhammond@skippinet.com.au" }]
+requires-python = ">=3.9"
+# All licenses for the *distribution*, as an SPDX license expression:
+# - PSF-2.0: project root (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
+# - BSD-3-Clause: Pythonwin, com, win32, win32com, win32comext, pywin32_system32 (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
+# - (PSF-2.0 OR BSD-3-Clause): isapi, https://github.com/mhammond/pywin32/issues/1744#issuecomment-917368167
+# - Python-2.0.1: IDLE (bundled with Pythonwin)
+# - MIT: MAPI
+# - LGPL-2.1-or-later: ADO DB-API
+# https://packaging.python.org/en/latest/specifications/pyproject-toml/#license
+license = "PSF-2.0 AND BSD-3-Clause AND (PSF-2.0 OR BSD-3-Clause) AND Python-2.0.1 AND MIT AND LGPL-2.1-or-later"
+# Listed rather than globbed, so nothing from a virtual environment or build directory slips in
+license-files = [
+  "adodbapi/license.txt",
+  "com/License.txt",
+  "com/win32comext/mapi/src/MAPIStubLibrary/LICENSE",
+  "isapi/README.txt",
+  "pythonwin/License.txt",
+  "pythonwin/Scintilla/License.txt",
+  "pythonwin/pywin/idle/LICENSE.txt",
+  "win32/License.txt",
 ]
-build-backend = "setuptools.build_meta"
+classifiers = [
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "Development Status :: 5 - Production/Stable",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Free Threading :: 1 - Unstable",
+  "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[project.urls]
+# https://docs.pypi.org/project_metadata/#general-url
+Homepage = "https://github.com/mhammond/pywin32"
+Changes = "https://github.com/mhammond/pywin32/blob/main/CHANGES.md"
+Docs = "https://mhammond.github.io/pywin32/"
+Bugs = "https://github.com/mhammond/pywin32/issues"
+# Arbitrary URLs (icons still recognized)
+"Support Requests" = "https://github.com/mhammond/pywin32/discussions"
+"Mailing List" = "https://mail.python.org/mailman/listinfo/python-win32"
+
+# Shortcuts `python -m win32.scripts.some_script` to just `some_script`.
+# The scripts themselves are also installed, see meson.build.
+[project.scripts]
+pywin32_postinstall = "win32.scripts.pywin32_postinstall:main"
+pywin32_testall = "win32.scripts.pywin32_testall:main"
+
+[tool.meson-python.args]
+# Leaves out the import libraries Meson installs next to each DLL ("devel").
+# pywin32 ships copies under the names its headers ask for ("pywin32-devel").
+install = ["--tags=runtime,python-runtime,pywin32-devel"]
 
 [dependency-groups]
 checkers = [ # Keep these in sync with .pre-commit-config.yaml
@@ -11,8 +74,6 @@ checkers = [ # Keep these in sync with .pre-commit-config.yaml
   "ruff ==0.14.14",
 ]
 type-checkers = [
-  "setuptools >=83.0.0; python_version >= '3.10'", # setuptools/_distutils vendor is py.typed
-  "types-setuptools",
   "PyOpenGL",
   "numpy >=1.20", # First py.typed version
   "mypy ==1.16.*; python_version >='3.9'",
@@ -27,3 +88,6 @@ dev = [
 [tool.uv]
 required-version = ">=0.13.4" # https://github.com/astral-sh/uv/security/advisories/GHSA-hq85-5cpj-mr62
 exclude-newer = "1 week"
+# Don't build and install pywin32 itself into the environment for `uv run` and `uv sync`:
+# checkers don't need it, and it only builds for Windows. `uv build` still builds it.
+package = false
