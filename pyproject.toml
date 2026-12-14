@@ -23,3 +23,7 @@ dev = [
   { include-group = "checkers" },
   { include-group = "type-checkers" },
 ]
+
+[tool.uv]
+required-version = ">=0.13.4" # https://github.com/astral-sh/uv/security/advisories/GHSA-hq85-5cpj-mr62
+exclude-newer = "1 week"

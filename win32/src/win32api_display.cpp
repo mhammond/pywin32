@@ -258,7 +258,7 @@ PyObject *PyWinObject_FromDISPLAY_DEVICE(PDISPLAY_DEVICE pDISPLAY_DEVICE)
 
     // make sure we can't overflow the fixed size DISPLAY_DEVICE in PyDISPLAY_DEVICE
     if (pDISPLAY_DEVICE->cb > cb) {
-        PyErr_Format(PyExc_WindowsError, "DISPLAY_DEVICE structure of size %d greater than supported size of %d",
+        PyErr_Format(PyExc_OSError, "DISPLAY_DEVICE structure of size %d greater than supported size of %d",
                      pDISPLAY_DEVICE->cb, cb);
         return NULL;
     }

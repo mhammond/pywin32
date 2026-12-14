@@ -5,7 +5,7 @@
 .token=\,\\
 .token=<,&lt;
 .token=>,&gt;
-.highcharmask=&#%d;
+.highcharmask=%c
 ;
 ; example-specific character tokens
 .context=example
@@ -90,6 +90,7 @@
 <TITLE>$(title)</TITLE>
 
 <META NAME="GENERATOR" CONTENT="Autoduck, by erica@microsoft.com">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=utf-8">
 </HEAD>
 
 <BODY>

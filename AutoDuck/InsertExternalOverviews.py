@@ -47,15 +47,13 @@ def main():
         print("Invalid args")
         sys.exit(1)
     file = sys.argv[1]
-    input = open(file, "r")
-    out = open(file + ".2", "w")
     doc = document_object.GetDocument()
     linksHTML = genLinksHTML(doc.links)
     extTopicHTML = genHTML(doc)
     importantHTML = genLinksHTML(doc.important)
-    processFile(input, out, linksHTML, extTopicHTML, importantHTML)
-    input.close()
-    out.close()
+    with open(file, "r", encoding="utf-8") as input:
+        with open(file + ".2", "w", encoding="utf-8") as out:
+            processFile(input, out, linksHTML, extTopicHTML, importantHTML)
     sCmd = 'del "%s"' % file
     os.unlink(file)
     os.rename(file + ".2", file)
