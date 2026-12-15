@@ -25,6 +25,8 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
+* Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
