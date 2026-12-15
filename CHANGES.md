@@ -65,7 +65,7 @@ Coming in build 313, as yet unreleased
 * Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0
 ](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
-* pywin32 now builds with [meson-python](https://mesonbuild.com/meson-python/) instead of setuptools. Rebuilds only recompile what changed, including everything that includes a changed header. Building for another architecture than your machine's (32-bit, ARM64) now goes through the MSVC environment and, for ARM64, a Meson cross file: see [build_env.md](build_env.md#build). (mhammond/pywin32#2846, [@Avasam][Avasam])
+* pywin32 now builds with [meson-python](https://mesonbuild.com/meson-python/) instead of setuptools, and `setup.py` is gone. Build with a PEP 517 frontend (eg, `python -m build`) and pass Meson options through `--config-settings=setup-args=...`. Building for another architecture than your machine's (32-bit, ARM64) now goes through the MSVC environment and, for ARM64, a Meson cross file: see [build_env.md](build_env.md#build) (mhammond/pywin32#2846, [@Avasam][Avasam])
 
 Build 312, released 2026/06/04
 ------------------------------
