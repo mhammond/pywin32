@@ -92,8 +92,8 @@ def main():
         os.path.join(directory, "win32com", "test", "testall.py")
         for directory in [os.path.join(project_root, "com")] + site_packages
     ]
-    extras = remains + ["1"]  # only run "level 1" tests in CI
-    find_and_run(maybes, extras)
+    # No level given, so testall.py runs its default one.
+    find_and_run(maybes, remains)
 
     # adodbapi
     if not args.skip_adodbapi:
