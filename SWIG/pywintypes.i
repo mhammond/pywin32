@@ -61,6 +61,38 @@ typedef unsigned long ULONG;
 		return NULL;
 }
 
+// Like SWIG 1.1 did, return unsigned ints as signed, so failure values like
+// INVALID_FILE_ATTRIBUTES and WAIT_FAILED (0xFFFFFFFF) still compare equal to -1
+// and to our constants
+%typemap(python,out) DWORD, ULONG, unsigned long, unsigned int {
+	$target = PyLong_FromLong((long)$source);
+}
+
+// Parse other numbers with the same PyArg_ParseTuple formats SWIG 1.1 used.
+// SWIG's own conversions only accept int and float subclasses,
+// but we also accept objects implementing __index__ (eg: NumPy integers).
+// The %apply'd typedefs above copied SWIG's typemaps, so we list them too.
+%typemap(python,in) int, BOOL {
+	if (!PyArg_Parse($source, "i", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) long, LONG {
+	if (!PyArg_Parse($source, "l", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) short, unsigned short, WORD {
+	if (!PyArg_Parse($source, "h", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) char {
+	if (!PyArg_Parse($source, "c", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) float {
+	if (!PyArg_Parse($source, "f", &$target))
+		SWIG_fail;
+}
+
 // Override the SWIG default for this.
 %typemap(python,out) PyObject *{
 	if ($source==NULL) return NULL; // get out now!
