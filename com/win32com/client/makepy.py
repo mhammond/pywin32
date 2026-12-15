@@ -18,11 +18,9 @@
 This module is concerned only with the actual writing of
 a .py file.  It draws on the @build@ module, which builds
 the knowledge of a COM interface.
-
 """
 
-usageHelp = """ \
-
+usageHelp = """
 Usage:
 
   makepy.py [-i] [-v|q] [-h] [-u] [-o output_file] [-d] [typelib, ...]
@@ -61,9 +59,9 @@ Examples:
 
     Generate support for the type library with the specified description
     (in this case, the MS Excel object model).
-
 """
 
+import copy
 import importlib
 import os
 import sys
@@ -90,7 +88,7 @@ def ShowInfo(spec):
             )
         except pythoncom.com_error:  # May be badly registered.
             sys.stderr.write(
-                "Warning - could not load registered typelib '%s'\n" % (tlbSpec.clsid)
+                f"Warning - could not load registered typelib '{tlbSpec.clsid}'\n"
             )
             tlb = None
 
@@ -101,21 +99,17 @@ def ShowInfo(spec):
         desc = tlbSpec.desc
         if desc is None:
             if tlb is None:
-                desc = "<Could not load typelib %s>" % (tlbSpec.dll)
+                desc = f"<Could not load typelib {tlbSpec.dll}>"
             else:
                 desc = tlb.GetDocumentation(-1)[0]
         print(desc)
         print(
-            " {}, lcid={}, major={}, minor={}".format(
-                tlbSpec.clsid, tlbSpec.lcid, tlbSpec.major, tlbSpec.minor
-            )
+            f" {tlbSpec.clsid}, lcid={tlbSpec.lcid}, major={tlbSpec.major}, minor={tlbSpec.minor}"
         )
         print(" >>> # Use these commands in Python code to auto generate .py support")
         print(" >>> from win32com.client import gencache")
         print(
-            " >>> gencache.EnsureModule('{}', {}, {}, {})".format(
-                tlbSpec.clsid, tlbSpec.lcid, tlbSpec.major, tlbSpec.minor
-            )
+            f" >>> gencache.EnsureModule('{tlbSpec.clsid}', {tlbSpec.lcid}, {tlbSpec.major}, {tlbSpec.minor})"
         )
 
 
@@ -144,7 +138,7 @@ class SimpleProgress(genpy.GeneratorProgress):
             sys.stderr.write(desc + "\n")
 
     def LogBeginGenerate(self, filename):
-        self.VerboseProgress("Generating to %s" % filename, 1)
+        self.VerboseProgress(f"Generating to {filename}", 1)
 
     def LogWarning(self, desc):
         self.VerboseProgress("WARNING: " + desc, 1)
@@ -210,13 +204,13 @@ def GetTypeLibsForSpec(arg):
                 except pythoncom.com_error:
                     pass
             if len(tlbs) == 0:
-                print("Could not locate a type library matching '%s'" % (arg))
+                print(f"Could not locate a type library matching '{arg}'")
             for spec in tlbs:
                 # Version numbers not always reliable if enumerated from registry.
                 # (as some libs use hex, other's don't.  Both examples from MS, of course.)
                 if spec.dll is None:
                     tlb = pythoncom.LoadRegTypeLib(
-                        spec.clsid, spec.major, spec.minor, spec.lcid
+                        spec.clsid, *spec.GetVersion(), spec.lcid
                     )
                 else:
                     tlb = pythoncom.LoadTypeLib(spec.dll)
@@ -262,14 +256,15 @@ def GenerateFromTypeLibSpec(
         if typelibInfo.dll is None:
             # Version numbers not always reliable if enumerated from registry.
             tlb = pythoncom.LoadRegTypeLib(
-                typelibInfo.clsid,
-                typelibInfo.major,
-                typelibInfo.minor,
-                typelibInfo.lcid,
+                typelibInfo.clsid, *typelibInfo.GetVersion(), typelibInfo.lcid
             )
         else:
             tlb = pythoncom.LoadTypeLib(typelibInfo.dll)
-        typelibs = [(tlb, typelibInfo)]
+        # Name the generated module after what was really loaded, like gencache expects.
+        # Registry versions may be unparsed strings, and COM may load a newer minor version.
+        spec = copy.copy(typelibInfo)
+        spec.FromTypelib(tlb)
+        typelibs = [(tlb, spec)]
     elif hasattr(typelibInfo, "GetLibAttr"):
         # A real typelib object!
         # Could also use isinstance(typelibInfo, PyITypeLib) instead, but PyITypeLib is not directly exposed by pythoncom.

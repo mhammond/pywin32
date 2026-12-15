@@ -165,8 +165,6 @@ class T(unittest.TestCase):
         item2 = hl.listControl.GetNextVisibleItem(item)
         self.assertIn("Runs and tests", str(hl.listControl.GetItem(item2)))
 
-    # Fixed by mhammond/pywin32#2844 . An unexpected success fails the run: remove this once it's merged.
-    @unittest.expectedFailure
     def test_combrowse_registered_typelibs(self):
         """COM browser lists each registered type library once, under its latest version"""
         from win32com.client import combrowse

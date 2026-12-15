@@ -2,11 +2,9 @@
 
 import multiprocessing
 import os
-import platform
 import shutil
 import sys
 import traceback
-import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -18,9 +16,6 @@ from win32com.client import gencache, makepy, selecttlb
 # The "OLE Automation" type library ships with every Windows install
 STDOLE_TLB = "stdole2.tlb"
 MISSING_TLB = "pywin32-test-does-not-exist.tlb"
-
-# Fixed by mhammond/pywin32#2844 . An unexpected success fails the run: remove this once it's merged.
-fixed_by_typelib_version_parsing = unittest.expectedFailure
 
 
 def GetStdOleAttr():
@@ -42,11 +37,9 @@ def TestBuildAll(verbose=True):
             print(f"{info.desc} ({info.dll})")
         try:
             makepy.GenerateFromTypeLibSpec(info)
-            #          sys.stderr.write("Attr typeflags for coclass referenced object %s=%d (%d), typekind=%d\n" % (name, refAttr.wTypeFlags, refAttr.wTypeFlags & pythoncom.TYPEFLAG_FDUAL,refAttr.typekind))
             num += 1
         except pythoncom.com_error as details:
-            # Ignore these 2 errors, as the are very common and can obscure
-            # useful warnings.
+            # Ignore these 2 errors, as the are very common and can obscure useful warnings.
             if details.hresult not in [
                 winerror.TYPE_E_CANTLOADLIBRARY,
                 winerror.TYPE_E_LIBNOTREGISTERED,
@@ -61,10 +54,9 @@ def TestBuildAll(verbose=True):
             traceback.print_exc()
             failed.append(info.desc)
         if makepy.bForDemandDefault:
-            # This only builds enums etc by default - build each
-            # interface manually
-            tinfo = (info.clsid, info.lcid, info.major, info.minor)
-            mod = gencache.EnsureModule(info.clsid, info.lcid, info.major, info.minor)
+            # This only builds enums etc by default - build each interface manually
+            tinfo = (info.clsid, info.lcid, *info.GetVersion())
+            mod = gencache.EnsureModule(*tinfo)
             for name in mod.NamesToIIDMap:
                 makepy.GenerateChildFromTypeLibSpec(name, tinfo)
     return num, failed
@@ -79,14 +71,9 @@ def _EnsureModuleForDemand(tinfo):
 
 
 class TestBuildAllTypelibs(win32com.test.util.TestCase):
-    # The windows-11-arm GitHub runner image registers a type library with no file ("Help Service 1.0 Type Library"),
-    # whose registry versions makepy passed to LoadRegTypeLib as strings.
-    @(
-        fixed_by_typelib_version_parsing
-        if platform.machine() == "ARM64"
-        else lambda test: test
-    )
     def testBuildAll(self):
+        # This used to fail on type libraries registered without a file, as makepy passed their registry versions
+        # to LoadRegTypeLib as strings. The windows-11-arm GitHub runner image has one ("Help Service 1.0 Type Library").
         _num, failed = TestBuildAll(verbose=False)
         self.assertEqual(failed, [], "makepy failed on these type libraries")
 
@@ -110,7 +97,6 @@ class TestEnsureModuleConcurrency(win32com.test.util.TestCase):
             pool.map(_EnsureModuleForDemand, [tinfo] * nprocs)
 
 
-@fixed_by_typelib_version_parsing
 class TestParseTypelibVersion(win32com.test.util.TestCase):
     def testHex(self):
         self.assertEqual(selecttlb.ParseTypelibVersion("1.0"), (1, 0))
@@ -127,7 +113,6 @@ class TestParseTypelibVersion(win32com.test.util.TestCase):
                     selecttlb.ParseTypelibVersion(version)
 
 
-@fixed_by_typelib_version_parsing
 class TestTypelibSpecGetVersion(win32com.test.util.TestCase):
     def setUp(self):
         self.clsid = str(pythoncom.CreateGuid())
@@ -159,7 +144,6 @@ class TestTypelibSpecGetVersion(win32com.test.util.TestCase):
 
 
 class TestSelectTlb(win32com.test.util.TestCase):
-    @fixed_by_typelib_version_parsing
     def testVersions(self):
         _clsid, _lcid, major, minor = GetStdOleAttr()
         register = win32com.test.util.RegisterTypelibForCurrentUser
@@ -184,7 +168,6 @@ class TestSelectTlb(win32com.test.util.TestCase):
         self.assertNotIn("pywin32 test not hex unloadable", items)
 
 
-@fixed_by_typelib_version_parsing
 class TestGenerateFromTypeLibSpec(win32com.test.util.TestCase):
     def setUp(self):
         self.clsid, self.lcid, self.major, self.minor = GetStdOleAttr()

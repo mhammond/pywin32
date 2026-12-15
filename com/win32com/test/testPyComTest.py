@@ -23,6 +23,7 @@ from win32com.client import (
     constants,
     gencache,
     register_record_class,
+    selecttlb,
 )
 from win32com.universal import RegisterInterfaces
 from win32process import GetProcessMemoryInfo
@@ -813,6 +814,16 @@ def TestGenerated():
     # Make sure CastTo works - even though it is only casting it to itself!
     o2 = CastTo(o, "IPyCOMTest")
     assert o == o2, "CastTo should have returned the same object"
+    # Also when given the type library, with its version as selecttlb.EnumTlbs (hex strings)
+    # and selecttlb.SelectTlb (integers) give it
+    for major, minor in (("1", "1"), (1, 1)):
+        typelib = selecttlb.TypelibSpec(
+            "{6BCDCB60-5605-11D0-AE5F-CADD4C000000}", 0, major, minor
+        )
+        o2 = CastTo(o, "IPyCOMTest", typelib)
+        assert o == o2, (
+            f"CastTo with version {major!r}.{minor!r} should have returned the same object"
+        )
 
     # Do the connection point thing...
     # Create a connection object.

@@ -168,7 +168,7 @@ def CastTo(ob, target, typelib=None):
         typelib is not None
     ):  # caller specified target typelib (TypelibSpec). See e.g. selecttlb.EnumTlbs().
         mod = gencache.MakeModuleForTypelib(
-            typelib.clsid, typelib.lcid, int(typelib.major, 16), int(typelib.minor, 16)
+            typelib.clsid, typelib.lcid, *typelib.GetVersion()
         )
         if not hasattr(mod, target):
             raise ValueError(
