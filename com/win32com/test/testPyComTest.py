@@ -8,6 +8,8 @@ import datetime
 import decimal
 import gc
 import os
+import platform
+import sysconfig
 import time
 
 import pythoncom
@@ -633,9 +635,6 @@ def TestNestedArrays(o):
 
 
 def TestGenerated():
-    import platform
-    import sysconfig
-
     # Create an instance of the server.
     from win32com.client.gencache import EnsureDispatch
 

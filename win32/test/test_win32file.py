@@ -4,6 +4,7 @@ import random
 import shutil
 import socket
 import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -474,6 +475,12 @@ class TestOverlapped(unittest.TestCase):
             self.assertFalse(t.is_alive(), "thread didn't finish")
 
     @expected_failure_if_never_freed  # The dropped OVERLAPPED must be freed for GetQueuedCompletionStatus to notice it's dead
+    @unittest.skipIf(
+        sysconfig.get_platform() == "win-arm64"
+        and not sysconfig.get_config_var("Py_GIL_DISABLED"),
+        # GetQueuedCompletionStatus can only guess from the freed memory, which the heap reuses differently on ARM64
+        "Freed OVERLAPPED isn't detected on ARM64 GIL builds",
+    )
     def testCompletionPortsNonQueuedBadReference(self):
         self.testCompletionPortsNonQueued(True)
 
