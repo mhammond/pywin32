@@ -1,4 +1,3 @@
-target-version = "py39" # Target the oldest supported version
 # This file is not UTF-8
 extend-exclude = ["pythonwin/pywin/test/_dbgscript.py"]
 
