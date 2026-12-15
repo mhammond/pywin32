@@ -85,13 +85,17 @@ copied to the root of your Python install and some changes made to HKCU). If you
 an elevated process, it will be global for the machine (files will be copied to System32, HKLM
 will be changed, etc)
 
-### Installing for MingGW/msys2
+### Installing for MinGW/MSYS2
 
-The folks at <https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-python-pywin32> are graciously keeping an updated set of patches to install pywin32 for MingGW/msys2.
+Install the package hosted by [MINGW-packages](https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-python-pywin32) (see [mingw-w64-python-pywin32](https://packages.msys2.org/base/mingw-w64-python-pywin32)), from the MSYS2 shell of your environment:
 
-We'd suggest installing from <https://packages.msys2.org/base/mingw-w64-python-pywin32> `pacman -S mingw-w64-python-pywin32`.
+```shell
+pacman -S ${MINGW_PACKAGE_PREFIX}-python-pywin32
+```
 
-We're open to seeing these patches be upstreamed in pywin32 if they can be tested automatically on the CI.
+pywin32 builds from source with MinGW-w64 (GCC or Clang) without any patches, and the MinGW build runs on our CI. Pythonwin (`win32ui`, `win32uiole`, `dde` and `Pythonwin.exe`) requires MFC, which is only available with MSVC, so it isn't included.
+
+Problems building pywin32 with MinGW should be [reported here](https://github.com/mhammond/pywin32/issues). Packaging issues (availability, versions, environments) belong in [MINGW-packages](https://github.com/msys2/MINGW-packages/issues).
 
 ### Running as a Windows Service
 
@@ -149,14 +153,14 @@ Then follow the [Build](/build_env.md#build) instructions for the build itself (
 ## Release process
 
 The following steps are performed when making a new release - this is mainly
-to form a checklist so @mhammond doesn't forget what to do :)
+to form a checklist so @mhammond doesn't forget what to do 😄
 
 Since build 307 the release process is based on the artifacts created by Github actions.
 
 * Ensure CHANGES.md has everything worth noting. Update the header to reflect
   the about-to-be released build and date, commit it.
 
-* Update setup.py with the new build number. Update CHANGES.md to have a new heading
+* Update `version` in `pyproject.toml` with the new build number. Update CHANGES.md to have a new heading
   section for the next unreleased version. (ie, a new, empty "Coming in build XXX, as yet unreleased"
   section)
 
@@ -168,7 +172,7 @@ Since build 307 the release process is based on the artifacts created by Github 
 
 * Create a new git tag for the release.
 
-* Update setup.py with the new build number + ".1" (eg, 123.1), to ensure
+* Update `version` in `pyproject.toml` with the new build number + ".1" (eg, 123.1), to ensure
   future test builds aren't mistaken for the real release.
 
 * Make sure everything is pushed to GitHub, including the tag (ie,
@@ -178,37 +182,6 @@ Since build 307 the release process is based on the artifacts created by Github 
 
 <details>
 <summary>
-
-### Older Manual Release Process
-
-</summary>
-
-This is the old process used when a local dev environment was used to create
-the builds. Build 306 was the last released with this process.
-
-* Ensure CHANGES.md has everything worth noting. Update the header to reflect
-  the about-to-be released build and date, commit it.
-
-* Update setup.py with the new build number.
-
-* Execute `make_all.bat`, wait forever, test the artifacts.
-
-* Upload .whl artifacts to pypi - we do this before pushing the tag because they might be
-  rejected for an invalid `README.md`. Done via `py -3.? -m twine upload dist/*XXX*.whl`.
-
-* Commit setup.py (so the new build number is in the repo), create a new git tag
-
-* Upload the .exe installers to GitHub.
-
-* Update setup.py with the new build number + ".1" (eg, 123.1), to ensure
-  future test builds aren't mistaken for the real release.
-
-* Make sure everything is pushed to GitHub, including the tag (ie,
-  `git push --tags`)
-
-* Send mail to python-win32
-
-</details>
 
 ## Versioning
 

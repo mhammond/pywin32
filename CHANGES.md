@@ -18,6 +18,30 @@ As of build 305, installation .exe files have been deprecated; see
 Coming in build 313, as yet unreleased
 --------------------------------------
 
+### adodbapi
+
+* Fixed bugs reported on adodbapi's old SourceForge tracker (mhammond#2840):
+  * A `datetime` parameter with a sub-second part raised "Application uses a value of the wrong type". Milliseconds are now kept. (SF #17)
+  * `callproc()` on a missing stored procedure, or one without EXECUTE permission, raised "You must supply -1 parameters" instead of the server's error. (SF #23)
+  * Setting `connection.autocommit = False` did not begin a transaction, so `commit()` failed with "No transaction is active". (SF #25)
+  * An empty string parameter was stored as a single space. (SF #27)
+  * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
+* `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
+* `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
+
+### pywin32
+
+* Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
+* `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
+* Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
+* Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
+* Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
+* Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
+* Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
+* Fixed `win32clipboard.SetClipboardData` raising "The handle is invalid" or crashing when given `str`/`bytes` data that `int()` can parse (eg, `"201920"`); such data was tried as a memory handle before being treated as data (mhammond#2132, [@msromike][msromike])
+* Passing `str`, `bytes`, another buffer object or a `float` where a handle is expected now emits a `FutureWarning`; the release after next (two releases from this one) will raise `TypeError`. Any value that `int()` could parse was silently used as a memory address, and a `float` was silently truncated (mhammond#2132, [@msromike][msromike])
+* Fixed `win32clipboard.SetClipboardData` dropping the last byte of `bytearray` or `memoryview` data sent as a text format; the terminator was only added for `bytes` (mhammond#2132, [@msromike][msromike])
+* pywin32 now fully builds from source using MinGW, GCC and Clang. As well as on case-sensitive systems. ([All changes](https://github.com/mhammond/pywin32/pulls?q=label%3AMinGW+merged%3A%3C2026-10-29), [@Avasam][Avasam])
 * Pythonwin: Fixed "Check" (Ctrl+Shift+C) raising `UnicodeDecodeError` on files not encoded in the system locale encoding. It now respects the file's encoding declaration, defaulting to UTF-8 (mhammond#667, [@Avasam][Avasam])
 * Fixed `win32evtlogutil.FeedEventLogRecords`'s `feeder` callback param never being called (mhammond#2807, [@Avasam][Avasam])
 * Fixed `Pythonwin.exe` silently exiting with code 1 when started without a console and with `PYTHONFAULTHANDLER` or `PYTHONDEVMODE` set (mhammond#2504, [@Avasam][Avasam])
@@ -517,6 +541,7 @@ for them.
 [maxim-krikun]: https://github.com/maxim
 [MohammedAlkindi]: https://github.com/MohammedAlkindi
 [Mscht]: https://github.com/Mscht
+[msromike]: https://github.com/msromike
 [nbbeatty]: https://github.com/nbbeatty
 [ravik453]: https://github.com/ravik453
 [saaketp]: https://github.com/saaketp

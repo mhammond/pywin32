@@ -26,6 +26,7 @@ pywin_path = next(iter(pywin.__path__))
 pythonwinpy_path = os.path.dirname(pywin_path) + "\\start_pythonwin.py"
 Object = argparse.Namespace
 _indebugger = "pywin.debugger" in sys.modules
+teared_down = False
 
 
 def read_file(*args, **kw):
@@ -55,7 +56,7 @@ class T(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         global teared_down
-        teared_down = 1
+        teared_down = True
         if user_interaction:
             print("-- Interact, then close the window for continuing the tests!")
             cls.app.Run()
@@ -82,9 +83,7 @@ class T(unittest.TestCase):
         # open my own source file and check the text content
         scriptutils.JumpToDocument(__file__)
         if user_interaction:
-            win32ui.MessageBox(
-                f"Hello from test_pydocs() args={sys.argv} {os.getcwd()}"
-            )
+            win32ui.MessageBox(f"Hello from test_pydocs() {sys.argv=} {os.getcwd()}")
         v = scriptutils.GetActiveEditControl()
         self.assertEqual(file_abs, v.GetDocument().GetPathName())
         t = v.GetTextRange()
@@ -165,6 +164,32 @@ class T(unittest.TestCase):
         self.assertIn("TestCase", hl.ItemFromHandle(item).GetText())
         item2 = hl.listControl.GetNextVisibleItem(item)
         self.assertIn("Runs and tests", str(hl.listControl.GetItem(item2)))
+
+    # Fixed by mhammond/pywin32#2844 . An unexpected success fails the run: remove this once it's merged.
+    @unittest.expectedFailure
+    def test_combrowse_registered_typelibs(self):
+        """COM browser lists each registered type library once, under its latest version"""
+        from win32com.client import combrowse
+        from win32com.test.util import RegisterTypelibForCurrentUser
+
+        hex_clsid = RegisterTypelibForCurrentUser(
+            self,
+            {
+                "2.9": "pywin32 test 2.9",
+                "2.a": "pywin32 test 2.a",
+                "2.c": "pywin32 test 2.c",
+            },
+        )
+        not_hex_clsid = RegisterTypelibForCurrentUser(self, {"CS2": "pywin32 test CS2"})
+
+        items = combrowse.HLIHeadingRegisterdTypeLibs().GetSubList()
+        names = {item.myobject: item.name for item in items}
+        # Latest version as hex, with its own name
+        self.assertEqual(names.get((hex_clsid, "2.c")), "pywin32 test 2.c")
+        self.assertNotIn((hex_clsid, "2.9"), names)
+        self.assertNotIn((hex_clsid, "2.a"), names)
+        # Still listed
+        self.assertEqual(names.get((not_hex_clsid, "CS2")), "pywin32 test CS2")
 
     def test_options_propsheet(self):
         """Check Pythonwin options property sheet"""
@@ -474,7 +499,7 @@ if __name__ == "__main__":
         ts = unittest.TestSuite((t,))  # suite needed for setUpClass() !?
         ##ts = unittest.TestLoader().loadTestsFromTestCase(T)
         _tests = ts._tests[:]
-        r = ts.debug()
+        ts.debug()
         t.assertTrue(teared_down)
         print(_tests, "ok!")
         sys.exit()

@@ -1,4 +1,4 @@
-"""db_print.py -- a simple demo for ADO database reads."""
+"""A simple demo for ADO database reads."""
 
 import sys
 
@@ -39,23 +39,28 @@ else:
     # make a cursor on the connection
     with con.cursor() as c:
         # run an SQL statement on the cursor
-        sql = "select * from %s" % kw_args["table_name"]
-        print('performing query="%s"' % sql)
+        sql = f"select * from {kw_args['table_name']}"
+        print(f'performing query="{sql}"')
         c.execute(sql)
 
         # check the results
-        print(
-            'result rowcount shows as= %d. (Note: -1 means "not known")' % (c.rowcount,)
-        )
-        print("")
+        print(f'result rowcount shows as= {c.rowcount}. (Note: -1 means "not known")')
+        print()
         print("result data description is:")
         print("            NAME Type         DispSize IntrnlSz Prec Scale Null?")
         for d in c.description:
             print(
-                ("%16s %-12s %8s %8d %4d %5d %s")
-                % (d[0], adc.adTypeNames[d[1]], d[2], d[3], d[4], d[5], bool(d[6]))
+                "{:>16} {:<12} {!s:>8} {:>8} {:>4} {:>5} {}".format(  # noqa: UP032
+                    d[0],
+                    adc.adTypeNames[d[1]],
+                    d[2],
+                    d[3],
+                    d[4],
+                    d[5],
+                    bool(d[6]),
+                )
             )
-        print("")
+        print()
         print("str() of first five records are...")
 
         # get the results
@@ -65,8 +70,8 @@ else:
         for rec in db:
             print(rec)
 
-        print("")
+        print()
         print("repr() of next row is...")
         print(repr(c.fetchone()))
-        print("")
+        print()
 con.close()
