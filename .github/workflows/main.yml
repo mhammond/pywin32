@@ -120,10 +120,22 @@ jobs:
         # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
         run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
 
+      # Optional dependencies some tests use. Wheels only to avoid accidental slow sdist
+      - name: Install test dependencies
+        run: "pip install --only-binary=:all: numpy"
+
       - name: Run tests
+        # The Visual Studio developer environment, for this step only, provides `midl`
+        # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
+        #
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
+          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
+          #
+          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
