@@ -40,6 +40,8 @@
   "mesonbuild.buildFolder": "build/meson-win-amd64",
   // Otherwise it runs a native `meson setup` on open, without the cross file
   "mesonbuild.configureOnOpen": false,
+  // Keep multi-line arrays as written (eg: pyproject.toml's dependency-groups) instead of joining short ones
+  "evenBetterToml.formatter.arrayAutoCollapse": false,
   "[github-actions-workflow]": {
     "editor.defaultFormatter": "redhat.vscode-yaml"
   },

@@ -26,6 +26,10 @@ Coming in build 313, as yet unreleased
 ### pywin32
 
 * pywin32 now builds with [meson-python](https://mesonbuild.com/meson-python/) instead of setuptools. Rebuilds only recompile what changed, including everything that includes a changed header. Building for another architecture than your machine's (32-bit, ARM64) now goes through the MSVC environment and, for ARM64, a Meson cross file: see [build_env.md](build_env.md#build). ([@Avasam][Avasam])
+* Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
+* `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
+* Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
+* Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])

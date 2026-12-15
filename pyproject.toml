@@ -4,32 +4,36 @@ build-backend = "mesonpy"
 
 [project]
 name = "pywin32"
-# The build number. Static, so uv can resolve the project without building it (meson.build reads it).
+# The build number. Static, so uv can resolve the project without building it.
 # For a release, see the "Release process" in README.md
 version = "312.1"
 description = "Python for Windows Extensions"
 readme = "README.md"
 authors = [{ name = "Mark Hammond (et al)", email = "mhammond@skippinet.com.au" }]
 requires-python = ">=3.9"
-# All licenses for the *distribution*, as an SPDX license expression:
+# `license` must contain all licenses for the *distribution*, as an SPDX license expression:
 # - PSF-2.0: project root (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
 # - BSD-3-Clause: Pythonwin, com, win32, win32com, win32comext, pywin32_system32 (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
 # - (PSF-2.0 OR BSD-3-Clause): isapi, https://github.com/mhammond/pywin32/issues/1744#issuecomment-917368167
 # - Python-2.0.1: IDLE (bundled with Pythonwin)
 # - MIT: MAPI
 # - LGPL-2.1-or-later: ADO DB-API
+# See:
 # https://packaging.python.org/en/latest/specifications/pyproject-toml/#license
+# https://packaging.python.org/en/latest/specifications/core-metadata/#core-metadata-license-expression
+# https://packaging.python.org/en/latest/specifications/license-expression/
 license = "PSF-2.0 AND BSD-3-Clause AND (PSF-2.0 OR BSD-3-Clause) AND Python-2.0.1 AND MIT AND LGPL-2.1-or-later"
-# Listed rather than globbed, so nothing from a virtual environment or build directory slips in
+# Once there is a way to express the project's own license separately,
+# see https://discuss.python.org/t/expressing-project-vs-distribution-licenses-post-pep-639, it would be something like:
+# project-license = "PSF-2.0"
+# PEP 639 globs have no exclude syntax. Rooting them in source directories keeps virtual environments, build/ and dist/ out.
 license-files = [
-  "adodbapi/license.txt",
-  "com/License.txt",
-  "com/win32comext/mapi/src/MAPIStubLibrary/LICENSE",
+  "adodbapi/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "com/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "com/win32comext/mapi/NOTICE.md", # mapi and exchange extensions statically link the MIT MAPIStubLibrary
+  "pythonwin/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "win32/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
   "isapi/README.txt",
-  "pythonwin/License.txt",
-  "pythonwin/Scintilla/License.txt",
-  "pythonwin/pywin/idle/LICENSE.txt",
-  "win32/License.txt",
 ]
 classifiers = [
   "Environment :: Win32 (MS Windows)",

@@ -1,15 +1,20 @@
+from __future__ import annotations
+
 import logging
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import winreg
+from collections.abc import Mapping
 
 import pythoncom
 import pywin32_testutil
 import pywintypes
 import win32api
 import win32com
+import win32con
 import winerror
 from pythoncom import _GetGatewayCount, _GetInterfaceCount
 from win32com.shell.shell import IsUserAnAdmin
@@ -75,15 +80,42 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         # them the same way as "real" errors.
         raise pythoncom.com_error(winerror.CO_E_CLASSSTRING, msg, None, -1)
     # so theoretically we are able to register it.
-    cmd = f'{win32api.GetModuleFileName(0)} "{filename}" --unattended > nul 2>&1'
+    cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
-        # print(cmd)
-    rc = os.system(cmd)
-    if rc:
-        print("Registration command was:")
-        print(cmd)
-        raise RuntimeError("Registration of engine '%s' failed" % filename)
+    result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError(
+            f"Registration of engine '{filename}' failed with exit code {result.returncode}\n"
+            f"Command: {subprocess.list2cmdline(cmd)}\n"
+            f"Output:\n{result.stdout}{result.stderr}"
+        )
+
+
+def RegisterTypelibForCurrentUser(
+    testcase: unittest.TestCase, versions: Mapping[str, str], dll: str | None = None
+) -> str:
+    """Register a fake type library until the end of the test.
+
+    It is registered for the current user, which HKEY_CLASSES_ROOT includes, so no administrator is needed.
+    `versions` maps registry version keys (they should be hex "major.minor") to descriptions.
+    Returns the type library's CLSID.
+    """
+    clsid = str(pythoncom.CreateGuid())
+    path = rf"Software\Classes\TypeLib\{clsid}"
+    testcase.addCleanup(win32api.RegDeleteTree, win32con.HKEY_CURRENT_USER, path)
+    for version, desc in versions.items():
+        win32api.RegSetValue(
+            win32con.HKEY_CURRENT_USER, rf"{path}\{version}", win32con.REG_SZ, desc
+        )
+        if dll is not None:
+            win32api.RegSetValue(
+                win32con.HKEY_CURRENT_USER,
+                rf"{path}\{version}\0\win32",
+                win32con.REG_SZ,
+                dll,
+            )
+    return clsid
 
 
 def ExecuteShellCommand(

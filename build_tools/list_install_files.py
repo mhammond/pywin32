@@ -83,7 +83,7 @@ DATA_PATTERNS = [
     "com/win32com/test/*.idl",
     "com/win32com/test/*.js",
     "com/win32com/test/*.sct",
-    "com/win32com/test/*.txt",
+    "com/win32com/test/*.md",
     "com/win32com/test/*.vbs",
     "com/win32com/test/*.xsl",
     # win32com docs
