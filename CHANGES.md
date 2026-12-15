@@ -20,11 +20,21 @@ Coming in build 313, as yet unreleased
 
 ### adodbapi
 
+* Fixed bugs reported on adodbapi's old SourceForge tracker (mhammond#2840):
+  * A `datetime` parameter with a sub-second part raised "Application uses a value of the wrong type". Milliseconds are now kept. (SF #17)
+  * `callproc()` on a missing stored procedure, or one without EXECUTE permission, raised "You must supply -1 parameters" instead of the server's error. (SF #23)
+  * Setting `connection.autocommit = False` did not begin a transaction, so `commit()` failed with "No transaction is active". (SF #25)
+  * An empty string parameter was stored as a single space. (SF #27)
+  * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
 ### pywin32
 
+* Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
+* `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
+* Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
+* Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
