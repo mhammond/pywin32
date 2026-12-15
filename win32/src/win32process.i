@@ -1007,7 +1007,7 @@ static PyObject *MySetThreadAffinityMask(PyObject *self, PyObject *args)
 %native(SetThreadAffinityMask) MySetThreadAffinityMask;
 
 // Special result handling for SuspendThread and ResumeThread
-%typedef DWORD DWORD_SR_THREAD
+%inline %{ typedef DWORD DWORD_SR_THREAD; %}
 %typemap(python,out) DWORD_SR_THREAD {
 	$target = PyLong_FromLong($source);
 }
@@ -1015,9 +1015,9 @@ static PyObject *MySetThreadAffinityMask(PyObject *self, PyObject *args)
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source==-1)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if ($1==-1)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
@@ -1497,14 +1497,14 @@ PyObject *PyIsWow64Process(PyObject *self, PyObject *args)
 }
 %}
 
-%typedef VOID *LONG_VOIDPTR;
+%inline %{ typedef VOID *LONG_VOIDPTR; %}
 %typemap(python,except) LONG_VOIDPTR {
 	Py_BEGIN_ALLOW_THREADS
 	$function
 	Py_END_ALLOW_THREADS
-	if ($source==0)  {
-		$cleanup;
-		return PyWin_SetAPIError("$name");
+	if ($1==0)  {
+		PyWin_SetAPIError("$name");
+		SWIG_fail;
 	}
 }
 
@@ -1615,76 +1615,76 @@ PyObject *PyWriteProcessMemory(PyObject *self, PyObject *args)
 #endif
 %}
 
-#define CREATE_SUSPENDED CREATE_SUSPENDED
+%constant long CREATE_SUSPENDED = CREATE_SUSPENDED;
 
-#define MAXIMUM_PROCESSORS MAXIMUM_PROCESSORS
+%constant long MAXIMUM_PROCESSORS = MAXIMUM_PROCESSORS;
 
-#define THREAD_PRIORITY_ABOVE_NORMAL THREAD_PRIORITY_ABOVE_NORMAL // Indicates 1 point above normal priority for the priority class.
-#define THREAD_PRIORITY_BELOW_NORMAL THREAD_PRIORITY_BELOW_NORMAL // Indicates 1 point below normal priority for the priority class.
-#define THREAD_PRIORITY_HIGHEST THREAD_PRIORITY_HIGHEST // Indicates 2 points above normal priority for the priority class.
-#define THREAD_PRIORITY_IDLE THREAD_PRIORITY_IDLE // Indicates a base priority level of 1 for IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, or HIGH_PRIORITY_CLASS processes, and a base priority level of 16 for REALTIME_PRIORITY_CLASS processes.
-#define THREAD_PRIORITY_LOWEST THREAD_PRIORITY_LOWEST // Indicates 2 points below normal priority for the priority class.
-#define THREAD_PRIORITY_NORMAL THREAD_PRIORITY_NORMAL // Indicates normal priority for the priority class.
-#define THREAD_PRIORITY_TIME_CRITICAL THREAD_PRIORITY_TIME_CRITICAL // Indicates a base priority level of 15 for IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, or HIGH_PRIORITY_CLASS processes, and a base priority level of 31 for REALTIME_PRIORITY_CLASS processes.
-#define THREAD_MODE_BACKGROUND_BEGIN THREAD_MODE_BACKGROUND_BEGIN
-#define THREAD_MODE_BACKGROUND_END THREAD_MODE_BACKGROUND_END
+%constant long THREAD_PRIORITY_ABOVE_NORMAL = THREAD_PRIORITY_ABOVE_NORMAL; // Indicates 1 point above normal priority for the priority class.
+%constant long THREAD_PRIORITY_BELOW_NORMAL = THREAD_PRIORITY_BELOW_NORMAL; // Indicates 1 point below normal priority for the priority class.
+%constant long THREAD_PRIORITY_HIGHEST = THREAD_PRIORITY_HIGHEST; // Indicates 2 points above normal priority for the priority class.
+%constant long THREAD_PRIORITY_IDLE = THREAD_PRIORITY_IDLE; // Indicates a base priority level of 1 for IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, or HIGH_PRIORITY_CLASS processes, and a base priority level of 16 for REALTIME_PRIORITY_CLASS processes.
+%constant long THREAD_PRIORITY_LOWEST = THREAD_PRIORITY_LOWEST; // Indicates 2 points below normal priority for the priority class.
+%constant long THREAD_PRIORITY_NORMAL = THREAD_PRIORITY_NORMAL; // Indicates normal priority for the priority class.
+%constant long THREAD_PRIORITY_TIME_CRITICAL = THREAD_PRIORITY_TIME_CRITICAL; // Indicates a base priority level of 15 for IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, or HIGH_PRIORITY_CLASS processes, and a base priority level of 31 for REALTIME_PRIORITY_CLASS processes.
+%constant long THREAD_MODE_BACKGROUND_BEGIN = THREAD_MODE_BACKGROUND_BEGIN;
+%constant long THREAD_MODE_BACKGROUND_END = THREAD_MODE_BACKGROUND_END;
 
-#define CREATE_DEFAULT_ERROR_MODE CREATE_DEFAULT_ERROR_MODE // The new process does not inherit the error mode of the calling process. Instead, CreateProcess gives the new process the current default error mode. An application sets the current default error mode by calling SetErrorMode.
+%constant long CREATE_DEFAULT_ERROR_MODE = CREATE_DEFAULT_ERROR_MODE; // The new process does not inherit the error mode of the calling process. Instead, CreateProcess gives the new process the current default error mode. An application sets the current default error mode by calling SetErrorMode.
 // This flag is particularly useful for multi-threaded shell applications that run with hard errors disabled.
 
-#define CREATE_NEW_CONSOLE CREATE_NEW_CONSOLE // The new process has a new console, instead of inheriting the parent's console. This flag cannot be used with the DETACHED_PROCESS flag.
+%constant long CREATE_NEW_CONSOLE = CREATE_NEW_CONSOLE; // The new process has a new console, instead of inheriting the parent's console. This flag cannot be used with the DETACHED_PROCESS flag.
 
-#define CREATE_NEW_PROCESS_GROUP CREATE_NEW_PROCESS_GROUP // The new process is the root process of a new process group. The process group includes all processes that are descendants of this root process. The process identifier of the new process group is the same as the process identifier, which is returned in the lpProcessInformation parameter. Process groups are used by the GenerateConsoleCtrlEvent function to enable sending a ctrl+c or ctrl+break signal to a group of console processes.
+%constant long CREATE_NEW_PROCESS_GROUP = CREATE_NEW_PROCESS_GROUP; // The new process is the root process of a new process group. The process group includes all processes that are descendants of this root process. The process identifier of the new process group is the same as the process identifier, which is returned in the lpProcessInformation parameter. Process groups are used by the GenerateConsoleCtrlEvent function to enable sending a ctrl+c or ctrl+break signal to a group of console processes.
 
-#define CREATE_SEPARATE_WOW_VDM CREATE_SEPARATE_WOW_VDM // Windows NT: This flag is valid only when starting a 16-bit Windows-based application. If set, the new process is run in a private Virtual DOS Machine (VDM). By default, all 16-bit Windows-based applications are run as threads in a single, shared VDM. The advantage of running separately is that a crash only kills the single VDM; any other programs running in distinct VDMs continue to function normally. Also, 16-bit Windows-based applications that are run in separate VDMs have separate input queues. That means that if one application hangs momentarily, applications in separate VDMs continue to receive input. The disadvantage of running separately is that it takes significantly more memory to do so. You should use this flag only if the user requests that 16-bit applications should run in them own VDM.
+%constant long CREATE_SEPARATE_WOW_VDM = CREATE_SEPARATE_WOW_VDM; // Windows NT: This flag is valid only when starting a 16-bit Windows-based application. If set, the new process is run in a private Virtual DOS Machine (VDM). By default, all 16-bit Windows-based applications are run as threads in a single, shared VDM. The advantage of running separately is that a crash only kills the single VDM; any other programs running in distinct VDMs continue to function normally. Also, 16-bit Windows-based applications that are run in separate VDMs have separate input queues. That means that if one application hangs momentarily, applications in separate VDMs continue to receive input. The disadvantage of running separately is that it takes significantly more memory to do so. You should use this flag only if the user requests that 16-bit applications should run in them own VDM.
 
-#define CREATE_SHARED_WOW_VDM CREATE_SHARED_WOW_VDM // Windows NT: The flag is valid only when starting a 16-bit Windows-based application. If the DefaultSeparateVDM switch in the Windows section of WIN.INI is TRUE, this flag causes the CreateProcess function to override the switch and run the new process in the shared Virtual DOS Machine.
+%constant long CREATE_SHARED_WOW_VDM = CREATE_SHARED_WOW_VDM; // Windows NT: The flag is valid only when starting a 16-bit Windows-based application. If the DefaultSeparateVDM switch in the Windows section of WIN.INI is TRUE, this flag causes the CreateProcess function to override the switch and run the new process in the shared Virtual DOS Machine.
 
-#define CREATE_UNICODE_ENVIRONMENT CREATE_UNICODE_ENVIRONMENT // If set, the environment block pointed to by lpEnvironment uses Unicode characters. If clear, the environment block uses ANSI characters.
-#define CREATE_BREAKAWAY_FROM_JOB CREATE_BREAKAWAY_FROM_JOB
-#define CREATE_PRESERVE_CODE_AUTHZ_LEVEL CREATE_PRESERVE_CODE_AUTHZ_LEVEL
-#define CREATE_NO_WINDOW CREATE_NO_WINDOW
+%constant long CREATE_UNICODE_ENVIRONMENT = CREATE_UNICODE_ENVIRONMENT; // If set, the environment block pointed to by lpEnvironment uses Unicode characters. If clear, the environment block uses ANSI characters.
+%constant long CREATE_BREAKAWAY_FROM_JOB = CREATE_BREAKAWAY_FROM_JOB;
+%constant long CREATE_PRESERVE_CODE_AUTHZ_LEVEL = CREATE_PRESERVE_CODE_AUTHZ_LEVEL;
+%constant long CREATE_NO_WINDOW = CREATE_NO_WINDOW;
 
 // If this flag is set, the calling process is treated as a debugger, and the new process is a process being debugged. The system notifies the debugger of all debug events that occur in the process being debugged.
 // If you create a process with this flag set, only the calling thread (the thread that called CreateProcess) can call the WaitForDebugEvent function.
-#define DEBUG_PROCESS DEBUG_PROCESS
+%constant long DEBUG_PROCESS = DEBUG_PROCESS;
 
-#define DEBUG_ONLY_THIS_PROCESS DEBUG_ONLY_THIS_PROCESS // If not set and the calling process is being debugged, the new process becomes another process being debugged by the calling process's debugger. If the calling process is not a process being debugged, no debugging-related actions occur.
+%constant long DEBUG_ONLY_THIS_PROCESS = DEBUG_ONLY_THIS_PROCESS; // If not set and the calling process is being debugged, the new process becomes another process being debugged by the calling process's debugger. If the calling process is not a process being debugged, no debugging-related actions occur.
 
-#define DETACHED_PROCESS DETACHED_PROCESS // For console processes, the new process does not have access to the console of the parent process. The new process can call the AllocConsole function at a later time to create a new console. This flag cannot be used with the CREATE_NEW_CONSOLE flag.
+%constant long DETACHED_PROCESS = DETACHED_PROCESS; // For console processes, the new process does not have access to the console of the parent process. The new process can call the AllocConsole function at a later time to create a new console. This flag cannot be used with the CREATE_NEW_CONSOLE flag.
 
-#define ABOVE_NORMAL_PRIORITY_CLASS ABOVE_NORMAL_PRIORITY_CLASS // Indicates a process that has priority above NORMAL_PRIORITY_CLASS but below HIGH_PRIORITY_CLASS.
-#define BELOW_NORMAL_PRIORITY_CLASS BELOW_NORMAL_PRIORITY_CLASS // Indicates a process that has priority above IDLE_PRIORITY_CLASS but below NORMAL_PRIORITY_CLASS.
-#define HIGH_PRIORITY_CLASS HIGH_PRIORITY_CLASS // Indicates a process that performs time-critical tasks that must be executed immediately for it to run correctly. The threads of a high-priority class process preempt the threads of normal-priority or idle-priority class processes. An example is the Task List, which must respond quickly when called by the user, regardless of the load on the system. Use extreme care when using the high-priority class, because a high-priority class CPU-bound application can use nearly all available cycles.
-#define IDLE_PRIORITY_CLASS IDLE_PRIORITY_CLASS // Indicates a process whose threads run only when the system is idle and are preempted by the threads of any process running in a higher priority class. An example is a screen saver. The idle priority class is inherited by child processes.
-#define NORMAL_PRIORITY_CLASS NORMAL_PRIORITY_CLASS // Indicates a normal process with no special scheduling needs.
-#define REALTIME_PRIORITY_CLASS REALTIME_PRIORITY_CLASS // Indicates a process that has the highest possible priority. The threads of a real-time priority class process preempt the threads of all other processes, including operating system processes performing important tasks. For example, a real-time process that executes for more than a very brief interval can cause disk caches not to flush or cause the mouse to be unresponsive.
+%constant long ABOVE_NORMAL_PRIORITY_CLASS = ABOVE_NORMAL_PRIORITY_CLASS; // Indicates a process that has priority above NORMAL_PRIORITY_CLASS but below HIGH_PRIORITY_CLASS.
+%constant long BELOW_NORMAL_PRIORITY_CLASS = BELOW_NORMAL_PRIORITY_CLASS; // Indicates a process that has priority above IDLE_PRIORITY_CLASS but below NORMAL_PRIORITY_CLASS.
+%constant long HIGH_PRIORITY_CLASS = HIGH_PRIORITY_CLASS; // Indicates a process that performs time-critical tasks that must be executed immediately for it to run correctly. The threads of a high-priority class process preempt the threads of normal-priority or idle-priority class processes. An example is the Task List, which must respond quickly when called by the user, regardless of the load on the system. Use extreme care when using the high-priority class, because a high-priority class CPU-bound application can use nearly all available cycles.
+%constant long IDLE_PRIORITY_CLASS = IDLE_PRIORITY_CLASS; // Indicates a process whose threads run only when the system is idle and are preempted by the threads of any process running in a higher priority class. An example is a screen saver. The idle priority class is inherited by child processes.
+%constant long NORMAL_PRIORITY_CLASS = NORMAL_PRIORITY_CLASS; // Indicates a normal process with no special scheduling needs.
+%constant long REALTIME_PRIORITY_CLASS = REALTIME_PRIORITY_CLASS; // Indicates a process that has the highest possible priority. The threads of a real-time priority class process preempt the threads of all other processes, including operating system processes performing important tasks. For example, a real-time process that executes for more than a very brief interval can cause disk caches not to flush or cause the mouse to be unresponsive.
 
 // Used with EnumProcessModulesEx
-#define LIST_MODULES_32BIT LIST_MODULES_32BIT
-#define LIST_MODULES_64BIT LIST_MODULES_64BIT
-#define LIST_MODULES_ALL LIST_MODULES_ALL
-#define LIST_MODULES_DEFAULT LIST_MODULES_DEFAULT
+%constant long LIST_MODULES_32BIT = LIST_MODULES_32BIT;
+%constant long LIST_MODULES_64BIT = LIST_MODULES_64BIT;
+%constant long LIST_MODULES_ALL = LIST_MODULES_ALL;
+%constant long LIST_MODULES_DEFAULT = LIST_MODULES_DEFAULT;
 
-#define STARTF_FORCEONFEEDBACK STARTF_FORCEONFEEDBACK
+%constant long STARTF_FORCEONFEEDBACK = STARTF_FORCEONFEEDBACK;
 // Indicates that the cursor is in feedback mode for two seconds after CreateProcess is called. If during those two seconds the process makes the first GUI call, the system gives five more seconds to the process. If during those five seconds the process shows a window, the system gives five more seconds to the process to finish drawing the window.
 // The system turns the feedback cursor off after the first call to GetMessage, regardless of whether the process is drawing.
-#define STARTF_FORCEOFFFEEDBACK STARTF_FORCEOFFFEEDBACK
+%constant long STARTF_FORCEOFFFEEDBACK = STARTF_FORCEOFFFEEDBACK;
 // Indicates that the feedback cursor is forced off while the process is starting. The normal cursor is displayed.
-#define STARTF_RUNFULLSCREEN STARTF_RUNFULLSCREEN
+%constant long STARTF_RUNFULLSCREEN = STARTF_RUNFULLSCREEN;
 // Indicates that the process should be run in full-screen mode, rather than in windowed mode.
 // This flag is only valid for console applications running on an x86 computer.
 
-#define STARTF_USECOUNTCHARS STARTF_USECOUNTCHARS
+%constant long STARTF_USECOUNTCHARS = STARTF_USECOUNTCHARS;
 // If this value is not specified, the dwXCountChars and dwYCountChars members are ignored.
-#define STARTF_USEFILLATTRIBUTE STARTF_USEFILLATTRIBUTE
+%constant long STARTF_USEFILLATTRIBUTE = STARTF_USEFILLATTRIBUTE;
 // If this value is not specified, the dwFillAttribute member is ignored.
-#define STARTF_USEPOSITION STARTF_USEPOSITION
+%constant long STARTF_USEPOSITION = STARTF_USEPOSITION;
 // If this value is not specified, the dwX and dwY members are ignored.
-#define STARTF_USESHOWWINDOW STARTF_USESHOWWINDOW
+%constant long STARTF_USESHOWWINDOW = STARTF_USESHOWWINDOW;
 // If this value is not specified, the wShowWindow member is ignored.
-#define STARTF_USESIZE STARTF_USESIZE
+%constant long STARTF_USESIZE = STARTF_USESIZE;
 // If this value is not specified, the dwXSize and dwYSize members are ignored.
-#define STARTF_USESTDHANDLES STARTF_USESTDHANDLES
+%constant long STARTF_USESTDHANDLES = STARTF_USESTDHANDLES;
 // Sets the standard input, standard output, and standard error handles for the process to the handles specified in the hStdInput, hStdOutput, and hStdError members of the STARTUPINFO structure. The CreateProcess function's fInheritHandles parameter must be set to TRUE for this to work properly.
 // If this value is not specified, the hStdInput, hStdOutput, and hStdError members of the STARTUPINFO structure are ignored.

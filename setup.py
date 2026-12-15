@@ -1,8 +1,4 @@
-from __future__ import annotations
-
-build_id = "312.1"  # may optionally include a ".{patchno}" suffix.
-
-__doc__ = """This is a distutils setup-script for the pywin32 extensions.
+"""This is a distutils setup-script for the pywin32 extensions.
 
 The canonical source of truth for supported versions and build environments
 is [the GitHub CI](https://github.com/mhammond/pywin32/tree/main/.github/workflows).
@@ -23,11 +19,16 @@ often aren't available in all environments. The build process treats them as opt
 instead of a failing, it will report what was skipped, and why. See also
 build_env.md, which is getting out of date but might help getting everything
 required for an official build - see README.md for that process.
+
+Originally by Thomas Heller, started in 2000 or so.
 """
-# Originally by Thomas Heller, started in 2000 or so.
+
+from __future__ import annotations
+
 import logging
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +43,8 @@ from setuptools.command.build import build
 from setuptools.modified import newer_group
 from tempfile import gettempdir
 from typing import TYPE_CHECKING
+
+import swig
 
 # We must import from distutils directly at runtime
 # But this prevents typing issues across Python 3.11-3.12
@@ -84,6 +87,7 @@ ccompiler.new_compiler = my_new_compiler  # type: ignore[assignment] # Assuming 
 # This import has to be delayed to AFTER the compiler hack
 from setuptools.command.build_ext import build_ext  # noqa: E402
 
+build_id = "312.1"  # may optionally include a ".{patchno}" suffix.
 build_id_patch = build_id
 if not "." in build_id_patch:
     build_id_patch += ".0"
@@ -725,9 +729,8 @@ class my_build_ext(build_ext):
         # ensure the SWIG .i files are treated as dependencies.
         for source in ext.sources:
             if source.endswith(".i"):
-                self.find_swig()  # for the side-effect of the environment value.
-                # Find the swig_lib .i files we care about for dependency tracking.
-                ext.swig_deps = list(Path(os.environ["SWIG_LIB"], "python").glob("*.i"))
+                # Our own SWIG library .i files, for dependency tracking.
+                ext.swig_deps = list(SWIG_LIB_DIR.glob("*.i"))
                 ext.depends.extend(ext.swig_deps)
                 break
         else:
@@ -761,16 +764,6 @@ class my_build_ext(build_ext):
             return ext.export_symbols
         return build_ext.get_export_symbols(self, ext)
 
-    def find_swig(self):
-        if "SWIG" in os.environ:
-            swig = os.environ["SWIG"]
-        else:
-            # We know where our swig is
-            swig = os.path.abspath("SWIG/swig.exe")
-        lib = os.path.join(os.path.dirname(swig), "swig_lib")
-        os.environ["SWIG_LIB"] = lib
-        return swig
-
     def swig_sources(self, sources, ext):
         new_sources = []
         swig_sources = []
@@ -801,13 +794,13 @@ class my_build_ext(build_ext):
         if not swig_sources:
             return new_sources
 
-        swig = self.find_swig()
         for source in swig_sources:
             swig_cmd = [
-                swig,
+                os.path.join(swig.BIN_DIR, "swig"),
                 "-python",
-                # we never use the .doc files.
-                "-dnone",
+                # The extension module is used directly, without a Python proxy module.
+                "-noproxy",
+                f"-I{SWIG_LIB_DIR}",
                 *self.swig_opts,
                 *ext.swig_opts,
             ]
@@ -820,14 +813,6 @@ class my_build_ext(build_ext):
                 os.path.basename(os.path.splitext(source)[0]),
                 None,  # "normal" swig file - no special win32 issues.
             )
-            # Using win32 extensions to SWIG for generating COM classes.
-            if interface_parent is not None:
-                # generating a class, not a module.
-                swig_cmd.append("-pythoncom")
-                if interface_parent:
-                    # A class deriving from other than the default
-                    swig_cmd.extend(["-com_interface_parent", interface_parent])
-
             # This 'newer' check helps Python 2.2 builds, which otherwise
             # *always* regenerate the .cpp files, meaning every future
             # build for any platform sees these as dirty.
@@ -854,6 +839,16 @@ class my_build_ext(build_ext):
                     self.spawn(swig_cmd)
                 finally:
                     os.chdir(cwd)
+                # generating a COM interface class, not a module.
+                if interface_parent is not None:
+                    try:
+                        _make_swig_com_class(
+                            Path(fqtarget), interface_parent or "IUnknown"
+                        )
+                    except BaseException:
+                        # Don't leave SWIG's output looking up-to-date, even on keyboard interrupt
+                        os.remove(fqtarget)
+                        raise
             else:
                 logging.info("skipping swig of %s", source)
 
@@ -2096,7 +2091,6 @@ W32_exe_files: list[WinExt] = [
     ),
 ]
 
-# Special definitions for SWIG.
 swig_interface_parents = {
     # source file base,     "base class" for generated COM support
     "mapi": None,  # not a class, but module
@@ -2133,10 +2127,107 @@ swig_interface_parents = {
     "PyIDsObjectPicker": "",
     "PyIADs": "IDispatch",
 }
+"""Special definitions for SWIG."""
 
-# .i files that are #included, and hence are not part of the build.  Our .dsp
-# parser isn't smart enough to differentiate these.
-swig_include_files = "mapilib adsilib".split()
+swig_include_files = {"mapilib", "adsilib"}
+""".i files that are #included, and hence are not part of the build.
+Our .dsp parser isn't smart enough to differentiate these."""
+
+SWIG_LIB_DIR = Path("SWIG").absolute()
+"""Our own SWIG library: typemaps for pywin32 types, and SWIG 1.1's typemaps.i"""
+
+
+def _make_swig_com_class(cpp: Path, parent: str) -> None:
+    """Turn SWIG's output for a COM interface .i file into a pywin32 COM interface type.
+
+    This does what the `-pythoncom` option of our old patched SWIG 1.1 did:
+    The SWIG module named after the interface (eg: IMAPIProp) becomes a `Py{module}`
+    class (eg: PyIMAPIProp), deriving from `Py{parent}`. Its wrapped functions become
+    static methods, called on the interface obtained from `GetI(self)`.
+    The method table becomes the methods of its PyComTypeObject, and the class is
+    declared in a `Py{module}.h` header, written next to the .cpp file.
+    SWIG's module init function is left unused.
+    """
+    code = cpp.read_text()
+    unexpected = RuntimeError(f"Unexpected SWIG output for COM interface {cpp}")
+    module_match = re.search(r'^#define SWIG_name\s+"(\w+)"$', code, re.M)
+    table = re.search(
+        r"^static PyMethodDef SwigMethods\[\] = \{\n(.*?)^\};\n", code, re.M | re.S
+    )
+    if not module_match or not table:
+        raise unexpected
+    module = module_match[1]
+    cls = f"Py{module}"
+    # Some interfaces only have %native methods, and no wrappers
+    wrappers_start = code.find("\nSWIGINTERN PyObject *_wrap_", 0, table.start())
+    if wrappers_start == -1:
+        wrappers_start = table.start()
+    wrappers = code[wrappers_start : table.start()]
+
+    # The wrappers become static methods, called with `self` as the PyIUnknown object.
+    wrappers, count = re.subn(
+        r"^SWIGINTERN PyObject \*_wrap_(\w+)\(PyObject \*SWIGUNUSEDPARM\(self\), PyObject \*args\) \{$",
+        rf"PyObject *{cls}::\1(PyObject *self, PyObject *args) {{\n"
+        + f"  {module} *_swig_self;\n"
+        + "  if ((_swig_self=GetI(self))==NULL) return NULL;",
+        wrappers,
+        flags=re.M,
+    )
+    # They call the method on the COM interface, rather than a function.
+    # (all our COM methods return an HRESULT, so have a `result`)
+    wrappers, calls = re.subn(
+        r"(\bresult = \([^()]*\))(\w+)\(", r"\1_swig_self->\2(", wrappers
+    )
+    if calls != count or "_wrap_" in wrappers:
+        raise unexpected
+
+    methods: dict[str, None] = {}  # ordered set
+    entries: list[str] = []
+    for name, func, flags, doc in re.findall(
+        r'^\s*\{ \(char \*\)"(\w+)", (?:\(PyCFunction\))?(\w+), (\w+), (.*?)\},$',
+        table[1],
+        re.M,
+    ):
+        if func == "SWIG_PyInstanceMethod_New":  # Only used by proxy classes
+            continue
+        func = func.removeprefix("_wrap_")
+        methods[func] = None
+        entries.append(f'\t {{ "{name}", {cls}::{func}, {flags}, {doc} }},\n')
+
+    code = (
+        # Don't export SWIG's unused module init function
+        "#define SWIGEXPORT static\n"
+        + code[:wrappers_start]
+        + wrappers
+        + "static PyMethodDef SwigMethods[] = {\n"
+        + "".join(entries)
+        + "\t { NULL, NULL, 0, NULL }\n};\n"
+        + f'PyComTypeObject {cls}::type("{cls}",\n'
+        + f"\t&Py{parent}::type,\n"
+        + f"\tsizeof({cls}),\n"
+        + "\tSwigMethods,\n"
+        + f"\tGET_PYCOM_CTOR({cls}));\n"
+        + code[table.end() :]
+    )
+    cpp.write_text(code)
+
+    header = (
+        f"class {cls} : public Py{parent}\n"
+        + "{\npublic:\n"
+        + f"MAKE_PYCOM_CTOR({cls});\n"
+        + "static PyComTypeObject type;\n"
+        + f"static {module} *GetI(PyObject *self);\n"
+        + "".join(
+            f"\tstatic PyObject *{method}(PyObject *self, PyObject *args);\n"
+            for method in methods
+        )
+        + f"protected:\n\t{cls}(IUnknown *);\n\t~{cls}();\n"
+        + "};\n\n"
+    )
+    header_path = cpp.with_name(f"{cls}.h")
+    # Don't touch an unchanged header, so dependent sources aren't rebuilt.
+    if not header_path.exists() or header_path.read_text() != header:
+        header_path.write_text(header)
 
 
 def expand_modules(module_dir: str | os.PathLike[str]):

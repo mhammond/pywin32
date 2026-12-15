@@ -5,7 +5,7 @@
 %}
 
 typedef long HRESULT;	// This will raise COM Exception.
-%typedef long HRESULT_KEEP; // This will keep HRESULT, and return
+%inline %{ typedef long HRESULT_KEEP; %} // This will keep HRESULT, and return
 typedef long FLAGS;
 
 
@@ -18,20 +18,21 @@ typedef long FLAGS;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if (FAILED($source))  {
-           $cleanup
-#ifdef SWIG_THIS_IID
-           return PyCom_BuildPyException($source, _swig_self,  SWIG_THIS_IID);
-#else
-           return PyCom_BuildPyException($source);
-#endif
+      if (FAILED($1))  {
+%#ifdef SWIG_THIS_IID
+           PyCom_BuildPyException($1, _swig_self,  SWIG_THIS_IID);
+           SWIG_fail;
+%#else
+           PyCom_BuildPyException($1);
+           SWIG_fail;
+%#endif
       }
 }
 
 // HRESULT_KEEP_INFO will raise an exception on failure,
 // but still return the hresult to the caller
 //typedef long HRESULT_KEEP_INFO;
-%typedef long HRESULT_KEEP_INFO;
+%inline %{ typedef long HRESULT_KEEP_INFO; %}
 
 %typemap(python,out) HRESULT_KEEP_INFO {
 	$target = PyLong_FromLong($source);
@@ -41,13 +42,14 @@ typedef long FLAGS;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if (FAILED($source))  {
-           $cleanup
-#ifdef SWIG_THIS_IID
-           return PyCom_BuildPyException($source, _swig_self,  SWIG_THIS_IID);
-#else
-           return PyCom_BuildPyException($source);
-#endif
+      if (FAILED($1))  {
+%#ifdef SWIG_THIS_IID
+           PyCom_BuildPyException($1, _swig_self,  SWIG_THIS_IID);
+           SWIG_fail;
+%#else
+           PyCom_BuildPyException($1);
+           SWIG_fail;
+%#endif
       }
 }
 

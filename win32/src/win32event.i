@@ -6,7 +6,7 @@
 %include "typemaps.i"
 %include "pywin32.i"
 
-%typedef void *NULL_ONLY
+%inline %{ typedef void *NULL_ONLY; %}
 
 %typemap(python,in) NULL_ONLY {
 	if ($source != Py_None) {
@@ -16,82 +16,78 @@
 	$target = NULL;
 }
 
-// only seem able to make this work with an incorrect level of
-// indirection, and fixing it up inline with a temp.
-%typemap(python,in) PTIMERAPCROUTINE *(PTIMERAPCROUTINE temp) {
+%typemap(python,in) PTIMERAPCROUTINE {
 	if ($source != Py_None) {
 		PyErr_SetString(PyExc_TypeError, "This param must be None");
 		return NULL;
 	}
-    temp = NULL;
-	$target = &temp;
+	$target = NULL;
 }
 
 // We can get better perf from some of these functions that don't block
 // by not releasing the Python lock as part of the call.
 %typemap(python,except) BOOLAPI {
       $function
-      if (!$source)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if (!$1)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
 
-#define WAIT_FAILED WAIT_FAILED
-#define WAIT_OBJECT_0  WAIT_OBJECT_0
+%constant long WAIT_FAILED = WAIT_FAILED;
+%constant long WAIT_OBJECT_0 = WAIT_OBJECT_0;
 
-#define WAIT_ABANDONED WAIT_ABANDONED
-#define WAIT_ABANDONED_0 WAIT_ABANDONED_0
+%constant long WAIT_ABANDONED = WAIT_ABANDONED;
+%constant long WAIT_ABANDONED_0 = WAIT_ABANDONED_0;
 
-#define WAIT_TIMEOUT WAIT_TIMEOUT
-#define WAIT_IO_COMPLETION WAIT_IO_COMPLETION
+%constant long WAIT_TIMEOUT = WAIT_TIMEOUT;
+%constant long WAIT_IO_COMPLETION = WAIT_IO_COMPLETION;
 
-#define MAXIMUM_WAIT_OBJECTS MAXIMUM_WAIT_OBJECTS
+%constant long MAXIMUM_WAIT_OBJECTS = MAXIMUM_WAIT_OBJECTS;
 
-#define INFINITE INFINITE
+%constant long INFINITE = INFINITE;
 
-#define CREATE_WAITABLE_TIMER_MANUAL_RESET CREATE_WAITABLE_TIMER_MANUAL_RESET
-#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+%constant long CREATE_WAITABLE_TIMER_MANUAL_RESET = CREATE_WAITABLE_TIMER_MANUAL_RESET;
+%constant long CREATE_WAITABLE_TIMER_HIGH_RESOLUTION = CREATE_WAITABLE_TIMER_HIGH_RESOLUTION;
 
-#define TIMER_ALL_ACCESS TIMER_ALL_ACCESS
-#define TIMER_MODIFY_STATE TIMER_MODIFY_STATE
-#define TIMER_QUERY_STATE TIMER_QUERY_STATE
+%constant long TIMER_ALL_ACCESS = TIMER_ALL_ACCESS;
+%constant long TIMER_MODIFY_STATE = TIMER_MODIFY_STATE;
+%constant long TIMER_QUERY_STATE = TIMER_QUERY_STATE;
 
-#define QS_ALLEVENTS QS_ALLEVENTS // An input, WM_TIMER, WM_PAINT, WM_HOTKEY, or posted message is in the queue.
+%constant long QS_ALLEVENTS = QS_ALLEVENTS; // An input, WM_TIMER, WM_PAINT, WM_HOTKEY, or posted message is in the queue.
 
-#define QS_ALLINPUT QS_ALLINPUT // Any message is in the queue.
+%constant long QS_ALLINPUT = QS_ALLINPUT; // Any message is in the queue.
 
-#define QS_HOTKEY QS_HOTKEY // A WM_HOTKEY message is in the queue.
+%constant long QS_HOTKEY = QS_HOTKEY; // A WM_HOTKEY message is in the queue.
 
-#define QS_INPUT QS_INPUT // An input message is in the queue.
+%constant long QS_INPUT = QS_INPUT; // An input message is in the queue.
 
-#define QS_KEY QS_KEY // A WM_KEYUP, WM_KEYDOWN, WM_SYSKEYUP, or WM_SYSKEYDOWN message is in the queue.
+%constant long QS_KEY = QS_KEY; // A WM_KEYUP, WM_KEYDOWN, WM_SYSKEYUP, or WM_SYSKEYDOWN message is in the queue.
 
-#define QS_MOUSE QS_MOUSE // A WM_MOUSEMOVE message or mouse-button message (WM_LBUTTONUP, WM_RBUTTONDOWN, and so on).
+%constant long QS_MOUSE = QS_MOUSE; // A WM_MOUSEMOVE message or mouse-button message (WM_LBUTTONUP, WM_RBUTTONDOWN, and so on).
 
-#define QS_MOUSEBUTTON QS_MOUSEBUTTON // A mouse-button message (WM_LBUTTONUP, WM_RBUTTONDOWN, and so on).
+%constant long QS_MOUSEBUTTON = QS_MOUSEBUTTON; // A mouse-button message (WM_LBUTTONUP, WM_RBUTTONDOWN, and so on).
 
-#define QS_MOUSEMOVE QS_MOUSEMOVE // A WM_MOUSEMOVE message is in the queue.
+%constant long QS_MOUSEMOVE = QS_MOUSEMOVE; // A WM_MOUSEMOVE message is in the queue.
 
-#define QS_PAINT QS_PAINT // A WM_PAINT message is in the queue.
+%constant long QS_PAINT = QS_PAINT; // A WM_PAINT message is in the queue.
 
-#define QS_POSTMESSAGE QS_POSTMESSAGE // A posted message (other than those just listed) is in the queue.
+%constant long QS_POSTMESSAGE = QS_POSTMESSAGE; // A posted message (other than those just listed) is in the queue.
 
-#define QS_SENDMESSAGE QS_SENDMESSAGE // A message sent by another thread or application is in the queue.
+%constant long QS_SENDMESSAGE = QS_SENDMESSAGE; // A message sent by another thread or application is in the queue.
 
-#define QS_TIMER QS_TIMER // A WM_TIMER message is in the queue.
+%constant long QS_TIMER = QS_TIMER; // A WM_TIMER message is in the queue.
 
-#define EVENT_ALL_ACCESS EVENT_ALL_ACCESS // Specifies all possible access flags for the event object.
+%constant long EVENT_ALL_ACCESS = EVENT_ALL_ACCESS; // Specifies all possible access flags for the event object.
 
-#define EVENT_MODIFY_STATE EVENT_MODIFY_STATE // Enables use of the event handle in the SetEvent and ResetEvent functions to modify the event's state.
+%constant long EVENT_MODIFY_STATE = EVENT_MODIFY_STATE; // Enables use of the event handle in the SetEvent and ResetEvent functions to modify the event's state.
 
-#define SYNCHRONIZE SYNCHRONIZE // Windows NT only: Enables use of the event handle in any of the wait functions to wait for the event's state to be signaled.
+%constant long SYNCHRONIZE = SYNCHRONIZE; // Windows NT only: Enables use of the event handle in any of the wait functions to wait for the event's state to be signaled.
 
 // @pyswig |CancelWaitableTimer|Cancels a waiting timer.
 BOOLAPI CancelWaitableTimer(PyHANDLE handle);
 
-#end
 
 // @pyswig <o PyHANDLE>|CreateEvent|Creates a waitable event
 // @rdesc The result is a handle to the created object
@@ -384,14 +380,14 @@ static PyObject *MyWaitForMultipleObjectsEx(
     DWORD dwMilliseconds,	// @pyparm int|milliseconds||time-out interval in milliseconds
     BOOL bAlertable 	// @pyparm bool|bAlertable||alertable wait flag.
    );
-%typedef DWORD DWORD_WAITAPI
+%inline %{ typedef DWORD DWORD_WAITAPI; %}
 %typemap(python,except) DWORD_WAITAPI {
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source==WAIT_FAILED)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if ($1==WAIT_FAILED)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 

@@ -122,9 +122,9 @@ PyObject *PyWinObject_FromGdiHANDLE(HGDIOBJ h)
 	Py_BEGIN_ALLOW_THREADS
 	$function
 	Py_END_ALLOW_THREADS
-	if ($source==NULL){
-		$cleanup
-		return PyWin_SetAPIError("$name");
+	if ($1==NULL){
+		PyWin_SetAPIError("$name");
+		SWIG_fail;
 		}
 }
 /* ??? If you don't map these to a known type, swig obstinately ignores the input and output typemaps and tries to treat them as pointers.
@@ -142,15 +142,15 @@ typedef float HPEN, HBRUSH, HFONT, HRGN, HBITMAP;
 		return NULL;
 }
 
-%typedef int int_regiontype;
+%inline %{ typedef int int_regiontype; %}
 // Several functions return an int containg a region type (NULLREGION,SIMPLEREGION,COMPLEXREGION) or ERROR on failure
 %typemap(python,except) int_regiontype{
 	Py_BEGIN_ALLOW_THREADS
 	$function
 	Py_END_ALLOW_THREADS
-	if ($source==ERROR){
-		$cleanup
-		return PyWin_SetAPIError("$name");
+	if ($1==ERROR){
+		PyWin_SetAPIError("$name");
+		SWIG_fail;
 		}
 }
 
@@ -208,7 +208,7 @@ PyDict_SetItemString(d, "g_DLGMap", g_DLGMap);
 #endif
 
 // hack borrowed from win32security since version of SWIG we use doesn't do keyword arguments
-for (PyMethodDef *pmd = win32guiMethods; pmd->ml_name; pmd++)
+for (PyMethodDef *pmd = SwigMethods; pmd->ml_name; pmd++)
 	if	 (strcmp(pmd->ml_name, "SetLayeredWindowAttributes")==0
 		||strcmp(pmd->ml_name, "GetLayeredWindowAttributes")==0
 		||strcmp(pmd->ml_name, "UpdateLayeredWindow")==0
@@ -253,14 +253,14 @@ typedef float HDC, HCURSOR, HINSTANCE, HMENU, HICON, HGDIOBJ, HIMAGELIST, HACCEL
 }
 
 %apply COLORREF {long};
-typedef long COLORREF
+typedef long COLORREF;
 
 typedef HANDLE WPARAM;
 typedef HANDLE LPARAM;
 typedef HANDLE LRESULT;
 typedef int UINT;
 
-%typedef void *NULL_ONLY
+%inline %{ typedef void *NULL_ONLY; %}
 
 %typemap(python,in) NULL_ONLY {
 	if ($source != Py_None) {
@@ -551,9 +551,9 @@ typedef int UINT;
       $function
       Py_END_ALLOW_THREADS
       DWORD le;
-      if ($source==0 && (le=GetLastError())) {
-           $cleanup
-           return PyWin_SetAPIError("$name", le);
+      if ($1==0 && (le=GetLastError())) {
+           PyWin_SetAPIError("$name", le);
+           SWIG_fail;
       }
 }
 
@@ -1628,9 +1628,9 @@ static PyObject *PyGetBufferAddressAndLen(PyObject *self, PyObject *args)
 %native (PyGetBufferAddressAndLen) PyGetBufferAddressAndLen;
 
 
-%typedef TCHAR *STRING_OR_ATOM_CW
-%typedef TCHAR *RESOURCE_ID
-%typedef TCHAR *RESOURCE_ID_NULLOK
+%inline %{ typedef TCHAR *STRING_OR_ATOM_CW; %}
+%inline %{ typedef TCHAR *RESOURCE_ID; %}
+%inline %{ typedef TCHAR *RESOURCE_ID_NULLOK; %}
 
 %typemap(python,arginit) STRING_OR_ATOM_CW, RESOURCE_ID, RESOURCE_ID_NULLOK{
 	$target=NULL;
@@ -1647,22 +1647,25 @@ static PyObject *PyGetBufferAddressAndLen(PyObject *self, PyObject *args)
 }
 
 // A hack for CreateWindow - need to post-process...
-%typemap(python,freearg) STRING_OR_ATOM_CW {
+// argout only runs once the call succeeded, so `result` (the new HWND) is set.
+%typemap(python,argout) STRING_OR_ATOM_CW {
 	// Look up the WNDCLASS object by either atom->wndclass or name->atom->wndclass to set window proc
 	PyObject *obwc=NULL;
-	if (_result) {
-		if (IS_INTRESOURCE($source))
-			obwc = PyDict_GetItem(g_AtomMap, $target);
+	if (result) {
+		if (IS_INTRESOURCE($1))
+			obwc = PyDict_GetItem(g_AtomMap, $input);
 		else{
 			// Use the name to retrieve the atom, and use it to retrieve the PyWNDCLASS
-			PyObject *obatom=PyDict_GetItem(g_AtomMap, $target);
+			PyObject *obatom=PyDict_GetItem(g_AtomMap, $input);
 			if (obatom!=NULL)
 				obwc = PyDict_GetItem(g_AtomMap, obatom);
 			}
 		// A HUGE HACK - set the class extra bytes.
 		if (obwc)
-			SetClassLongPtr(_result, 0, (LONG_PTR)((PyWNDCLASS *)obwc)->m_obWndProc);
+			SetClassLongPtr(result, 0, (LONG_PTR)((PyWNDCLASS *)obwc)->m_obWndProc);
 		}
+}
+%typemap(python,freearg) STRING_OR_ATOM_CW {
 	PyWinObject_FreeResourceId($source);
 }
 
@@ -2097,7 +2100,10 @@ static PyObject *PyDialogBox(PyObject *self, PyObject *args)
 %}
 %native (DialogBox) PyDialogBox;
 // @pyswig int|DialogBoxParam|See <om win32gui.DialogBox>
-%native (DialogBoxParam) PyDialogBox;
+%native (DialogBoxParam) PyDialogBoxParam;
+%{
+#define PyDialogBoxParam PyDialogBox
+%}
 
 
 
@@ -2155,7 +2161,10 @@ static PyObject *PyDialogBoxIndirect(PyObject *self, PyObject *args)
 %}
 %native (DialogBoxIndirect) PyDialogBoxIndirect;
 // @pyswig int|DialogBoxIndirectParam|See <om win32gui.DialogBoxIndirect>
-%native (DialogBoxIndirectParam) PyDialogBoxIndirect;
+%native (DialogBoxIndirectParam) PyDialogBoxIndirectParam;
+%{
+#define PyDialogBoxIndirectParam PyDialogBoxIndirect
+%}
 
 
 // @pyswig int|CreateDialogIndirect|Creates a modeless dialog box from a template, see <om win32ui.CreateDialogIndirect>
@@ -2203,7 +2212,10 @@ static PyObject *PyCreateDialogIndirect(PyObject *self, PyObject *args)
 %}
 %native (CreateDialogIndirect) PyCreateDialogIndirect;
 // @pyswig int|DialogBoxIndirectParam|See <om win32gui.CreateDialogIndirect>
-%native (CreateDialogIndirectParam) PyCreateDialogIndirect;
+%native (CreateDialogIndirectParam) PyCreateDialogIndirectParam;
+%{
+#define PyCreateDialogIndirectParam PyCreateDialogIndirect
+%}
 
 // @pyswig |EndDialog|Ends a dialog box.
 // @pyparm int|hwnd||Handle to the window.
@@ -2534,19 +2546,19 @@ HANDLE LoadImage(HINSTANCE hInst, // @pyparm int|hinst||Handle to an instance of
 				 int cyDesired, // @pyparm int|cyDesired||Specifies the height, in pixels, of the icon or cursor. If this parameter is zero and the fuLoad parameter is LR_DEFAULTSIZE, the function uses the SM_CYICON or SM_CYCURSOR system metric value to set the height. If this parameter is zero and LR_DEFAULTSIZE is not used, the function uses the actual resource height.
 				 UINT fuLoad); // @pyparm int|fuLoad||
 
-#define	IMAGE_BITMAP	IMAGE_BITMAP
-#define	IMAGE_CURSOR	IMAGE_CURSOR
-#define	IMAGE_ICON		IMAGE_ICON
+%constant long IMAGE_BITMAP = IMAGE_BITMAP;
+%constant long IMAGE_CURSOR = IMAGE_CURSOR;
+%constant long IMAGE_ICON = IMAGE_ICON;
 
-#define	LR_DEFAULTCOLOR	LR_DEFAULTCOLOR
-#define	LR_CREATEDIBSECTION	LR_CREATEDIBSECTION
-#define	LR_DEFAULTSIZE	LR_DEFAULTSIZE
-#define	LR_LOADFROMFILE	LR_LOADFROMFILE
-#define	LR_LOADMAP3DCOLORS	LR_LOADMAP3DCOLORS
-#define	LR_LOADTRANSPARENT	LR_LOADTRANSPARENT
-#define	LR_MONOCHROME	LR_MONOCHROME
-#define	LR_SHARED	LR_SHARED
-#define	LR_VGACOLOR	LR_VGACOLOR
+%constant long LR_DEFAULTCOLOR = LR_DEFAULTCOLOR;
+%constant long LR_CREATEDIBSECTION = LR_CREATEDIBSECTION;
+%constant long LR_DEFAULTSIZE = LR_DEFAULTSIZE;
+%constant long LR_LOADFROMFILE = LR_LOADFROMFILE;
+%constant long LR_LOADMAP3DCOLORS = LR_LOADMAP3DCOLORS;
+%constant long LR_LOADTRANSPARENT = LR_LOADTRANSPARENT;
+%constant long LR_MONOCHROME = LR_MONOCHROME;
+%constant long LR_SHARED = LR_SHARED;
+%constant long LR_VGACOLOR = LR_VGACOLOR;
 
 %{
 // @pyswig |DeleteObject|Deletes a logical pen, brush, font, bitmap, region, or palette, freeing all system resources associated with the object. After the object is deleted, the specified handle is no longer valid.
@@ -2761,14 +2773,14 @@ int ImageList_Add(HIMAGELIST himl, // @pyparm int|himl||Handle to the image list
 HIMAGELIST ImageList_Create(int cx, int cy, UINT flags, int cInitial, int cGrow);
 
 
-#define	ILC_COLOR	ILC_COLOR
-#define	ILC_COLOR4	ILC_COLOR4
-#define	ILC_COLOR8	ILC_COLOR8
-#define	ILC_COLOR16	ILC_COLOR16
-#define	ILC_COLOR24	ILC_COLOR24
-#define	ILC_COLOR32	ILC_COLOR32
-#define	ILC_COLORDDB	ILC_COLORDDB
-#define	ILC_MASK	ILC_MASK
+%constant long ILC_COLOR = ILC_COLOR;
+%constant long ILC_COLOR4 = ILC_COLOR4;
+%constant long ILC_COLOR8 = ILC_COLOR8;
+%constant long ILC_COLOR16 = ILC_COLOR16;
+%constant long ILC_COLOR24 = ILC_COLOR24;
+%constant long ILC_COLOR32 = ILC_COLOR32;
+%constant long ILC_COLORDDB = ILC_COLORDDB;
+%constant long ILC_MASK = ILC_MASK;
 
 // @pyswig BOOL |ImageList_Destroy|Destroy an imagelist
 BOOLAPI ImageList_Destroy(HIMAGELIST himl);
@@ -2779,14 +2791,14 @@ BOOLAPI ImageList_Draw(HIMAGELIST himl,int i,HDC hdcDst, int x, int y, UINT fSty
 // @pyswig BOOL |ImageList_DrawEx|Draw an image on an HDC
 BOOLAPI ImageList_DrawEx(HIMAGELIST himl,int i,HDC hdcDst, int x, int y, int dx, int dy, COLORREF rgbBk, COLORREF rgbFg, UINT fStyle);
 
-#define	ILD_BLEND25	ILD_BLEND25
-#define	ILD_FOCUS	ILD_FOCUS
-#define	ILD_BLEND50	ILD_BLEND50
-#define	ILD_SELECTED	ILD_SELECTED
-#define	ILD_BLEND	ILD_BLEND
-#define	ILD_MASK	ILD_MASK
-#define	ILD_NORMAL	ILD_NORMAL
-#define	ILD_TRANSPARENT	ILD_TRANSPARENT
+%constant long ILD_BLEND25 = ILD_BLEND25;
+%constant long ILD_FOCUS = ILD_FOCUS;
+%constant long ILD_BLEND50 = ILD_BLEND50;
+%constant long ILD_SELECTED = ILD_SELECTED;
+%constant long ILD_BLEND = ILD_BLEND;
+%constant long ILD_MASK = ILD_MASK;
+%constant long ILD_NORMAL = ILD_NORMAL;
+%constant long ILD_TRANSPARENT = ILD_TRANSPARENT;
 
 // @pyswig HICON|ImageList_GetIcon|Extract an icon from an imagelist
 HICON ImageList_GetIcon(HIMAGELIST himl, int i, UINT flag);
@@ -2822,7 +2834,7 @@ BOOLAPI ImageList_SetOverlayImage(
 );
 
 
-#define	CLR_NONE	CLR_NONE
+%constant long CLR_NONE = CLR_NONE;
 
 // @pyswig int|MessageBox|Displays a message box
 // @pyparm int|parent||The parent window
@@ -3407,27 +3419,27 @@ BOOL PyObject_AsNOTIFYICONDATA(PyObject *ob, NOTIFYICONDATA *pnid)
 	return TRUE;
 }
 %}
-#define NIF_ICON NIF_ICON
-#define NIF_MESSAGE NIF_MESSAGE
-#define NIF_TIP NIF_TIP
+%constant long NIF_ICON = NIF_ICON;
+%constant long NIF_MESSAGE = NIF_MESSAGE;
+%constant long NIF_TIP = NIF_TIP;
 
-#define NIF_INFO NIF_INFO
-#define NIF_STATE NIF_STATE
+%constant long NIF_INFO = NIF_INFO;
+%constant long NIF_STATE = NIF_STATE;
 // #define NIF_GUID NIF_GUID
-#define NIIF_WARNING NIIF_WARNING
-#define NIIF_ERROR NIIF_ERROR
-#define NIIF_NONE NIIF_NONE
-#define NIIF_INFO NIIF_INFO
+%constant long NIIF_WARNING = NIIF_WARNING;
+%constant long NIIF_ERROR = NIIF_ERROR;
+%constant long NIIF_NONE = NIIF_NONE;
+%constant long NIIF_INFO = NIIF_INFO;
 // #define NIIF_USER NIIF_USER
-#define NIIF_ICON_MASK NIIF_ICON_MASK
-#define NIIF_NOSOUND NIIF_NOSOUND
+%constant long NIIF_ICON_MASK = NIIF_ICON_MASK;
+%constant long NIIF_NOSOUND = NIIF_NOSOUND;
 
-#define NIM_ADD NIM_ADD // Adds an icon to the status area.
-#define NIM_DELETE  NIM_DELETE // Deletes an icon from the status area.
-#define NIM_MODIFY  NIM_MODIFY // Modifies an icon in the status area.
-#define NIM_SETVERSION NIM_SETVERSION
+%constant long NIM_ADD = NIM_ADD; // Adds an icon to the status area.
+%constant long NIM_DELETE = NIM_DELETE; // Deletes an icon from the status area.
+%constant long NIM_MODIFY = NIM_MODIFY; // Modifies an icon in the status area.
+%constant long NIM_SETVERSION = NIM_SETVERSION;
 #ifdef NIM_SETFOCUS
-#define NIM_SETFOCUS NIM_SETFOCUS // Give the icon focus.
+%constant long NIM_SETFOCUS = NIM_SETFOCUS; // Give the icon focus.
 #endif
 
 %typemap(python,in) NOTIFYICONDATA *{
@@ -3532,16 +3544,16 @@ HMENU CreatePopupMenu();
 
 BOOL TrackPopupMenu(HMENU hmenu, UINT flags, int x, int y, int reserved, HWND hwnd, const RECT *INPUT_NULLOK);
 
-#define	TPM_CENTERALIGN	TPM_CENTERALIGN
-#define	TPM_LEFTALIGN	TPM_LEFTALIGN
-#define	TPM_RIGHTALIGN	TPM_RIGHTALIGN
-#define	TPM_BOTTOMALIGN	TPM_BOTTOMALIGN
-#define	TPM_TOPALIGN	TPM_TOPALIGN
-#define	TPM_VCENTERALIGN	TPM_VCENTERALIGN
-#define	TPM_NONOTIFY	TPM_NONOTIFY
-#define	TPM_RETURNCMD	TPM_RETURNCMD
-#define	TPM_LEFTBUTTON	TPM_LEFTBUTTON
-#define	TPM_RIGHTBUTTON	TPM_RIGHTBUTTON
+%constant long TPM_CENTERALIGN = TPM_CENTERALIGN;
+%constant long TPM_LEFTALIGN = TPM_LEFTALIGN;
+%constant long TPM_RIGHTALIGN = TPM_RIGHTALIGN;
+%constant long TPM_BOTTOMALIGN = TPM_BOTTOMALIGN;
+%constant long TPM_TOPALIGN = TPM_TOPALIGN;
+%constant long TPM_VCENTERALIGN = TPM_VCENTERALIGN;
+%constant long TPM_NONOTIFY = TPM_NONOTIFY;
+%constant long TPM_RETURNCMD = TPM_RETURNCMD;
+%constant long TPM_LEFTBUTTON = TPM_LEFTBUTTON;
+%constant long TPM_RIGHTBUTTON = TPM_RIGHTBUTTON;
 
 %{
 #include "commdlg.h"
