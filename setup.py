@@ -707,7 +707,7 @@ class my_build_ext(build_ext):
 
         self._verstamp(full_name)
 
-    def build_extension(self, ext):
+    def build_extension(self, ext: WinExt) -> None:
         # Some of these extensions are difficult to build, requiring various
         # hard-to-track libraries (eg, ATL/MFC, etc).  So we
         # check the extension list for the extra libraries explicitly
@@ -727,14 +727,8 @@ class my_build_ext(build_ext):
         ext.finalize_options(self)
 
         # ensure the SWIG .i files are treated as dependencies.
-        for source in ext.sources:
-            if source.endswith(".i"):
-                # Our own SWIG library .i files, for dependency tracking.
-                ext.swig_deps = list(SWIG_LIB_DIR.glob("*.i"))
-                ext.depends.extend(ext.swig_deps)
-                break
-        else:
-            ext.swig_deps = None
+        if any(source.endswith(".i") for source in ext.sources):
+            ext.depends.extend(SWIG_LIB_DEPS)
 
         # some source files are compiled for different extensions
         # with special defines. So we cannot use a shared
@@ -764,7 +758,7 @@ class my_build_ext(build_ext):
             return ext.export_symbols
         return build_ext.get_export_symbols(self, ext)
 
-    def swig_sources(self, sources, ext):
+    def swig_sources(self, sources: Iterable[str], ext: WinExt) -> list[str]:
         new_sources = []
         swig_sources = []
         swig_targets = {}
@@ -819,9 +813,7 @@ class my_build_ext(build_ext):
             # This could probably go once we generate .cpp into the temp dir.
             fqsource = os.path.abspath(source)
             fqtarget = os.path.abspath(target)
-            rebuild = self.force or (
-                ext and newer_group(ext.swig_deps + [fqsource], fqtarget)
-            )
+            rebuild = self.force or newer_group([*SWIG_LIB_DEPS, fqsource], fqtarget)
 
             # can remove once edklib is no longer used for 32-bit builds
             # (see edk-related includes in that file)
@@ -2135,18 +2127,15 @@ Our .dsp parser isn't smart enough to differentiate these."""
 
 SWIG_LIB_DIR = Path("SWIG").absolute()
 """Our own SWIG library: typemaps for pywin32 types, and SWIG 1.1's typemaps.i"""
+SWIG_LIB_DEPS = [*SWIG_LIB_DIR.glob("*.i")]
+"""Our own SWIG library .i files, for dependency tracking."""
 
 
 def _make_swig_com_class(cpp: Path, parent: str) -> None:
-    """Turn SWIG's output for a COM interface .i file into a pywin32 COM interface type.
+    """Turn SWIG's output for a COM interface (eg: IMAPIProp) into a `Py{module}` class
+    deriving from `Py{parent}`, declared in a generated `Py{module}.h`.
 
-    This does what the `-pythoncom` option of our old patched SWIG 1.1 did:
-    The SWIG module named after the interface (eg: IMAPIProp) becomes a `Py{module}`
-    class (eg: PyIMAPIProp), deriving from `Py{parent}`. Its wrapped functions become
-    static methods, called on the interface obtained from `GetI(self)`.
-    The method table becomes the methods of its PyComTypeObject, and the class is
-    declared in a `Py{module}.h` header, written next to the .cpp file.
-    SWIG's module init function is left unused.
+    Replaces the `-pythoncom` option of our old patched SWIG 1.1.
     """
     code = cpp.read_text()
     unexpected = RuntimeError(f"Unexpected SWIG output for COM interface {cpp}")
