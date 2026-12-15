@@ -25,6 +25,8 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
+* `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
 * Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
 * Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
