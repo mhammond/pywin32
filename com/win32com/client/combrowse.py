@@ -20,7 +20,6 @@ Details
 
   Note that this module requires the win32ui (ie, Pythonwin) distribution to
   work.
-
 """
 
 from __future__ import annotations
@@ -174,7 +173,7 @@ class HLIHelpFile(HLICOM):
 
         fname, ctx = self.myobject
         base = os.path.split(fname)[1]
-        return "Help reference in %s" % (base)
+        return f"Help reference in {base}"
 
     def TakeDefaultAction(self):
         fname, ctx = self.myobject
@@ -244,17 +243,17 @@ class HLIRegisteredTypeLibrary(HLICOM):
             win32api.RegCloseKey(key)
         # Now, loop over my collected objects, adding a TypeLib and a HelpFile
         ret = []
-        #               if helpPath: ret.append(browser.MakeHLI(helpPath, "Help Path"))
+        # if helpPath: ret.append(browser.MakeHLI(helpPath, "Help Path"))
         ret.append(HLICLSID(clsidstr))
         for lcid, platform, fname in collected:
             extraDescs = []
             if platform != "win32":
                 extraDescs.append(platform)
             if lcid:
-                extraDescs.append("locale=%s" % lcid)
+                extraDescs.append(f"locale={lcid}")
             extraDesc = ""
             if extraDescs:
-                extraDesc = " (%s)" % ", ".join(extraDescs)
+                extraDesc = f" ({', '.join(extraDescs)})"
             ret.append(HLITypeLib(fname, "Type Library" + extraDesc))
         ret.sort()
         return ret
@@ -289,7 +288,7 @@ class HLICoClass(HLITypeLibEntry):
             refType = typeinfo.GetRefTypeInfo(typeinfo.GetRefTypeOfImplType(j))
             refAttr = refType.GetTypeAttr()
             ret.append(
-                browser.MakeHLI(refAttr[0], "Name=%s, Flags = %d" % (refAttr[0], flags))
+                browser.MakeHLI(refAttr[0], f"Name={refAttr[0]}, Flags = {flags}")
             )
         return ret
 
@@ -521,7 +520,7 @@ class HLITypeLib(HLICOM):
         try:
             tlb = pythoncom.LoadTypeLib(self.myobject)
         except pythoncom.com_error:
-            return [browser.MakeHLI("%s can not be loaded" % self.myobject)]
+            return [browser.MakeHLI(f"{self.myobject} can not be loaded")]
 
         for i in range(tlb.GetTypeInfoCount()):
             try:
@@ -607,4 +606,4 @@ if __name__ == "__main__":
     ni = pythoncom._GetInterfaceCount()
     ng = pythoncom._GetGatewayCount()
     if ni or ng:
-        print("Warning - exiting with %d/%d objects alive" % (ni, ng))
+        print(f"Warning - exiting with {ni}/{ng} objects alive")

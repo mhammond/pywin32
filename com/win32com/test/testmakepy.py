@@ -37,11 +37,9 @@ def TestBuildAll(verbose=True):
             print(f"{info.desc} ({info.dll})")
         try:
             makepy.GenerateFromTypeLibSpec(info)
-            #          sys.stderr.write("Attr typeflags for coclass referenced object %s=%d (%d), typekind=%d\n" % (name, refAttr.wTypeFlags, refAttr.wTypeFlags & pythoncom.TYPEFLAG_FDUAL,refAttr.typekind))
             num += 1
         except pythoncom.com_error as details:
-            # Ignore these 2 errors, as the are very common and can obscure
-            # useful warnings.
+            # Ignore these 2 errors, as the are very common and can obscure useful warnings.
             if details.hresult not in [
                 winerror.TYPE_E_CANTLOADLIBRARY,
                 winerror.TYPE_E_LIBNOTREGISTERED,
@@ -56,8 +54,7 @@ def TestBuildAll(verbose=True):
             traceback.print_exc()
             failed.append(info.desc)
         if makepy.bForDemandDefault:
-            # This only builds enums etc by default - build each
-            # interface manually
+            # This only builds enums etc by default - build each interface manually
             tinfo = (info.clsid, info.lcid, *info.GetVersion())
             mod = gencache.EnsureModule(*tinfo)
             for name in mod.NamesToIIDMap:

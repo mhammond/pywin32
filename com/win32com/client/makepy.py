@@ -18,11 +18,9 @@
 This module is concerned only with the actual writing of
 a .py file.  It draws on the @build@ module, which builds
 the knowledge of a COM interface.
-
 """
 
-usageHelp = """ \
-
+usageHelp = """
 Usage:
 
   makepy.py [-i] [-v|q] [-h] [-u] [-o output_file] [-d] [typelib, ...]
@@ -61,7 +59,6 @@ Examples:
 
     Generate support for the type library with the specified description
     (in this case, the MS Excel object model).
-
 """
 
 import copy
@@ -91,7 +88,7 @@ def ShowInfo(spec):
             )
         except pythoncom.com_error:  # May be badly registered.
             sys.stderr.write(
-                "Warning - could not load registered typelib '%s'\n" % (tlbSpec.clsid)
+                f"Warning - could not load registered typelib '{tlbSpec.clsid}'\n"
             )
             tlb = None
 
@@ -102,21 +99,17 @@ def ShowInfo(spec):
         desc = tlbSpec.desc
         if desc is None:
             if tlb is None:
-                desc = "<Could not load typelib %s>" % (tlbSpec.dll)
+                desc = f"<Could not load typelib {tlbSpec.dll}>"
             else:
                 desc = tlb.GetDocumentation(-1)[0]
         print(desc)
         print(
-            " {}, lcid={}, major={}, minor={}".format(
-                tlbSpec.clsid, tlbSpec.lcid, tlbSpec.major, tlbSpec.minor
-            )
+            f" {tlbSpec.clsid}, lcid={tlbSpec.lcid}, major={tlbSpec.major}, minor={tlbSpec.minor}"
         )
         print(" >>> # Use these commands in Python code to auto generate .py support")
         print(" >>> from win32com.client import gencache")
         print(
-            " >>> gencache.EnsureModule('{}', {}, {}, {})".format(
-                tlbSpec.clsid, tlbSpec.lcid, tlbSpec.major, tlbSpec.minor
-            )
+            f" >>> gencache.EnsureModule('{tlbSpec.clsid}', {tlbSpec.lcid}, {tlbSpec.major}, {tlbSpec.minor})"
         )
 
 
@@ -145,7 +138,7 @@ class SimpleProgress(genpy.GeneratorProgress):
             sys.stderr.write(desc + "\n")
 
     def LogBeginGenerate(self, filename):
-        self.VerboseProgress("Generating to %s" % filename, 1)
+        self.VerboseProgress(f"Generating to {filename}", 1)
 
     def LogWarning(self, desc):
         self.VerboseProgress("WARNING: " + desc, 1)
@@ -211,7 +204,7 @@ def GetTypeLibsForSpec(arg):
                 except pythoncom.com_error:
                     pass
             if len(tlbs) == 0:
-                print("Could not locate a type library matching '%s'" % (arg))
+                print(f"Could not locate a type library matching '{arg}'")
             for spec in tlbs:
                 # Version numbers not always reliable if enumerated from registry.
                 # (as some libs use hex, other's don't.  Both examples from MS, of course.)
