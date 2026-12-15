@@ -1,1 +1,2 @@
-# empty file to designate as a package.
+# Must be initialized before this package's .pyd registers its COM interfaces
+import pythoncom

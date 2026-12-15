@@ -5,6 +5,76 @@ requires = [
 ]
 build-backend = "setuptools.build_meta"
 
+[project]
+name = "pywin32"
+# Build number. Static, so uv resolves the project without building it.
+# For a release, see the "Release process" in README.md
+version = "312.1"
+description = "Python for Windows Extensions"
+readme = "README.md"
+authors = [{ name = "Mark Hammond (et al)", email = "mhammond@skippinet.com.au" }]
+requires-python = ">=3.9"
+# `license` must contain all licenses for the *distribution*, as an SPDX license expression:
+# - PSF-2.0: project root (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
+# - BSD-3-Clause: Pythonwin, com, win32, win32com, win32comext, pywin32_system32 (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
+# - (PSF-2.0 OR BSD-3-Clause): isapi, https://github.com/mhammond/pywin32/issues/1744#issuecomment-917368167
+# - Python-2.0.1: IDLE (bundled with Pythonwin)
+# - MIT: MAPI
+# - LGPL-2.1-or-later: ADO DB-API
+# See:
+# https://packaging.python.org/en/latest/specifications/pyproject-toml/#license
+# https://packaging.python.org/en/latest/specifications/core-metadata/#core-metadata-license-expression
+# https://packaging.python.org/en/latest/specifications/license-expression/
+license = "PSF-2.0 AND BSD-3-Clause AND (PSF-2.0 OR BSD-3-Clause) AND Python-2.0.1 AND MIT AND LGPL-2.1-or-later"
+# Once there is a way to express the project's own license separately,
+# see https://discuss.python.org/t/expressing-project-vs-distribution-licenses-post-pep-639, it would be something like:
+# project-license = "PSF-2.0"
+# PEP 639 globs have no exclude syntax. Rooting them in source directories keeps virtual environments, build/ and dist/ out.
+license-files = [
+  "adodbapi/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "com/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "com/win32comext/mapi/NOTICE.md", # mapi and exchange extensions statically link the MIT MAPIStubLibrary
+  "pythonwin/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "win32/**/[Ll][Ii][Cc][Ee][Nn][SsCc][Ee]*",
+  "isapi/README.txt",
+]
+classifiers = [
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "Development Status :: 5 - Production/Stable",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Free Threading :: 1 - Unstable",
+  "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[project.urls]
+# https://docs.pypi.org/project_metadata/#general-url
+Homepage = "https://github.com/mhammond/pywin32"
+Changes = "https://github.com/mhammond/pywin32/blob/main/CHANGES.md"
+Docs = "https://mhammond.github.io/pywin32/"
+Bugs = "https://github.com/mhammond/pywin32/issues"
+# Arbitrary URLs (icons still recognized)
+"Support Requests" = "https://github.com/mhammond/pywin32/discussions"
+"Mailing List" = "https://mail.python.org/mailman/listinfo/python-win32"
+
+# Shortcuts `python -m win32.scripts.some_script` to just `some_script`.
+# The scripts themselves are also installed as data files, see setup.py.
+[project.scripts]
+pywin32_postinstall = "win32.scripts.pywin32_postinstall:main"
+pywin32_testall = "win32.scripts.pywin32_testall:main"
+
+[tool.setuptools]
+# Defaults to true with a [project] table, which would ship every C++ source and header found in package folders.
+# Non-Python files are installed explicitly through data_files in setup.py instead.
+include-package-data = false
+
 [dependency-groups]
 checkers = [ # Keep these in sync with .pre-commit-config.yaml
   "clang-format ==18.1.8",
@@ -27,3 +97,6 @@ dev = [
 [tool.uv]
 required-version = ">=0.13.4" # https://github.com/astral-sh/uv/security/advisories/GHSA-hq85-5cpj-mr62
 exclude-newer = "1 week"
+# Don't build and install pywin32 itself into the environment for `uv run` and `uv sync`:
+# checkers don't need it, and it only builds for Windows. `uv build` still builds it.
+package = false
