@@ -68,11 +68,11 @@ class CommonDBTests(unittest.TestCase):
     conn: adodbapi.Connection
 
     @abstractmethod
-    def getConnection(self) -> api.Connection:
+    def getConnection(self) -> adodbapi.Connection:
         raise NotImplementedError
 
     @abstractmethod
-    def getAnotherConnection(self, addkeys=None) -> api.Connection:
+    def getAnotherConnection(self, addkeys=None) -> adodbapi.Connection:
         raise NotImplementedError
 
     def getCursor(self):
