@@ -223,10 +223,20 @@ jobs:
         # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
         run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
 
+      # No "Install test dependencies" step: numpy publishes no PyPy 3.12 wheels.
+
       - name: Run tests
+        # The Visual Studio developer environment, for this step only, provides `midl`
+        # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
+        #
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
+          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
+          #
+          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Upload artifacts even if tests fail, so a failure can be reproduced from the built wheel
