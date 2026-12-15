@@ -19,7 +19,6 @@ __frozen: str | bool = getattr(sys, "frozen", False)
 #  eg "win32com.mapi" or "win32com.axscript" both work, even though they do not
 #  live under the main win32com directory.
 __gen_path__ = ""
-__build_path__ = None
 ### TODO - Load _all_ \\Extensions subkeys - for now, we only read the default
 ### Modules will work if loaded into "win32comext" path.
 
@@ -55,17 +54,6 @@ def SetupEnvironment():
                 # Give up in disgust!
                 pass
 
-        # For the sake of developers, we also look up a "BuildPath" key
-        # If extension modules add support, we can load their .pyd's from a completely
-        # different directory (see the comments below)
-        try:
-            if key is not None:
-                global __build_path__
-                __build_path__ = win32api.RegQueryValue(key, "BuildPath")
-                __path__.append(__build_path__)
-        except win32api.error:
-            # __build_path__ neednt be defined.
-            pass
         global __gen_path__
         if key is not None:
             try:
@@ -75,15 +63,6 @@ def SetupEnvironment():
     finally:
         if key is not None:
             key.Close()
-
-
-# A Helper for developers.  A sub-package's __init__ can call this help function,
-# which allows the .pyd files for the extension to live in a special "Build" directory
-# (which the win32com developers do!)
-def __PackageSupportBuildPath__(package_path):
-    # See if we have a special directory for the binaries (for developers)
-    if not __frozen and __build_path__:
-        package_path.append(__build_path__)
 
 
 if not __frozen:
