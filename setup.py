@@ -727,7 +727,7 @@ class my_build_ext(build_ext):
         ext.finalize_options(self)
 
         # ensure the SWIG .i files are treated as dependencies.
-        if any(source.endswith(".i") for source in ext.sources):
+        if any(os.fspath(source).endswith(".i") for source in ext.sources):
             ext.depends.extend(SWIG_LIB_DEPS)
 
         # some source files are compiled for different extensions
@@ -2127,7 +2127,7 @@ Our .dsp parser isn't smart enough to differentiate these."""
 
 SWIG_LIB_DIR = Path("SWIG").absolute()
 """Our own SWIG library: typemaps for pywin32 types, and SWIG 1.1's typemaps.i"""
-SWIG_LIB_DEPS = [*SWIG_LIB_DIR.glob("*.i")]
+SWIG_LIB_DEPS = [str(path) for path in SWIG_LIB_DIR.glob("*.i")]
 """Our own SWIG library .i files, for dependency tracking."""
 
 
@@ -2148,8 +2148,8 @@ def _make_swig_com_class(cpp: Path, parent: str) -> None:
     module = module_match[1]
     cls = f"Py{module}"
     # Some interfaces only have %native methods, and no wrappers
-    wrappers_start = code.find("\nSWIGINTERN PyObject *_wrap_", 0, table.start())
-    if wrappers_start == -1:
+    wrappers_start = code.find("\nSWIGINTERN PyObject *_wrap_", 0, table.start()) + 1
+    if not wrappers_start:
         wrappers_start = table.start()
     wrappers = code[wrappers_start : table.start()]
 
@@ -2170,6 +2170,17 @@ def _make_swig_com_class(cpp: Path, parent: str) -> None:
     if calls != count or "_wrap_" in wrappers:
         raise unexpected
 
+    # SWIG gives its wrappers and method table C linkage, which C++ class members can't have.
+    # (MSVC ignores it, GCC doesn't)
+    extern_c_start = '#ifdef __cplusplus\nextern "C" {\n#endif\n'
+    extern_c_end = "#ifdef __cplusplus\n}\n#endif\n"
+    if not (
+        code.rfind(extern_c_end, 0, wrappers_start)
+        < code.rfind(extern_c_start, 0, wrappers_start)
+        and code.find(extern_c_end, table.end()) != -1
+    ):
+        raise unexpected
+
     methods: dict[str, None] = {}  # ordered set
     entries: list[str] = []
     for name, func, flags, doc in re.findall(
@@ -2184,9 +2195,11 @@ def _make_swig_com_class(cpp: Path, parent: str) -> None:
         entries.append(f'\t {{ "{name}", {cls}::{func}, {flags}, {doc} }},\n')
 
     code = (
-        # Don't export SWIG's unused module init function
-        "#define SWIGEXPORT static\n"
+        # Don't export SWIG's unused module init function.
+        # (It can't be static: it has C linkage)
+        "#define SWIGEXPORT\n"
         + code[:wrappers_start]
+        + extern_c_end
         + wrappers
         + "static PyMethodDef SwigMethods[] = {\n"
         + "".join(entries)
@@ -2196,6 +2209,7 @@ def _make_swig_com_class(cpp: Path, parent: str) -> None:
         + f"\tsizeof({cls}),\n"
         + "\tSwigMethods,\n"
         + f"\tGET_PYCOM_CTOR({cls}));\n"
+        + extern_c_start
         + code[table.end() :]
     )
     cpp.write_text(code)
