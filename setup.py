@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import logging
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -295,22 +294,6 @@ class WinExt_win32com(WinExt):
 
     def get_pywin32_dir(self):
         return "win32comext/" + self.name
-
-
-class WinExt_win32com_mapi(WinExt_win32com):
-    def __init__(self, name, **kw):
-        libs = kw.get("libraries", "")
-        # The stand-alone exchange SDK has these libs
-        # Additional utility functions are only available for 32-bit builds.
-        if not platform.machine() in ("AMD64", "ARM64", "x86_64"):
-            libs += " version user32 advapi32 Ex2KSdk sadapi netapi32"
-        kw["libraries"] = libs
-        super().__init__(name, **kw)
-
-    def get_pywin32_dir(self):
-        # 'win32com.mapi.exchange' is currently the only
-        # one with this special requirement
-        return "win32comext/mapi"
 
 
 # A hacky extension class for pywintypesXX.dll and pythoncomXX.dll
@@ -790,10 +773,6 @@ class my_build_ext(build_ext):
                 *self.swig_opts,
                 *ext.swig_opts,
             ]
-            if platform.machine() in ("AMD64", "ARM64", "x86_64"):
-                swig_cmd.append("-DSWIG_PY64BIT")
-            else:
-                swig_cmd.append("-DSWIG_PY32BIT")
             target = swig_targets[source]
             interface_parent = swig_interface_parents.get(
                 os.path.basename(os.path.splitext(source)[0]),
@@ -806,11 +785,6 @@ class my_build_ext(build_ext):
             fqsource = os.path.abspath(source)
             fqtarget = os.path.abspath(target)
             rebuild = self.force or newer_group([*SWIG_LIB_DEPS, fqsource], fqtarget)
-
-            # can remove once edklib is no longer used for 32-bit builds
-            # (see edk-related includes in that file)
-            if source == "com/win32comext/mapi/src/exchange.i":
-                rebuild = True
 
             logging.debug("should swig %s->%s=%s", source, target, rebuild)
             if rebuild:
@@ -1655,43 +1629,31 @@ com_extensions = [
         libraries="advapi32",
         include_dirs=["{mapi}/MAPIStubLibrary/include".format(**dirs)],
         sources="""
-            {mapi}/mapi.i                 {mapi}/mapi.cpp
-            {mapi}/PyIABContainer.i       {mapi}/PyIABContainer.cpp
-            {mapi}/PyIAddrBook.i          {mapi}/PyIAddrBook.cpp
-            {mapi}/PyIAttach.i            {mapi}/PyIAttach.cpp
-            {mapi}/PyIDistList.i          {mapi}/PyIDistList.cpp
-            {mapi}/PyIMailUser.i          {mapi}/PyIMailUser.cpp
-            {mapi}/PyIMAPIContainer.i     {mapi}/PyIMAPIContainer.cpp
-            {mapi}/PyIMAPIFolder.i        {mapi}/PyIMAPIFolder.cpp
-            {mapi}/PyIMAPIProp.i          {mapi}/PyIMAPIProp.cpp
-            {mapi}/PyIMAPISession.i       {mapi}/PyIMAPISession.cpp
-            {mapi}/PyIMAPIStatus.i        {mapi}/PyIMAPIStatus.cpp
-            {mapi}/PyIMAPITable.i         {mapi}/PyIMAPITable.cpp
-            {mapi}/PyIMessage.i           {mapi}/PyIMessage.cpp
-            {mapi}/PyIMsgServiceAdmin.i   {mapi}/PyIMsgServiceAdmin.cpp
-            {mapi}/PyIMsgServiceAdmin2.i  {mapi}/PyIMsgServiceAdmin2.cpp
-            {mapi}/PyIProviderAdmin.i     {mapi}/PyIProviderAdmin.cpp
-            {mapi}/PyIMsgStore.i          {mapi}/PyIMsgStore.cpp
-            {mapi}/PyIProfAdmin.i         {mapi}/PyIProfAdmin.cpp
-            {mapi}/PyIProfSect.i          {mapi}/PyIProfSect.cpp
-            {mapi}/PyIConverterSession.i  {mapi}/PyIConverterSession.cpp
+            {mapi}/mapi.i                       {mapi}/mapi.cpp
+            {mapi}/PyIABContainer.i             {mapi}/PyIABContainer.cpp
+            {mapi}/PyIAddrBook.i                {mapi}/PyIAddrBook.cpp
+            {mapi}/PyIAttach.i                  {mapi}/PyIAttach.cpp
+            {mapi}/PyIDistList.i                {mapi}/PyIDistList.cpp
+            {mapi}/PyIMailUser.i                {mapi}/PyIMailUser.cpp
+            {mapi}/PyIMAPIContainer.i           {mapi}/PyIMAPIContainer.cpp
+            {mapi}/PyIMAPIFolder.i              {mapi}/PyIMAPIFolder.cpp
+            {mapi}/PyIMAPIProp.i                {mapi}/PyIMAPIProp.cpp
+            {mapi}/PyIMAPISession.i             {mapi}/PyIMAPISession.cpp
+            {mapi}/PyIMAPIStatus.i              {mapi}/PyIMAPIStatus.cpp
+            {mapi}/PyIMAPITable.i               {mapi}/PyIMAPITable.cpp
+            {mapi}/PyIMessage.i                 {mapi}/PyIMessage.cpp
+            {mapi}/PyIMsgServiceAdmin.i         {mapi}/PyIMsgServiceAdmin.cpp
+            {mapi}/PyIMsgServiceAdmin2.i        {mapi}/PyIMsgServiceAdmin2.cpp
+            {mapi}/PyIProviderAdmin.i           {mapi}/PyIProviderAdmin.cpp
+            {mapi}/PyIMsgStore.i                {mapi}/PyIMsgStore.cpp
+            {mapi}/PyIProfAdmin.i               {mapi}/PyIProfAdmin.cpp
+            {mapi}/PyIProfSect.i                {mapi}/PyIProfSect.cpp
+            {mapi}/PyIConverterSession.i        {mapi}/PyIConverterSession.cpp
+            {mapi}/PyIExchangeManageStore.i     {mapi}/PyIExchangeManageStore.cpp
+            {mapi}/PyIExchangeManageStoreEx.i   {mapi}/PyIExchangeManageStoreEx.cpp
             {mapi}/PyIMAPIAdviseSink.cpp
             {mapi}/mapiutil.cpp
             {mapi}/mapiguids.cpp
-            {mapi}/mapiStubLibrary.cpp
-            {mapi}/MAPIStubLibrary/library/stubutils.cpp
-        """.format(**dirs).split(),
-    ),
-    WinExt_win32com_mapi(
-        "exchange",
-        libraries="advapi32",
-        include_dirs=["{mapi}/MAPIStubLibrary/include".format(**dirs)],
-        sources="""
-            {mapi}/exchange.i                   {mapi}/exchange.cpp
-            {mapi}/PyIExchangeManageStore.i     {mapi}/PyIExchangeManageStore.cpp
-            {mapi}/PyIExchangeManageStoreEx.i   {mapi}/PyIExchangeManageStoreEx.cpp
-            {mapi}/mapiutil.cpp
-            {mapi}/exchangeguids.cpp
             {mapi}/mapiStubLibrary.cpp
             {mapi}/MAPIStubLibrary/library/stubutils.cpp
         """.format(**dirs).split(),
@@ -2098,7 +2060,6 @@ swig_interface_parents = {
     "PyIProfAdmin": "",
     "PyIProfSect": "IMAPIProp",
     "PyIConverterSession": "",
-    "exchange": None,  # mapi module
     "PyIExchangeManageStore": "",
     "PyIExchangeManageStoreEx": "",
     # ADSI
