@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import logging
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import winreg
+from collections.abc import Mapping
 
 import pythoncom
 import pywin32_testutil
@@ -78,19 +80,20 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         # them the same way as "real" errors.
         raise pythoncom.com_error(winerror.CO_E_CLASSSTRING, msg, None, -1)
     # so theoretically we are able to register it.
-    cmd = f'{win32api.GetModuleFileName(0)} "{filename}" --unattended > nul 2>&1'
+    cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
-        # print(cmd)
-    rc = os.system(cmd)
-    if rc:
-        print("Registration command was:")
-        print(cmd)
-        raise RuntimeError("Registration of engine '%s' failed" % filename)
+    result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError(
+            f"Registration of engine '{filename}' failed with exit code {result.returncode}\n"
+            f"Command: {subprocess.list2cmdline(cmd)}\n"
+            f"Output:\n{result.stdout}{result.stderr}"
+        )
 
 
 def RegisterTypelibForCurrentUser(
-    testcase: unittest.TestCase, versions: dict[str, str], dll: str | None = None
+    testcase: unittest.TestCase, versions: Mapping[str, str], dll: str | None = None
 ) -> str:
     """Register a fake type library until the end of the test.
 

@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 import traceback
+from pathlib import Path
 from unittest import mock
 
 import pythoncom
@@ -23,8 +24,13 @@ def GetStdOleAttr():
     return str(guid), lcid, major, minor
 
 
-def TestBuildAll(verbose=1):
+def TestBuildAll(verbose=True):
+    """Run makepy over every registered type library.
+
+    Returns the number of generated modules, and the descriptions of the type libraries it failed on.
+    """
     num = 0
+    failed = []
     tlbInfos = selecttlb.EnumTlbs()
     for info in tlbInfos:
         if verbose:
@@ -48,6 +54,7 @@ def TestBuildAll(verbose=1):
         except:
             print("Failed:", info.desc)
             traceback.print_exc()
+            failed.append(info.desc)
         if makepy.bForDemandDefault:
             # This only builds enums etc by default - build each
             # interface manually
@@ -55,33 +62,42 @@ def TestBuildAll(verbose=1):
             mod = gencache.EnsureModule(*tinfo)
             for name in mod.NamesToIIDMap:
                 makepy.GenerateChildFromTypeLibSpec(name, tinfo)
-    return num
+    return num, failed
 
 
-def _TestEnsureModule(info):
-    # This used to fail when called concurrently from multiple processes. See mhammond/pywin32#1923 .
-    # The issue only happens when bForDemand is set as that creates a package instead of
-    # a single module.
-    tinfo = (info.clsid, info.lcid, *info.GetVersion())
+def _EnsureModuleForDemand(tinfo):
+    # Module level, so multiprocessing can pickle it
     mod = gencache.EnsureModule(*tinfo, bForDemand=True)
     if makepy.bForDemandDefault:
         for name in mod.NamesToIIDMap:
             makepy.GenerateChildFromTypeLibSpec(name, tinfo)
 
 
-def TestBuildConcurrent(verbose=1):
-    # Pick any type library
-    info = next(iter(selecttlb.EnumTlbs()))
+class TestBuildAllTypelibs(win32com.test.util.TestCase):
+    def testBuildAll(self):
+        # This used to fail on type libraries registered without a file, as makepy passed their registry versions
+        # to LoadRegTypeLib as strings. The windows-11-arm GitHub runner image has one ("Help Service 1.0 Type Library").
+        _num, failed = TestBuildAll(verbose=False)
+        self.assertEqual(failed, [], "makepy failed on these type libraries")
 
-    if verbose:
-        print(f"{info.desc} ({info.dll})")
 
-    # Call EnsureModule from multiple processes concurrently.
-    nprocs = 16
-    with multiprocessing.Pool(nprocs) as p:
-        p.map(_TestEnsureModule, [info] * nprocs)
+class TestEnsureModuleConcurrency(win32com.test.util.TestCase):
+    def testEnsureModuleFromMultipleProcesses(self):
+        # This used to fail when called concurrently from multiple processes. See mhammond/pywin32#1923 .
+        # The issue only happens when bForDemand is set as that creates a package instead of
+        # a single module.
+        tinfo = GetStdOleAttr()
 
-    return nprocs
+        # Other tests may have generated it already, then the processes would have nothing to race for
+        gen_path = Path(gencache.GetGeneratePath())
+        name = gencache.GetGeneratedFileName(*tinfo)
+        if (gen_path / name).is_dir():
+            shutil.rmtree(gen_path / name)
+        (gen_path / f"{name}.py").unlink(missing_ok=True)
+
+        nprocs = 16
+        with multiprocessing.Pool(nprocs) as pool:
+            pool.map(_EnsureModuleForDemand, [tinfo] * nprocs)
 
 
 class TestParseTypelibVersion(win32com.test.util.TestCase):
@@ -182,18 +198,20 @@ class TestGenerateFromTypeLibSpec(win32com.test.util.TestCase):
         self.assertEqual((spec.major, spec.minor), ("CS2", "0"))
 
 
-def TestAll(verbose=0):
+def TestAll(verbose=False):
     gen_path = gencache.GetGeneratePath()
     if os.path.isdir(gen_path):
         shutil.rmtree(gen_path)
 
-    nprocs = TestBuildConcurrent(verbose)
-    print("Tested", nprocs, "concurrent processes")
-
-    num = TestBuildAll(verbose)
+    num, failed = TestBuildAll(verbose)
     print("Generated and imported", num, "modules")
 
     win32com.test.util.CheckClean()
+
+    if failed:
+        raise AssertionError(
+            f"makepy failed on {len(failed)} type libraries: {', '.join(failed)}"
+        )
 
 
 if __name__ == "__main__":
