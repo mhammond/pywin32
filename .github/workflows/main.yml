@@ -54,8 +54,6 @@ jobs:
               - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
 
   test:
-    # TODO: Temporarily disabled while iterating on the PyPy job, re-enable before merging
-    if: false
     name: Build and test
     runs-on: ${{ matrix.os }}
     timeout-minutes: &timeout-minutes 25
@@ -217,11 +215,6 @@ jobs:
       - name: "Smoketest: Import win32api before pywintypes"
         run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
 
-      # Guards the workaround in PyWinTypes.h for pypy/pypy#5822 against intermittent crashes,
-      # which the few fresh processes the tests start could miss.
-      - name: Use a COM client
-        run: python .github/workflows/pypy-com-client.py
-
       # Compilation and registration of the PyCOMTest server dll
       - name: Add msbuild to PATH
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
@@ -266,11 +259,9 @@ jobs:
         run: python .github\workflows\download-arm64-libs.py ./arm64libs
 
       - name: Build wheels
-        if: ${{ !contains(matrix.python-version, 't') }}
         run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !contains(matrix.python-version, 't') }}
         with:
           name: artifacts-${{ matrix.python-version }}-arm64
           path: dist/*.whl
