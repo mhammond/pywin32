@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-build_id = "312.1"  # may optionally include a ".{patchno}" suffix.
-
 __doc__ = """This is a distutils setup-script for the pywin32 extensions.
 
 The canonical source of truth for supported versions and build environments
@@ -27,7 +25,6 @@ required for an official build - see README.md for that process.
 # Originally by Thomas Heller, started in 2000 or so.
 import logging
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -83,16 +80,6 @@ ccompiler.new_compiler = my_new_compiler  # type: ignore[assignment] # Assuming 
 
 # This import has to be delayed to AFTER the compiler hack
 from setuptools.command.build_ext import build_ext  # noqa: E402
-
-build_id_patch = build_id
-if not "." in build_id_patch:
-    build_id_patch += ".0"
-pywin32_version = "%d.%d.%s" % (
-    sys.version_info.major,
-    sys.version_info.minor,
-    build_id_patch,
-)
-print("Building pywin32", pywin32_version)
 
 this_file = os.path.abspath(__file__)
 # We get upset if the cwd is not our source dir, but it is a PITA to
@@ -304,22 +291,6 @@ class WinExt_win32com(WinExt):
         return "win32comext/" + self.name
 
 
-class WinExt_win32com_mapi(WinExt_win32com):
-    def __init__(self, name, **kw):
-        libs = kw.get("libraries", "")
-        # The stand-alone exchange SDK has these libs
-        # Additional utility functions are only available for 32-bit builds.
-        if not platform.machine() in ("AMD64", "ARM64", "x86_64"):
-            libs += " version user32 advapi32 Ex2KSdk sadapi netapi32"
-        kw["libraries"] = libs
-        super().__init__(name, **kw)
-
-    def get_pywin32_dir(self):
-        # 'win32com.mapi.exchange' is currently the only
-        # one with this special requirement
-        return "win32comext/mapi"
-
-
 # A hacky extension class for pywintypesXX.dll and pythoncomXX.dll
 class WinExt_system32(WinExt):
     def get_pywin32_dir(self):
@@ -350,7 +321,7 @@ class WinExt_pythonservice(WinExt):
 class my_build(build):
     def run(self) -> None:
         super().run()
-        version_file_path.write_text(f"{build_id}\n")
+        version_file_path.write_text(f"{self.distribution.get_version()}\n")
         shutil.copyfile("pythonwin/Scintilla/License.txt", scintilla_licence_path)
         shutil.copyfile(
             "com/win32comext/mapi/src/MAPIStubLibrary/LICENSE", mapi_stubs_licence_path
@@ -530,11 +501,14 @@ class my_build_ext(build_ext):
         # Verstamping relies on Windows runtime, don't attempt if cross-compiling
         # from another OS. Non-Windows builds are never official anyway
         if sys.platform == "win32":
+            # 4 numeric parts: Python major.minor, then the pywin32 build and patch numbers
+            build, _, patch = self.distribution.get_version().partition(".")
+            python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
             self.spawn(
                 [
                     sys.executable,
                     Path(__file__).parent / "win32" / "Lib" / "win32verstamp.py",
-                    f"--version={pywin32_version}",
+                    f"--version={python_version}.{build}.{patch or 0}",
                     "--comments=https://github.com/mhammond/pywin32",
                     f"--original-filename={os.path.basename(filename)}",
                     "--product=PyWin32",
@@ -811,10 +785,6 @@ class my_build_ext(build_ext):
                 *self.swig_opts,
                 *ext.swig_opts,
             ]
-            if platform.machine() in ("AMD64", "ARM64", "x86_64"):
-                swig_cmd.append("-DSWIG_PY64BIT")
-            else:
-                swig_cmd.append("-DSWIG_PY32BIT")
             target = swig_targets[source]
             interface_parent = swig_interface_parents.get(
                 os.path.basename(os.path.splitext(source)[0]),
@@ -837,11 +807,6 @@ class my_build_ext(build_ext):
             rebuild = self.force or (
                 ext and newer_group(ext.swig_deps + [fqsource], fqtarget)
             )
-
-            # can remove once edklib is no longer used for 32-bit builds
-            # (see edk-related includes in that file)
-            if source == "com/win32comext/mapi/src/exchange.i":
-                rebuild = True
 
             logging.debug("should swig %s->%s=%s", source, target, rebuild)
             if rebuild:
@@ -1676,43 +1641,31 @@ com_extensions = [
         libraries="advapi32",
         include_dirs=["{mapi}/MAPIStubLibrary/include".format(**dirs)],
         sources="""
-            {mapi}/mapi.i                 {mapi}/mapi.cpp
-            {mapi}/PyIABContainer.i       {mapi}/PyIABContainer.cpp
-            {mapi}/PyIAddrBook.i          {mapi}/PyIAddrBook.cpp
-            {mapi}/PyIAttach.i            {mapi}/PyIAttach.cpp
-            {mapi}/PyIDistList.i          {mapi}/PyIDistList.cpp
-            {mapi}/PyIMailUser.i          {mapi}/PyIMailUser.cpp
-            {mapi}/PyIMAPIContainer.i     {mapi}/PyIMAPIContainer.cpp
-            {mapi}/PyIMAPIFolder.i        {mapi}/PyIMAPIFolder.cpp
-            {mapi}/PyIMAPIProp.i          {mapi}/PyIMAPIProp.cpp
-            {mapi}/PyIMAPISession.i       {mapi}/PyIMAPISession.cpp
-            {mapi}/PyIMAPIStatus.i        {mapi}/PyIMAPIStatus.cpp
-            {mapi}/PyIMAPITable.i         {mapi}/PyIMAPITable.cpp
-            {mapi}/PyIMessage.i           {mapi}/PyIMessage.cpp
-            {mapi}/PyIMsgServiceAdmin.i   {mapi}/PyIMsgServiceAdmin.cpp
-            {mapi}/PyIMsgServiceAdmin2.i  {mapi}/PyIMsgServiceAdmin2.cpp
-            {mapi}/PyIProviderAdmin.i     {mapi}/PyIProviderAdmin.cpp
-            {mapi}/PyIMsgStore.i          {mapi}/PyIMsgStore.cpp
-            {mapi}/PyIProfAdmin.i         {mapi}/PyIProfAdmin.cpp
-            {mapi}/PyIProfSect.i          {mapi}/PyIProfSect.cpp
-            {mapi}/PyIConverterSession.i  {mapi}/PyIConverterSession.cpp
+            {mapi}/mapi.i                       {mapi}/mapi.cpp
+            {mapi}/PyIABContainer.i             {mapi}/PyIABContainer.cpp
+            {mapi}/PyIAddrBook.i                {mapi}/PyIAddrBook.cpp
+            {mapi}/PyIAttach.i                  {mapi}/PyIAttach.cpp
+            {mapi}/PyIDistList.i                {mapi}/PyIDistList.cpp
+            {mapi}/PyIMailUser.i                {mapi}/PyIMailUser.cpp
+            {mapi}/PyIMAPIContainer.i           {mapi}/PyIMAPIContainer.cpp
+            {mapi}/PyIMAPIFolder.i              {mapi}/PyIMAPIFolder.cpp
+            {mapi}/PyIMAPIProp.i                {mapi}/PyIMAPIProp.cpp
+            {mapi}/PyIMAPISession.i             {mapi}/PyIMAPISession.cpp
+            {mapi}/PyIMAPIStatus.i              {mapi}/PyIMAPIStatus.cpp
+            {mapi}/PyIMAPITable.i               {mapi}/PyIMAPITable.cpp
+            {mapi}/PyIMessage.i                 {mapi}/PyIMessage.cpp
+            {mapi}/PyIMsgServiceAdmin.i         {mapi}/PyIMsgServiceAdmin.cpp
+            {mapi}/PyIMsgServiceAdmin2.i        {mapi}/PyIMsgServiceAdmin2.cpp
+            {mapi}/PyIProviderAdmin.i           {mapi}/PyIProviderAdmin.cpp
+            {mapi}/PyIMsgStore.i                {mapi}/PyIMsgStore.cpp
+            {mapi}/PyIProfAdmin.i               {mapi}/PyIProfAdmin.cpp
+            {mapi}/PyIProfSect.i                {mapi}/PyIProfSect.cpp
+            {mapi}/PyIConverterSession.i        {mapi}/PyIConverterSession.cpp
+            {mapi}/PyIExchangeManageStore.i     {mapi}/PyIExchangeManageStore.cpp
+            {mapi}/PyIExchangeManageStoreEx.i   {mapi}/PyIExchangeManageStoreEx.cpp
             {mapi}/PyIMAPIAdviseSink.cpp
             {mapi}/mapiutil.cpp
             {mapi}/mapiguids.cpp
-            {mapi}/mapiStubLibrary.cpp
-            {mapi}/MAPIStubLibrary/library/stubutils.cpp
-        """.format(**dirs).split(),
-    ),
-    WinExt_win32com_mapi(
-        "exchange",
-        libraries="advapi32",
-        include_dirs=["{mapi}/MAPIStubLibrary/include".format(**dirs)],
-        sources="""
-            {mapi}/exchange.i                   {mapi}/exchange.cpp
-            {mapi}/PyIExchangeManageStore.i     {mapi}/PyIExchangeManageStore.cpp
-            {mapi}/PyIExchangeManageStoreEx.i   {mapi}/PyIExchangeManageStoreEx.cpp
-            {mapi}/mapiutil.cpp
-            {mapi}/exchangeguids.cpp
             {mapi}/mapiStubLibrary.cpp
             {mapi}/MAPIStubLibrary/library/stubutils.cpp
         """.format(**dirs).split(),
@@ -2120,7 +2073,6 @@ swig_interface_parents = {
     "PyIProfAdmin": "",
     "PyIProfSect": "IMAPIProp",
     "PyIConverterSession": "",
-    "exchange": None,  # mapi module
     "PyIExchangeManageStore": "",
     "PyIExchangeManageStoreEx": "",
     # ADSI
@@ -2231,160 +2183,90 @@ packages = [
     "adodbapi",
 ]
 
-py_modules = [*expand_modules("win32/lib"), "win32/winxpgui"]
-ext_modules = (
-    win32_extensions + com_extensions + pythonwin_extensions + other_extensions
-)
-
-cmdclass = {
-    "build": my_build,
-    "build_ext": my_build_ext,
-    "install_data": my_install_data,
-}
-
-classifiers = [
-    "Environment :: Win32 (MS Windows)",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: Python Software Foundation License",
-    "Development Status :: 5 - Production/Stable",
-    "Operating System :: Microsoft :: Windows",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
-    "Programming Language :: Python :: 3.15",
-    "Programming Language :: Python :: Free Threading :: 1 - Unstable",
-    "Programming Language :: Python :: Implementation :: CPython",
-]
-
 dist = setup(
-    name="pywin32",
-    version=build_id,
-    description="Python for Windows Extensions",
-    long_description=(Path(__file__).parent / "README.md").read_text(),
-    long_description_content_type="text/markdown",
-    author="Mark Hammond (et al)",
-    author_email="mhammond@skippinet.com.au",
-    python_requires=">=3.9",
-    project_urls={
-        # https://docs.pypi.org/project_metadata/#general-url
-        "Homepage": "https://github.com/mhammond/pywin32",
-        "Changes": "https://github.com/mhammond/pywin32/blob/main/CHANGES.md",
-        "Docs": "https://mhammond.github.io/pywin32/",
-        "Bugs": "https://github.com/mhammond/pywin32/issues",
-        # Arbitrary URLs (icons still recognized)
-        "Support Requests": "https://github.com/mhammond/pywin32/discussions",
-        "Mailing List": "https://mail.python.org/mailman/listinfo/python-win32",
+    cmdclass={
+        "build": my_build,
+        "build_ext": my_build_ext,
+        "install_data": my_install_data,
     },
-    # `license` must contain all licenses for the *distribution*
-    # in the form of a SPDX license expression. See:
-    # https://packaging.python.org/en/latest/specifications/pyproject-toml/#license
-    # https://packaging.python.org/en/latest/specifications/core-metadata/#core-metadata-license-expression
-    # https://packaging.python.org/en/latest/specifications/license-expression/
-    license=" AND ".join(  # noqa: FLY002 # Entries broken by comment for readability and maintainability
-        (
-            "PSF-2.0",  # project root (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
-            "BSD-3-Clause",  # Pythonwin, com, win32, win32com, win32comext, pywin32_system32 (explicit license file), https://github.com/mhammond/pywin32/issues/1127#issuecomment-393364022
-            "(PSF-2.0 OR BSD-3-Clause)",  # isapi, https://github.com/mhammond/pywin32/issues/1744#issuecomment-917368167
-            "Python-2.0.1",  # IDLE (bundled with Pythonwin)
-            "MIT",  # MAPI
-            "LGPL-2.1-or-later",  # ADO DB-API
-        )
-    ),
-    license_files=(
-        "**/[Ll]icense.txt",
-        "**/LICENSE*",
-        "isapi/README.txt",
-    ),
-    classifiers=classifiers,
-    cmdclass=cmdclass,
-    # This adds the scripts under Python3XX/Scripts, but doesn't actually do much
-    scripts=[
-        "win32/scripts/pywin32_postinstall.py",
-        "win32/scripts/pywin32_testall.py",
+    ext_modules=[
+        *win32_extensions,
+        *com_extensions,
+        *pythonwin_extensions,
+        *other_extensions,
     ],
-    # This shortcuts `python -m win32.scripts.some_script` to just `some_script`
-    entry_points={
-        "console_scripts": [
-            "pywin32_postinstall = win32.scripts.pywin32_postinstall:main",
-            "pywin32_testall = win32.scripts.pywin32_testall:main",
-        ]
-    },
-    ext_modules=ext_modules,
     package_dir={
         "win32com": "com/win32com",
         "win32comext": "com/win32comext",
         "pythonwin": "pythonwin",
     },
     packages=packages,
-    py_modules=py_modules,
-    data_files=convert_optional_data_files(["PyWin32.chm"])
-    + convert_data_files(
-        [
-            "pythonwin/start_pythonwin.pyw",
-            "pythonwin/pywin/*.cfg",
-            "pythonwin/pywin/Demos/*.py",
-            "pythonwin/pywin/Demos/app/*.py",
-            "pythonwin/pywin/Demos/ocx/*.py",
-            "win32/scripts/*.py",
-            "win32/test/*.py",
-            "win32/test/win32rcparser/test.rc",
-            "win32/test/win32rcparser/test.h",
-            "win32/test/win32rcparser/python.ico",
-            "win32/test/win32rcparser/python.bmp",
-            "win32/Demos/*.py",
-            "win32/Demos/images/*.bmp",
-            "com/win32com/readme.html",
-            # Licenses
-            "com/win32comext/mapi/NOTICE.md",
-            "pythonwin/License.txt",
-            "pythonwin/pywin/idle/*.txt",
-            "win32/License.txt",
-            # win32com test utility files.
-            "com/win32com/test/*.idl",
-            "com/win32com/test/*.js",
-            "com/win32com/test/*.sct",
-            "com/win32com/test/*.txt",
-            "com/win32com/test/*.vbs",
-            "com/win32com/test/*.xsl",
-            # win32com docs
-            "com/win32com/HTML/*.html",
-            "com/win32com/HTML/image/*.gif",
-            "com/win32comext/adsi/demos/*.py",
-            # Active Scripting test and demos.
-            "com/win32comext/axscript/test/*.py",
-            "com/win32comext/axscript/test/*.pys",
-            "com/win32comext/axscript/test/*.vbs",
-            "com/win32comext/axscript/demos/*.pys",
-            "com/win32comext/axscript/demos/*.htm*",
-            "com/win32comext/axscript/demos/*.gif",
-            "com/win32comext/axscript/demos/*.asp",
-            "com/win32comext/mapi/demos/*.py",
-            "com/win32comext/propsys/test/*.py",
-            "com/win32comext/shell/test/*.py",
-            "com/win32comext/shell/demos/servers/*.py",
-            "com/win32comext/shell/demos/*.py",
-            "com/win32comext/taskscheduler/test/*.py",
-            "com/win32comext/ifilter/demos/*.py",
-            "com/win32comext/authorization/demos/*.py",
-            "com/win32comext/bits/test/*.py",
-            # ISAPI
-            "isapi/*.txt",
-            "isapi/samples/*.py",
-            "isapi/samples/*.txt",
-            "isapi/doc/*.html",
-            "isapi/test/*.py",
-            "isapi/test/*.txt",
-            # adodbapi
-            "adodbapi/*.txt",
-            "adodbapi/test/*.py",
-            "adodbapi/examples/*.py",
-        ]
-    )
-    # The headers and .lib files
-    + [
+    py_modules=[*expand_modules("win32/lib"), "win32/winxpgui"],
+    data_files=[
+        *convert_optional_data_files(["PyWin32.chm"]),
+        *convert_data_files(
+            [
+                "pythonwin/start_pythonwin.pyw",
+                "pythonwin/pywin/*.cfg",
+                "pythonwin/pywin/Demos/*.py",
+                "pythonwin/pywin/Demos/app/*.py",
+                "pythonwin/pywin/Demos/ocx/*.py",
+                "win32/scripts/*.py",
+                "win32/test/*.py",
+                "win32/test/win32rcparser/test.rc",
+                "win32/test/win32rcparser/test.h",
+                "win32/test/win32rcparser/python.ico",
+                "win32/test/win32rcparser/python.bmp",
+                "win32/Demos/*.py",
+                "win32/Demos/images/*.bmp",
+                "com/win32com/readme.html",
+                # Licenses
+                "com/win32comext/mapi/NOTICE.md",
+                "pythonwin/License.txt",
+                "pythonwin/pywin/idle/*.txt",
+                "win32/License.txt",
+                # win32com test utility files.
+                "com/win32com/test/*.idl",
+                "com/win32com/test/*.js",
+                "com/win32com/test/*.sct",
+                "com/win32com/test/*.md",
+                "com/win32com/test/*.vbs",
+                "com/win32com/test/*.xsl",
+                # win32com docs
+                "com/win32com/HTML/*.html",
+                "com/win32com/HTML/image/*.gif",
+                "com/win32comext/adsi/demos/*.py",
+                # Active Scripting test and demos.
+                "com/win32comext/axscript/test/*.py",
+                "com/win32comext/axscript/test/*.pys",
+                "com/win32comext/axscript/test/*.vbs",
+                "com/win32comext/axscript/demos/*.pys",
+                "com/win32comext/axscript/demos/*.htm*",
+                "com/win32comext/axscript/demos/*.gif",
+                "com/win32comext/axscript/demos/*.asp",
+                "com/win32comext/mapi/demos/*.py",
+                "com/win32comext/propsys/test/*.py",
+                "com/win32comext/shell/test/*.py",
+                "com/win32comext/shell/demos/servers/*.py",
+                "com/win32comext/shell/demos/*.py",
+                "com/win32comext/taskscheduler/test/*.py",
+                "com/win32comext/ifilter/demos/*.py",
+                "com/win32comext/authorization/demos/*.py",
+                "com/win32comext/bits/test/*.py",
+                # ISAPI
+                "isapi/*.txt",
+                "isapi/samples/*.py",
+                "isapi/samples/*.txt",
+                "isapi/doc/*.html",
+                "isapi/test/*.py",
+                "isapi/test/*.txt",
+                # adodbapi
+                "adodbapi/*.txt",
+                "adodbapi/test/*.py",
+                "adodbapi/examples/*.py",
+            ]
+        ),
+        # The headers and .lib files
         ("win32/include", ("win32/src/PyWinTypes.h",)),
         (
             "win32com/include",
@@ -2394,9 +2276,7 @@ dist = setup(
                 "com/win32com/src/include/PythonCOMServer.h",
             ),
         ),
-    ]
-    # And data files convert_data_files can't handle.
-    + [
+        # And data files convert_data_files can't handle.
         ("", (str(version_file_path),)),
         ("pythonwin", (str(scintilla_licence_path),)),
         ("win32comext/mapi", (str(mapi_stubs_licence_path),)),
