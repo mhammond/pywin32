@@ -3,7 +3,8 @@ import os
 import subprocess
 import sys
 
-if __name__ == "__main__":
+
+def main() -> None:
     # *sob* - we should kill .chm file support!
     # "hhc" is the "html help compiler" - part of some obscure SDK.
     if not os.environ.get("HHC"):
@@ -27,6 +28,10 @@ if __name__ == "__main__":
 
     subprocess.run(
         [nmake, f'PYTHON="{sys.executable}"', "-E", "-f", "pywin32.mak"],
-        cwd=os.path.dirname(sys.argv[0]),
+        cwd=os.path.dirname(os.path.abspath(__file__)),
         check=True,
     )
+
+
+if __name__ == "__main__":
+    main()
