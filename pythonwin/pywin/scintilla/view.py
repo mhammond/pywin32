@@ -798,14 +798,14 @@ def LoadConfiguration():
     configName = rc = win32ui.GetProfileVal("Editor", "Keyboard Config", "default")
     configManager = ConfigManager(configName)
     if configManager.last_error:
-        bTryDefault = 0
+        bTryDefault = False
         msg = "Error loading configuration '{}'\n\n{}".format(
             configName,
             configManager.last_error,
         )
         if configName != "default":
             msg += "\n\nThe default configuration will be loaded."
-            bTryDefault = 1
+            bTryDefault = True
         win32ui.MessageBox(msg)
         if bTryDefault:
             configManager = ConfigManager("default")

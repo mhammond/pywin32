@@ -73,13 +73,13 @@ def ServerThread(myout, cmd, title, bCloseOnEnd: bool):
     try:
         writer.register(myout)
         print('Executing "%s"\n' % cmd)
-        bOK = 1
+        bOK = True
         try:
             import __main__
 
             exec(cmd + "\n", __main__.__dict__)
         except:
-            bOK = 0
+            bOK = False
         if bOK:
             print("Command terminated without errors.")
         else:

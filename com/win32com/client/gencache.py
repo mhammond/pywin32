@@ -39,7 +39,7 @@ import win32event
 
 from . import CLSIDToClass
 
-bForDemandDefault = 0  # Default value of bForDemand - toggle this to change the world - see also makepy.py
+bForDemandDefault = False  # Default value of bForDemand - toggle this to change the world - see also makepy.py
 
 # The global dictionary
 clsidToTypelib: dict[str, tuple[str, int, int, int]] = {}
@@ -475,7 +475,7 @@ def EnsureModule(
     bForDemand -- Should a complete generation happen now, or on demand?
     bBuildHidden -- Should hidden members/attributes etc be generated?
     """
-    bReloadNeeded = 0
+    bReloadNeeded = False
     try:
         try:
             module = GetModuleForTypelib(typelibCLSID, lcid, major, minor)
@@ -527,7 +527,7 @@ def EnsureModule(
                 # We have a module, but no type lib - we should still
                 # run with what we have though - the typelib may not be
                 # deployed here.
-                bValidateFile = 0
+                bValidateFile = False
         if module is not None and bValidateFile:
             assert not is_readonly, "Can't validate in a read-only gencache"
             filePathPrefix = "{}\\{}".format(
@@ -564,7 +564,7 @@ def EnsureModule(
                     shutil.rmtree(filePathPrefix)
                 minor = tlbAttributes[4]
                 module = None
-                bReloadNeeded = 1
+                bReloadNeeded = True
             else:
                 minor = module.MinorVersion
                 filePathPrefix = "{}\\{}".format(
@@ -590,7 +590,7 @@ def EnsureModule(
                 # print(typLibPath)
                 typLibModTime = os.stat(typLibPath)[8]
                 if fModTimeSet and (typLibModTime > pyModTime):
-                    bReloadNeeded = 1
+                    bReloadNeeded = True
                     module = None
     except (ImportError, OSError):
         module = None

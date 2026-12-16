@@ -329,7 +329,7 @@ def RunScript(defName=None, defArgs=None, bShowDialog=True, debuggingType=None):
     else:
         sys.path.insert(0, newPath0)
         insertedPath0 = 1
-    bWorked = 0
+    bWorked = False
     win32ui.DoWaitCursor(1)
     base = os.path.split(script)[1]
     # Allow windows to repaint before starting.
@@ -363,15 +363,15 @@ def RunScript(defName=None, defArgs=None, bShowDialog=True, debuggingType=None):
         else:
             # Post mortem or no debugging
             exec(codeObject, __main__.__dict__)
-        bWorked = 1
+        bWorked = True
     except bdb.BdbQuit:
         # Don't print tracebacks when the debugger quit, but do print a message.
         print("Debugging session cancelled.")
         exitCode = 1
-        bWorked = 1
+        bWorked = True
     except SystemExit as code:
         exitCode = code
-        bWorked = 1
+        bWorked = True
     except KeyboardInterrupt:
         # Consider this successful, as we don't want the debugger.
         # (but we do want a traceback!)
@@ -380,7 +380,7 @@ def RunScript(defName=None, defArgs=None, bShowDialog=True, debuggingType=None):
         traceback.print_exc()
         if interact.edit and interact.edit.currentView:
             interact.edit.currentView.AppendToPrompt([])
-        bWorked = 1
+        bWorked = True
     except:
         if interact.edit and interact.edit.currentView:
             interact.edit.currentView.EnsureNoPrompt()
@@ -451,11 +451,11 @@ def ImportFile():
             sys.path.append(newPath)
 
     if modName in sys.modules:
-        bNeedReload = 1
+        bNeedReload = True
         what = "reload"
     else:
         what = "import"
-        bNeedReload = 0
+        bNeedReload = False
 
     win32ui.SetStatusText(what.capitalize() + "ing module...", 1)
     win32ui.DoWaitCursor(1)

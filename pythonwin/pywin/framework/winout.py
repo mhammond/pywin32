@@ -468,7 +468,7 @@ class WindowOutput(docview.DocTemplate):
                 # Drop the queue quickly as the user is already annoyed :-)
                 self.outputQueue = queue.Queue(-1)
                 print("Interrupted.")
-                bEmpty = 1
+                bEmpty = True
             else:
                 raise  # re-raise the error so the users exception filters up.
         return not bEmpty  # More to do if not empty.

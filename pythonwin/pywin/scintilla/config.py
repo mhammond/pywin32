@@ -258,7 +258,7 @@ class ConfigManager:
                 if pos >= 0:
                     line = line[:pos] + "\n"
         else:
-            bBreak = 1
+            bBreak = True
         return line, lineno, bBreak
 
     def get_data(self, name, default=None):

@@ -565,7 +565,7 @@ class InteractiveCore:
                 if self.interp.runsource(
                     source, "<interactive input>"
                 ):  # Need more input!
-                    bNeedIndent = 1
+                    bNeedIndent = True
                 else:
                     # If the last line isn't empty, append a newline
                     if self.history is not None:
