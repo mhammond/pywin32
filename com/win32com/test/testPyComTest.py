@@ -632,9 +632,6 @@ def TestNestedArrays(o):
 
 
 def TestGenerated():
-    import platform
-    import sysconfig
-
     # Create an instance of the server.
     from win32com.client.gencache import EnsureDispatch
 
@@ -780,18 +777,17 @@ def TestGenerated():
     TestApplyResult(o.SetULongLongSafeArray, (ll,), len(ll))
 
     # check freeing of safe arrays
-    # Warm up Python's allocator first so its internal pages are pre-committed.
-    # On free-threaded Python the allocator holds freed large blocks resident, so
-    # a cold first call inflates WorkingSetSize even after the buffer is freed.
-    # The second (measured) call reuses those pages, making the SAFEARRAY leak the
-    # only source of growth — exactly what we want to detect.
-    if sysconfig.get_config_var("Py_GIL_DISABLED") and platform.machine() == "AMD64":
-        o.GetByteArray(50 * 1024 * 1024)
+    # A single call isn't a reliable measurement: on free-threaded Python, mimalloc
+    # returns freed memory to the OS on a timer, so one already freed buffer may or may
+    # not still be resident. Only a real leak grows with every call.
+    size = 50 * 1024 * 1024
     mem_before = GetMemoryUsage()
-    o.GetByteArray(50 * 1024 * 1024)
+    # Arbitrary count, but at least 3 for a leak to clearly exceed the limit below
+    for _ in range(5):
+        o.GetByteArray(size)
     mem_after = GetMemoryUsage()
     delta = mem_after - mem_before
-    assert delta < 1024 * 1024, f"Memory not freed - delta {delta / (1024 * 1024)} MB"
+    assert delta < 2 * size, f"Memory not freed - delta {delta / (1024 * 1024):.3f} MiB"
 
     # Tell the server to do what it does!
     TestApplyResult(o.Test2, (constants.Attr2,), constants.Attr2)
