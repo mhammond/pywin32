@@ -667,20 +667,8 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 	PyDict_SetItemString(d, "PyCtxtHandleType", (PyObject *)&PyCtxtHandleType);
 	PyDict_SetItemString(d, "PyCredHandleType", (PyObject *)&PyCredHandleType);
 
-    // Patch up any kwarg functions - SWIG doesn't like them.
-    for (PyMethodDef *pmd = win32securityMethods;pmd->ml_name;pmd++)
-        if   ((strcmp(pmd->ml_name, "DsGetDcName")==0)
-			||(strcmp(pmd->ml_name, "DuplicateTokenEx")==0)
-			||(strcmp(pmd->ml_name, "AdjustTokenPrivileges")==0)
-			||(strcmp(pmd->ml_name, "AdjustTokenGroups")==0)
-			||(strcmp(pmd->ml_name, "CreateRestrictedToken")==0)
-			||(strcmp(pmd->ml_name, "LsaAddAccountRights")==0)
-			||(strcmp(pmd->ml_name, "LsaRemoveAccountRights")==0)
-			||(strcmp(pmd->ml_name, "LogonUser")==0)
-			||(strcmp(pmd->ml_name, "LogonUserEx")==0)
-			){
-			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
-			}
+    if (PyModule_AddFunctions(m, win32securityNativeMethods) == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 // Autoduck for objects defined in win32security_ds.cpp
@@ -694,7 +682,6 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @tupleitem 2|<o PyUnicode>|Name|Formatted object name
 
 // functions bodies in win32security_sspi.cpp
-%native(DsGetSpn) PyDsGetSpn;
 // @pyswig (<o PyUnicode>,...)|DsGetSpn|Compose one or more service principal names to be registered using <om win32security.DsWriteAccountSpn>
 // @pyparm int|ServiceType||Type of Spn to create, one of the DS_SPN_* constants
 // @pyparm <o PyUnicode>|ServiceClass||Arbitrary string that describes type of service, eg http
@@ -703,27 +690,19 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @pyparm (<o PyUnicode>,...)|InstanceNames|None|A sequence of service instance names, can be None - not required for for host Spn's
 // @pyparm (int,...)|InstancePorts|None|A sequence of extra instance ports.  If specified, must be same length as InstanceNames.
 
-%native(DsWriteAccountSpn) PyDsWriteAccountSpn;
 // @pyswig |DsWriteAccountSpn|Associates a set of service principal names with an account
 // @pyparm <o PyDS_HANDLE>|hDS||Directory service handle as returned from <om win32security.DsBind>
 // @pyparm int|Operation||Constant from DS_SPN_WRITE_OP enum
 // @pyparm <o PyUnicode>|Account||Distinguished name of account whose Spn's will be modified
 // @pyparm (<o PyUnicode>,...)|Spns||A sequence of target Spn's as returned by <om win32security.DsGetSpn>
 
-%native (DsBind) PyDsBind;
 // @pyswig <o PyDS_HANDLE>|DsBind|Creates a connection to a directory service
 // @pyparm <o PyUnicode>|DomainController||Name of domain controller to contact, can be None
 // @pyparm <o PyUnicode>|DnsDomainName||Dotted name of domain to bind to, can be None
 
-%native (DsUnBind) PyDsUnBind;
 // @pyswig |DsUnBind|Closes a directory services handle created by <om win32security.DsBind>
 // @pyparm <o PyDS_HANDLE>|hDS||A handle to a directory service as returned by <om win32security.DsBind>
 
-%{
-// work around issues with SWIG and kwargs.
-#define PYDSGETDCNAME (PyCFunction)PyDsGetDcName
-%}
-%native (DsGetDcName) PYDSGETDCNAME;
 // @pyswig dict|DsGetDcName|Returns the name of a domain controller (DC) in a specified domain.
 // You can supply DC selection criteria to this function to indicate preference for a DC with particular characteristics.
 // @comm This function supports keyword arguments.
@@ -733,7 +712,6 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @pyparm <o PyUnicode>|siteName|None|
 // @pyparm int|flags|0|
 
-%native (DsCrackNames) extern PyObject *PyDsCrackNames(PyObject *self, PyObject *args);
 // @pyswig [ (status, domain, name) ]|DsCrackNames|Converts an array of directory service object names from one format to another.
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 // @pyparm int|flags||
@@ -741,43 +719,33 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @pyparm int|formatDesired||
 // @pyparm [name, ...]|names||
 
-%native (DsListInfoForServer) extern PyObject *PyDsListInfoForServer(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListInfoForServer|Lists miscellaneous information for a server.
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 // @pyparm <o PyUnicode>|server||
 
-%native (DsListServersInSite) extern PyObject *PyDsListServersInSite(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListServersInSite|
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 // @pyparm <o PyUnicode>|site||
 
-%native (DsListServersForDomainInSite) extern PyObject *PyDsListServersForDomainInSite(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListServersInSite|
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 // @pyparm <o PyUnicode>|domain||
 // @pyparm <o PyUnicode>|site||
 
-%native (DsListSites) extern PyObject *PyDsListSites(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListServersInSite|
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 
-%native (DsListRoles) extern PyObject *PyDsListRoles(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListRoles|
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 
-%native (DsListDomainsInSite) extern PyObject *PyDsListDomainsInSite(PyObject *self, PyObject *args);
 // @pyswig [ <o PyDS_NAME_RESULT_ITEM>, ...]|DsListDomainsInSite|
 // @pyparm <o PyDS_HANDLE>|hds||Directory service handle as returned by <om win32security.DsBind>
 
 // @pyswig PyACL|ACL|Creates a new <o PyACL> object.
 // @pyparm int|bufSize|64|The size of the buffer for the ACL.
-%native(ACL) PyWinMethod_NewACL;
 // @pyswig PySID|SID|Creates a new <o PySID> object.
-%native(SID) PyWinMethod_NewSID;
 // @pyswig PySECURITY_ATTRIBUTES|SECURITY_ATTRIBUTES|Creates a new <o PySECURITY_ATTRIBUTES> object.
-%native(SECURITY_ATTRIBUTES) PyWinMethod_NewSECURITY_ATTRIBUTES;
 // @pyswig PySECURITY_DESCRIPTOR|SECURITY_DESCRIPTOR|Creates a new <o PySECURITY_DESCRIPTOR> object.
-%native(SECURITY_DESCRIPTOR) PyWinMethod_NewSECURITY_DESCRIPTOR;
 
 // @pyswig |ImpersonateNamedPipeClient|Impersonates a named-pipe client application.
 BOOLAPI ImpersonateNamedPipeClient(
@@ -789,8 +757,6 @@ BOOLAPI ImpersonateLoggedOnUser(
   PyHANDLE hToken  // @pyparm <o PyHANDLE>|handle||Handle to a token that represents a logged-on user
 );
 
-%native(ImpersonateAnonymousToken) PyImpersonateAnonymousToken;
-%native(IsTokenRestricted) PyIsTokenRestricted;
 %{
 // @pyswig |ImpersonateAnonymousToken|Cause a thread to act in the security context of an anonymous token
 static PyObject * PyImpersonateAnonymousToken(PyObject *self, PyObject *args)
@@ -824,8 +790,6 @@ static PyObject * PyIsTokenRestricted(PyObject *self, PyObject *args)
 // @pyswig |RevertToSelf|Terminates the impersonation of a client application.
 BOOLAPI RevertToSelf();
 
-%native(LogonUser) pfn_PyLogonUser;
-%native(LogonUserEx) pfn_PyLogonUserEx;
 %{
 // @pyswig <o PyHANDLE>|LogonUser|Attempts to log a user on to the local computer, that is, to the computer from which LogonUser was called. You cannot use LogonUser to log on to a remote computer.
 // @comm Accepts keyword args
@@ -944,13 +908,10 @@ PyObject *PyLogonUserEx(PyObject *self, PyObject *args, PyObject *kwargs)
 	PyWinObject_FreeWCHAR(password);
 	return ret;
 }
-PyCFunction pfn_PyLogonUser=(PyCFunction)PyLogonUser;
-PyCFunction pfn_PyLogonUserEx=(PyCFunction)PyLogonUserEx;
 %}
 
 // @pyswig <o PySID>, string, int|LookupAccountName|Accepts the name of a system and an account as input. It retrieves a security identifier (SID) for the account and the name of the domain on which the account was found.
 // @rdesc The result is a tuple of new SID object, the domain name where the account was found, and the type of account the SID is for.
-%native(LookupAccountName) LookupAccountName;
 %{
 PyObject *LookupAccountName(PyObject *self, PyObject *args)
 {
@@ -1018,7 +979,6 @@ done:
 
 // @pyswig string, string, int|LookupAccountSid|Accepts a security identifier (SID) as input. It retrieves the name of the account for this SID and the name of the first domain on which this SID is found.
 // @rdesc The result is a tuple of the name, the domain name where the account was found, and the type of account the SID is for.
-%native(LookupAccountSid) LookupAccountSid;
 %{
 PyObject *LookupAccountSid(PyObject *self, PyObject *args)
 {
@@ -1216,10 +1176,8 @@ static PyObject *PyGetBinarySid (PyObject *self, PyObject *args)
 	return obSid;
 }
 %}
-%native(GetBinarySid) PyGetBinarySid;
 
 // @pyswig |SetSecurityInfo|Sets security info for an object by handle
-%native(SetSecurityInfo) SetSecurityInfo;
 %{
 PyObject *SetSecurityInfo(PyObject *self, PyObject *args)
 {
@@ -1269,7 +1227,6 @@ PyObject *SetSecurityInfo(PyObject *self, PyObject *args)
 // @pyswig <o PySECURITY_DESCRIPTOR>|GetSecurityInfo|Retrieve security info for an object by handle
 // @comm Separate owner, group, dacl, and sacl are not returned as they can be easily retrieved from
 //       the returned PySECURITY_DESCRIPTOR
-%native(GetSecurityInfo) PyGetSecurityInfo;
 %{
 static PyObject *PyGetSecurityInfo(PyObject *self, PyObject *args)
 {
@@ -1299,7 +1256,6 @@ static PyObject *PyGetSecurityInfo(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |SetNamedSecurityInfo|Sets security info for an object by name
-%native(SetNamedSecurityInfo) SetNamedSecurityInfo;
 %{
 PyObject *SetNamedSecurityInfo(PyObject *self, PyObject *args)
 {
@@ -1356,7 +1312,6 @@ PyObject *SetNamedSecurityInfo(PyObject *self, PyObject *args)
 // @pyswig <o PySECURITY_DESCRIPTOR>|GetNamedSecurityInfo|Retrieve security info for an object by name
 // @comm Separate owner, group, dacl, and sacl are not returned as they can be easily retrieved from
 //       the returned PySECURITY_DESCRIPTOR
-%native(GetNamedSecurityInfo) PyGetNamedSecurityInfo;
 %{
 static PyObject *PyGetNamedSecurityInfo(PyObject *self, PyObject *args)
 {
@@ -1412,7 +1367,6 @@ BOOLAPI LookupPrivilegeValue(
 
 
 // @pyswig <o PyUnicode>|LookupPrivilegeName|return the text name for a privilege LUID
-%native(LookupPrivilegeName) LookupPrivilegeName;
 %{
 PyObject *LookupPrivilegeName(PyObject *self, PyObject *args)
 {
@@ -1475,7 +1429,6 @@ PyObject *LookupPrivilegeName(PyObject *self, PyObject *args)
 
 
 // @pyswig <o PyUnicode>|LookupPrivilegeDisplayName|Returns long description for a privilege name
-%native(LookupPrivilegeDisplayName) LookupPrivilegeDisplayName;
 %{
 PyObject *LookupPrivilegeDisplayName(PyObject *self, PyObject *args)
 {
@@ -1537,8 +1490,6 @@ PyObject *LookupPrivilegeDisplayName(PyObject *self, PyObject *args)
 }
 %}
 
-%native(AdjustTokenPrivileges) pfn_PyAdjustTokenPrivileges;
-%native(AdjustTokenGroups) pfn_PyAdjustTokenGroups;
 %{
 // @pyswig <o PyTOKEN_PRIVILEGES>|AdjustTokenPrivileges|Enables or disables privileges for an access token.
 // @rdesc Returns modified privileges for later restoral.  Privileges deleted from the token using
@@ -1597,7 +1548,6 @@ static PyObject *PyAdjustTokenPrivileges(PyObject *self, PyObject *args, PyObjec
 		PyWinObject_FreeTOKEN_PRIVILEGES(NewState);
 	return ret;
 }
-PyCFunction pfn_PyAdjustTokenPrivileges=(PyCFunction)PyAdjustTokenPrivileges;
 
 // @pyswig <o PyTOKEN_GROUPS>|AdjustTokenGroups|Sets the groups associated to an access token.
 // @rdesc Returns previous state of groups modified
@@ -1658,11 +1608,9 @@ static PyObject *PyAdjustTokenGroups(PyObject *self, PyObject *args, PyObject *k
 	PyWinObject_FreeTOKEN_GROUPS(newstate);
 	return ret;
 }
-PyCFunction pfn_PyAdjustTokenGroups=(PyCFunction)PyAdjustTokenGroups;
 %}
 
 // @pyswig object|GetTokenInformation|Retrieves a specified type of information about an access token. The calling process must have appropriate access rights to obtain the information.
-%native(GetTokenInformation) PyGetTokenInformation;
 %{
 static PyObject *PyGetTokenInformation(PyObject *self, PyObject *args)
 {
@@ -1893,12 +1841,10 @@ static PyObject *PySetThreadToken(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native(SetThreadToken) PySetThreadToken;
 
 // @pyswig <o PySECURITY_DESCRIPTOR>|GetFileSecurity|Obtains specified information about the security of a file or directory. The information obtained is constrained by the caller's access rights and privileges.
 // @comm This function reportedly will not return the INHERITED_ACE flag on some Windows XP SP1 systems
 //       Use GetNamedSecurityInfo if you encounter this problem.
-%native(GetFileSecurity) MyGetFileSecurity;
 %{
 static PyObject *MyGetFileSecurity(PyObject *self, PyObject *args)
 {
@@ -1940,7 +1886,6 @@ done:
 %}
 
 // @pyswig |SetFileSecurity|Sets information about the security of a file or directory. The information obtained is constrained by the caller's access rights and privileges.
-%native(SetFileSecurity) MySetFileSecurity;
 %{
 static PyObject *MySetFileSecurity(PyObject *self, PyObject *args)
 {
@@ -1975,7 +1920,6 @@ done:
 %}
 
 // @pyswig <o PySECURITY_DESCRIPTOR>|GetUserObjectSecurity|Obtains specified information about the security of a user object. The information obtained is constrained by the caller's access rights and privileges.
-%native(GetUserObjectSecurity) MyGetUserObjectSecurity;
 %{
 static PyObject *MyGetUserObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -2016,7 +1960,6 @@ done:
 %}
 
 // @pyswig |SetUserObjectSecurity|Sets information about the security of a user object. The information obtained is constrained by the caller's access rights and privileges.
-%native(SetUserObjectSecurity) MySetUserObjectSecurity;
 %{
 static PyObject *MySetUserObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -2050,7 +1993,6 @@ done:
 %}
 
 // @pyswig <o PySECURITY_DESCRIPTOR>|GetKernelObjectSecurity|Obtains specified information about the security of a kernel object. The information obtained is constrained by the caller's access rights and privileges.
-%native(GetKernelObjectSecurity) MyGetKernelObjectSecurity;
 %{
 static PyObject *MyGetKernelObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -2091,7 +2033,6 @@ done:
 %}
 
 // @pyswig |SetKernelObjectSecurity|Sets information about the security of a kernel object. The information obtained is constrained by the caller's access rights and privileges.
-%native(SetKernelObjectSecurity) MySetKernelObjectSecurity;
 %{
 static PyObject *MySetKernelObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -2125,7 +2066,6 @@ done:
 %}
 
 // @pyswig |SetTokenInformation|Set a specified type of information in an access token
-%native(SetTokenInformation) PySetTokenInformation;
 %{
 static PyObject *PySetTokenInformation(PyObject *self, PyObject *args)
 {
@@ -2231,10 +2171,8 @@ static PyObject *PySetTokenInformation(PyObject *self, PyObject *args)
 // we used to expose this as "GetPolicyHandle".  It has been renamed
 // to "LsaOpenPolicy" to be consistent with win32, but GetPolicyHandle still
 // exists as an alias.
-%native(GetPolicyHandle) PyLsaOpenPolicy;
 
 // @pyswig <o PyLSA_HANDLE>|LsaOpenPolicy|Opens a policy handle for the specified system
-%native(LsaOpenPolicy) PyLsaOpenPolicy;
 %{
 static PyObject *PyLsaOpenPolicy(PyObject *self, PyObject *args)
 {
@@ -2267,7 +2205,6 @@ static PyObject *PyLsaOpenPolicy(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaClose|Closes a policy handle created by <om win32security.LsaOpenPolicy>
-%native(LsaClose) PyLsaClose;
 %{
 static PyObject *PyLsaClose(PyObject *self, PyObject *args)
 {
@@ -2284,7 +2221,6 @@ static PyObject *PyLsaClose(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaQueryInformationPolicy|Retrieves information from the policy handle
-%native(LsaQueryInformationPolicy) PyLsaQueryInformationPolicy;
 %{
 static PyObject *PyLsaQueryInformationPolicy(PyObject *self, PyObject *args)
 {
@@ -2399,7 +2335,6 @@ static PyObject *PyLsaQueryInformationPolicy(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaSetInformationPolicy|Sets policy options
-%native(LsaSetInformationPolicy) PyLsaSetInformationPolicy;
 %{
 static PyObject *PyLsaSetInformationPolicy(PyObject *self, PyObject *args)
 {
@@ -2476,7 +2411,6 @@ static PyObject *PyLsaSetInformationPolicy(PyObject *self, PyObject *args)
 // @pyswig |LsaAddAccountRights|Adds a list of privileges to an account
 // @comm Account is created if it doesn't already exist.
 // @comm Accepts keyword args.
-%native(LsaAddAccountRights) pfn_PyLsaAddAccountRights;
 %{
 static PyObject *PyLsaAddAccountRights(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -2542,13 +2476,11 @@ static PyObject *PyLsaAddAccountRights(PyObject *self, PyObject *args, PyObject 
 		}
 	return ret;
 }
-PyCFunction pfn_PyLsaAddAccountRights=PyCFunction(PyLsaAddAccountRights);
 %}
 
 // @pyswig |LsaRemoveAccountRights|Removes privs from an account
 // @comm If AllRights parm is true, account is *deleted*
 // @comm Accepts keyword args.
-%native(LsaRemoveAccountRights) pfn_PyLsaRemoveAccountRights;
 %{
 static PyObject *PyLsaRemoveAccountRights(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -2614,11 +2546,9 @@ static PyObject *PyLsaRemoveAccountRights(PyObject *self, PyObject *args, PyObje
 		}
 	return ret;
 }
-PyCFunction pfn_PyLsaRemoveAccountRights=PyCFunction(PyLsaRemoveAccountRights);
 %}
 
 // @pyswig [<o PyUnicode>, ...]|LsaEnumerateAccountRights|Lists privileges held by SID
-%native(LsaEnumerateAccountRights) PyLsaEnumerateAccountRights;
 %{
 static PyObject *PyLsaEnumerateAccountRights(PyObject *self, PyObject *args)
 {
@@ -2661,7 +2591,6 @@ static PyObject *PyLsaEnumerateAccountRights(PyObject *self, PyObject *args)
 %}
 
 // @pyswig (<o PySID>,...)|LsaEnumerateAccountsWithUserRight|Return SIDs that hold specified priv
-%native(LsaEnumerateAccountsWithUserRight) PyLsaEnumerateAccountsWithUserRight;
 %{
 static PyObject *PyLsaEnumerateAccountsWithUserRight(PyObject *self, PyObject *args)
 {
@@ -2711,7 +2640,6 @@ static PyObject *PyLsaEnumerateAccountsWithUserRight(PyObject *self, PyObject *a
 %}
 
 // @pyswig string|ConvertSidToStringSid|Return string representation of a SID
-%native(ConvertSidToStringSid) PyConvertSidToStringSid;
 %{
 static PyObject *PyConvertSidToStringSid(PyObject *self, PyObject *args)
 {
@@ -2742,7 +2670,6 @@ static PyObject *PyConvertSidToStringSid(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PySID>|ConvertStringSidToSid|Creates a SID from a string representation
-%native(ConvertStringSidToSid) PyConvertStringSidToSid;
 %{
 static PyObject *PyConvertStringSidToSid(PyObject *self, PyObject *args)
 {
@@ -2768,7 +2695,6 @@ static PyObject *PyConvertStringSidToSid(PyObject *self, PyObject *args)
 %}
 
 // @pyswig string|ConvertSecurityDescriptorToStringSecurityDescriptor|Return string representation of a SECURITY_DESCRIPTOR
-%native(ConvertSecurityDescriptorToStringSecurityDescriptor) PyConvertSecurityDescriptorToStringSecurityDescriptor;
 %{
 static PyObject *PyConvertSecurityDescriptorToStringSecurityDescriptor(PyObject *self, PyObject *args)
 {
@@ -2795,7 +2721,6 @@ static PyObject *PyConvertSecurityDescriptorToStringSecurityDescriptor(PyObject 
 %}
 
 // @pyswig <o PySECURITY_DESCRIPTOR>|ConvertStringSecurityDescriptorToSecurityDescriptor|Turns string representation of a SECURITY_DESCRIPTOR into the real thing
-%native(ConvertStringSecurityDescriptorToSecurityDescriptor) PyConvertStringSecurityDescriptorToSecurityDescriptor;
 %{
 static PyObject *PyConvertStringSecurityDescriptorToSecurityDescriptor(PyObject *self, PyObject *args)
 {
@@ -2821,7 +2746,6 @@ static PyObject *PyConvertStringSecurityDescriptorToSecurityDescriptor(PyObject 
 %}
 
 // @pyswig |LsaStorePrivateData|Stores encrypted unicode data under specified Lsa registry key. Returns None on success
-%native(LsaStorePrivateData) PyLsaStorePrivateData;
 %{
 static PyObject *PyLsaStorePrivateData(PyObject *self, PyObject *args)
 {
@@ -2866,7 +2790,6 @@ static PyObject *PyLsaStorePrivateData(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyUnicode>|LsaRetrievePrivateData|Retreives encrypted unicode data from Lsa registry key.
-%native(LsaRetrievePrivateData) PyLsaRetrievePrivateData;
 %{
 static PyObject *PyLsaRetrievePrivateData(PyObject *self, PyObject *args)
 {
@@ -2901,7 +2824,6 @@ static PyObject *PyLsaRetrievePrivateData(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaRegisterPolicyChangeNotification|Register an event handle to receive policy change events
-%native(LsaRegisterPolicyChangeNotification) PyLsaRegisterPolicyChangeNotification;
 %{
 static PyObject *PyLsaRegisterPolicyChangeNotification(PyObject *self, PyObject *args)
 {
@@ -2926,7 +2848,6 @@ static PyObject *PyLsaRegisterPolicyChangeNotification(PyObject *self, PyObject 
 %}
 
 // @pyswig |LsaUnregisterPolicyChangeNotification|Stop receiving policy change notification
-%native(LsaUnregisterPolicyChangeNotification) PyLsaUnregisterPolicyChangeNotification;
 %{
 static PyObject *PyLsaUnregisterPolicyChangeNotification(PyObject *self, PyObject *args)
 {
@@ -2953,7 +2874,6 @@ static PyObject *PyLsaUnregisterPolicyChangeNotification(PyObject *self, PyObjec
 
 // @pyswig [(<o PyUnicode>,int),...]|CryptEnumProviders|List cryptography providers
 // @rdesc Returns a sequence of tuples containing provider name and type
-%native(CryptEnumProviders) PyCryptEnumProviders;
 %{
 static PyObject *PyCryptEnumProviders(PyObject *self, PyObject *args)
 {
@@ -3006,7 +2926,6 @@ static PyObject *PyCryptEnumProviders(PyObject *self, PyObject *args)
 
 
 // @pyswig (dict,...)|EnumerateSecurityPackages|List available security packages as a sequence of dictionaries representing SecPkgInfo structures
-%native(EnumerateSecurityPackages) PyEnumerateSecurityPackages;
 %{
 static PyObject *PyEnumerateSecurityPackages(PyObject *self, PyObject *args)
 {
@@ -3062,7 +2981,6 @@ BOOLAPI DuplicateToken(
 
 // @pyswig <o PyHANDLE>|DuplicateTokenEx|Extended version of DuplicateToken.
 // @comm Accepts keyword arguments
-%native(DuplicateTokenEx) pfnPyDuplicateTokenEx;
 %{
 static PyObject *PyDuplicateTokenEx(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -3089,11 +3007,9 @@ static PyObject *PyDuplicateTokenEx(PyObject *self, PyObject *args, PyObject *kw
 		return PyWin_SetAPIError("DuplicateTokenEx");
 	return PyWinObject_FromHANDLE(hnewtoken);
 }
-PyCFunction pfnPyDuplicateTokenEx=(PyCFunction)PyDuplicateTokenEx;
 %}
 
 // @pyswig bool|CheckTokenMembership|Checks if a SID is enabled in a token
-%native(CheckTokenMembership) PyCheckTokenMembership;
 %{
 static PyObject *PyCheckTokenMembership(PyObject *self, PyObject *args)
 {
@@ -3119,7 +3035,6 @@ static PyObject *PyCheckTokenMembership(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHANDLE>|CreateRestrictedToken|Creates a restricted copy of an access token with reduced privs - requires win2K or higher
-%native(CreateRestrictedToken) pfn_PyCreateRestrictedToken;
 %{
 static PyObject *PyCreateRestrictedToken(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -3155,12 +3070,10 @@ static PyObject *PyCreateRestrictedToken(PyObject *self, PyObject *args, PyObjec
 		free(SidsToRestrict);
 	return ret;
 }
-PyCFunction pfn_PyCreateRestrictedToken = (PyCFunction)PyCreateRestrictedToken;
 %}
 
 // @pyswig <o PyLsaLogon_HANDLE>|LsaRegisterLogonProcess|Creates a trusted connection to LSA
 // @comm Requires SeTcbPrivilege (and must be enabled)
-%native(LsaRegisterLogonProcess) PyLsaRegisterLogonProcess;
 %{
 static PyObject *PyLsaRegisterLogonProcess(PyObject *self, PyObject *args)
 {
@@ -3184,7 +3097,6 @@ static PyObject *PyLsaRegisterLogonProcess(PyObject *self, PyObject *args)
 // @pyswig <o PyLsaLogon_HANDLE>|LsaConnectUntrusted|Creates untrusted connection to LSA
 // @comm You don't need SeTcbPrivilege to execute this function as you do with
 //    LsaRegisterLogonProcess, but functionality of handle is limited
-%native(LsaConnectUntrusted) PyLsaConnectUntrusted;
 %{
 static PyObject *PyLsaConnectUntrusted(PyObject *self, PyObject *args)
 {
@@ -3201,7 +3113,6 @@ static PyObject *PyLsaConnectUntrusted(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaDeregisterLogonProcess|Closes connection to LSA server
-%native(LsaDeregisterLogonProcess) PyLsaDeregisterLogonProcess;
 %{
 static PyObject *PyLsaDeregisterLogonProcess(PyObject *self, PyObject *args)
 {
@@ -3217,7 +3128,6 @@ static PyObject *PyLsaDeregisterLogonProcess(PyObject *self, PyObject *args)
 %}
 
 // @pyswig int|LsaLookupAuthenticationPackage|Retrieves the unique id for an authentication package
-%native(LsaLookupAuthenticationPackage) PyLsaLookupAuthenticationPackage;
 %{
 static PyObject *PyLsaLookupAuthenticationPackage(PyObject *self, PyObject *args)
 {
@@ -3242,7 +3152,6 @@ static PyObject *PyLsaLookupAuthenticationPackage(PyObject *self, PyObject *args
 %}
 
 // @pyswig (long,...)|LsaEnumerateLogonSessions|Lists all current logon ids
-%native(LsaEnumerateLogonSessions) PyLsaEnumerateLogonSessions;
 %{
 static PyObject *PyLsaEnumerateLogonSessions(PyObject *self, PyObject *args)
 {
@@ -3278,7 +3187,6 @@ static PyObject *PyLsaEnumerateLogonSessions(PyObject *self, PyObject *args)
 
 // @pyswig (dict,...)|LsaGetLogonSessionData|Returns information about a logon session
 // @rdesc Returns a dictionary representing a SECURITY_LOGON_SESSION_DATA structure
-%native(LsaGetLogonSessionData) PyLsaGetLogonSessionData;
 %{
 
 #define HANDLE_OPT_ELT(Elt, Maker) PyObject *ob##Elt; if (pdata->Size > offsetof(SECURITY_LOGON_SESSION_DATA, Elt)) { ob##Elt = Maker(pdata->Elt); } else { ob##Elt = Py_None; Py_INCREF(Py_None); }
@@ -3403,7 +3311,6 @@ void PyWinObject_FreeSEC_WINNT_AUTH_IDENTITY(PSEC_WINNT_AUTH_IDENTITY_W pAuthDat
 
 // @pyswig (<o PyCredHandle>,<o PyDateTime>)|AcquireCredentialsHandle|Creates a handle to credentials for use with SSPI
 // @rdesc Returns credential handle and credential's expiration time
-%native(AcquireCredentialsHandle) PyAcquireCredentialsHandle;
 %{
 static PyObject *PyAcquireCredentialsHandle(PyObject *self, PyObject *args)
 {
@@ -3469,7 +3376,6 @@ done:
 
 // @pyswig (int, int, <o PyDateTime>)|InitializeSecurityContext|Creates a security context based on credentials created by AcquireCredentialsHandle
 // @rdesc Return value is a tuple of (return code, attribute flags, expiration time)
-%native(InitializeSecurityContext) PyInitializeSecurityContext;
 %{
 static PyObject *PyInitializeSecurityContext(PyObject *self, PyObject *args)
 {
@@ -3520,7 +3426,6 @@ static PyObject *PyInitializeSecurityContext(PyObject *self, PyObject *args)
 // @pyswig (int, long, int)|AcceptSecurityContext|Builds security context between server and client
 // @rdesc Returns a tuple of (return code, context attributes, context expiration time)
 
-%native(AcceptSecurityContext) PyAcceptSecurityContext;
 %{
 static PyObject *PyAcceptSecurityContext(PyObject *self, PyObject *args)
 {
@@ -3567,7 +3472,6 @@ static PyObject *PyAcceptSecurityContext(PyObject *self, PyObject *args)
 
 // @pyswig dict|QuerySecurityPackageInfo|Retrieves parameters for a security package
 // @rdesc Returns a dictionary representing a SecPkgInfo struct
-%native(QuerySecurityPackageInfo) PyQuerySecurityPackageInfo;
 %{
 static PyObject *PyQuerySecurityPackageInfo(PyObject *self, PyObject *args)
 {
@@ -3593,7 +3497,6 @@ static PyObject *PyQuerySecurityPackageInfo(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |LsaCallAuthenticationPackage|Requests the services of an authentication package
-%native(LsaCallAuthenticationPackage) PyLsaCallAuthenticationPackage;
 %{
 static PyObject *PyLsaCallAuthenticationPackage(PyObject *self, PyObject *args)
 {
@@ -3737,7 +3640,6 @@ static PyObject *PyLsaCallAuthenticationPackage(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyUnicode>|TranslateName|Converts a directory service object name from one format to another.
-%native(TranslateName) PyTranslateName;
 %{
 static PyObject *PyTranslateName(PyObject *self, PyObject *args)
 {
@@ -3776,7 +3678,6 @@ static PyObject *PyTranslateName(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PySID>|CreateWellKnownSid|Returns one of the predefined well known sids
-%native(CreateWellKnownSid) PyCreateWellKnownSid;
 %{
 static PyObject *PyCreateWellKnownSid(PyObject *self, PyObject *args)
 {
@@ -3805,7 +3706,6 @@ static PyObject *PyCreateWellKnownSid(PyObject *self, PyObject *args)
 %}
 
 // @pyswig int|MapGenericMask|Translates generic access rights into specific rights
-%native(MapGenericMask) PyMapGenericMask;
 %{
 static PyObject *PyMapGenericMask(PyObject *self, PyObject *args)
 {
@@ -4118,3 +4018,87 @@ static PyObject *PyMapGenericMask(PyObject *self, PyObject *args)
 #define DS_SPN_ADD_SPN_OP DS_SPN_ADD_SPN_OP
 #define DS_SPN_REPLACE_SPN_OP DS_SPN_REPLACE_SPN_OP
 #define DS_SPN_DELETE_SPN_OP DS_SPN_DELETE_SPN_OP
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32securityNativeMethods[] = {
+	{"DsGetSpn", PyDsGetSpn, METH_VARARGS},
+	{"DsWriteAccountSpn", PyDsWriteAccountSpn, METH_VARARGS},
+	{"DsBind", PyDsBind, METH_VARARGS},
+	{"DsUnBind", PyDsUnBind, METH_VARARGS},
+	{"DsCrackNames", PyDsCrackNames, METH_VARARGS},
+	{"DsListInfoForServer", PyDsListInfoForServer, METH_VARARGS},
+	{"DsListServersInSite", PyDsListServersInSite, METH_VARARGS},
+	{"DsListServersForDomainInSite", PyDsListServersForDomainInSite, METH_VARARGS},
+	{"DsListSites", PyDsListSites, METH_VARARGS},
+	{"DsListRoles", PyDsListRoles, METH_VARARGS},
+	{"DsListDomainsInSite", PyDsListDomainsInSite, METH_VARARGS},
+	{"ACL", PyWinMethod_NewACL, METH_VARARGS},
+	{"SID", PyWinMethod_NewSID, METH_VARARGS},
+	{"SECURITY_ATTRIBUTES", PyWinMethod_NewSECURITY_ATTRIBUTES, METH_VARARGS},
+	{"SECURITY_DESCRIPTOR", PyWinMethod_NewSECURITY_DESCRIPTOR, METH_VARARGS},
+	{"ImpersonateAnonymousToken", PyImpersonateAnonymousToken, METH_VARARGS},
+	{"IsTokenRestricted", PyIsTokenRestricted, METH_VARARGS},
+	{"LookupAccountName", LookupAccountName, METH_VARARGS},
+	{"LookupAccountSid", LookupAccountSid, METH_VARARGS},
+	{"GetBinarySid", PyGetBinarySid, METH_VARARGS},
+	{"SetSecurityInfo", SetSecurityInfo, METH_VARARGS},
+	{"GetSecurityInfo", PyGetSecurityInfo, METH_VARARGS},
+	{"SetNamedSecurityInfo", SetNamedSecurityInfo, METH_VARARGS},
+	{"GetNamedSecurityInfo", PyGetNamedSecurityInfo, METH_VARARGS},
+	{"LookupPrivilegeName", LookupPrivilegeName, METH_VARARGS},
+	{"LookupPrivilegeDisplayName", LookupPrivilegeDisplayName, METH_VARARGS},
+	{"GetTokenInformation", PyGetTokenInformation, METH_VARARGS},
+	{"SetThreadToken", PySetThreadToken, METH_VARARGS},
+	{"GetFileSecurity", MyGetFileSecurity, METH_VARARGS},
+	{"SetFileSecurity", MySetFileSecurity, METH_VARARGS},
+	{"GetUserObjectSecurity", MyGetUserObjectSecurity, METH_VARARGS},
+	{"SetUserObjectSecurity", MySetUserObjectSecurity, METH_VARARGS},
+	{"GetKernelObjectSecurity", MyGetKernelObjectSecurity, METH_VARARGS},
+	{"SetKernelObjectSecurity", MySetKernelObjectSecurity, METH_VARARGS},
+	{"SetTokenInformation", PySetTokenInformation, METH_VARARGS},
+	{"GetPolicyHandle", PyLsaOpenPolicy, METH_VARARGS},
+	{"LsaOpenPolicy", PyLsaOpenPolicy, METH_VARARGS},
+	{"LsaClose", PyLsaClose, METH_VARARGS},
+	{"LsaQueryInformationPolicy", PyLsaQueryInformationPolicy, METH_VARARGS},
+	{"LsaSetInformationPolicy", PyLsaSetInformationPolicy, METH_VARARGS},
+	{"LsaEnumerateAccountRights", PyLsaEnumerateAccountRights, METH_VARARGS},
+	{"LsaEnumerateAccountsWithUserRight", PyLsaEnumerateAccountsWithUserRight, METH_VARARGS},
+	{"ConvertSidToStringSid", PyConvertSidToStringSid, METH_VARARGS},
+	{"ConvertStringSidToSid", PyConvertStringSidToSid, METH_VARARGS},
+	{"ConvertSecurityDescriptorToStringSecurityDescriptor", PyConvertSecurityDescriptorToStringSecurityDescriptor, METH_VARARGS},
+	{"ConvertStringSecurityDescriptorToSecurityDescriptor", PyConvertStringSecurityDescriptorToSecurityDescriptor, METH_VARARGS},
+	{"LsaStorePrivateData", PyLsaStorePrivateData, METH_VARARGS},
+	{"LsaRetrievePrivateData", PyLsaRetrievePrivateData, METH_VARARGS},
+	{"LsaRegisterPolicyChangeNotification", PyLsaRegisterPolicyChangeNotification, METH_VARARGS},
+	{"LsaUnregisterPolicyChangeNotification", PyLsaUnregisterPolicyChangeNotification, METH_VARARGS},
+	{"CryptEnumProviders", PyCryptEnumProviders, METH_VARARGS},
+	{"EnumerateSecurityPackages", PyEnumerateSecurityPackages, METH_VARARGS},
+	{"CheckTokenMembership", PyCheckTokenMembership, METH_VARARGS},
+	{"LsaRegisterLogonProcess", PyLsaRegisterLogonProcess, METH_VARARGS},
+	{"LsaConnectUntrusted", PyLsaConnectUntrusted, METH_VARARGS},
+	{"LsaDeregisterLogonProcess", PyLsaDeregisterLogonProcess, METH_VARARGS},
+	{"LsaLookupAuthenticationPackage", PyLsaLookupAuthenticationPackage, METH_VARARGS},
+	{"LsaEnumerateLogonSessions", PyLsaEnumerateLogonSessions, METH_VARARGS},
+	{"LsaGetLogonSessionData", PyLsaGetLogonSessionData, METH_VARARGS},
+	{"AcquireCredentialsHandle", PyAcquireCredentialsHandle, METH_VARARGS},
+	{"InitializeSecurityContext", PyInitializeSecurityContext, METH_VARARGS},
+	{"AcceptSecurityContext", PyAcceptSecurityContext, METH_VARARGS},
+	{"QuerySecurityPackageInfo", PyQuerySecurityPackageInfo, METH_VARARGS},
+	{"LsaCallAuthenticationPackage", PyLsaCallAuthenticationPackage, METH_VARARGS},
+	{"TranslateName", PyTranslateName, METH_VARARGS},
+	{"CreateWellKnownSid", PyCreateWellKnownSid, METH_VARARGS},
+	{"MapGenericMask", PyMapGenericMask, METH_VARARGS},
+	{"DsGetDcName", (PyCFunction)PyDsGetDcName, METH_VARARGS | METH_KEYWORDS},
+	{"DuplicateTokenEx", (PyCFunction)PyDuplicateTokenEx, METH_VARARGS | METH_KEYWORDS},
+	{"AdjustTokenPrivileges", (PyCFunction)PyAdjustTokenPrivileges, METH_VARARGS | METH_KEYWORDS},
+	{"AdjustTokenGroups", (PyCFunction)PyAdjustTokenGroups, METH_VARARGS | METH_KEYWORDS},
+	{"CreateRestrictedToken", (PyCFunction)PyCreateRestrictedToken, METH_VARARGS | METH_KEYWORDS},
+	{"LsaAddAccountRights", (PyCFunction)PyLsaAddAccountRights, METH_VARARGS | METH_KEYWORDS},
+	{"LsaRemoveAccountRights", (PyCFunction)PyLsaRemoveAccountRights, METH_VARARGS | METH_KEYWORDS},
+	{"LogonUser", (PyCFunction)PyLogonUser, METH_VARARGS | METH_KEYWORDS},
+	{"LogonUserEx", (PyCFunction)PyLogonUserEx, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

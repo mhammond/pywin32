@@ -154,9 +154,16 @@ class PyCredHandle : public PyObject {
     CredHandle credhandle;
 };
 
-// functions implemented in win32security_sspi.cpp and wrapped as %native with SWIG
+// functions implemented in win32security_ds.cpp and registered by win32security.i
 PyObject *PyDsGetSpn(PyObject *self, PyObject *args);
 PyObject *PyDsWriteAccountSpn(PyObject *self, PyObject *args);
 PyObject *PyDsBind(PyObject *self, PyObject *args);
 PyObject *PyDsUnBind(PyObject *self, PyObject *args);
 PyObject *PyDsGetDcName(PyObject *self, PyObject *args, PyObject *kw);
+PyObject *PyDsCrackNames(PyObject *self, PyObject *args);
+PyObject *PyDsListInfoForServer(PyObject *self, PyObject *args);
+PyObject *PyDsListServersInSite(PyObject *self, PyObject *args);
+PyObject *PyDsListServersForDomainInSite(PyObject *self, PyObject *args);
+PyObject *PyDsListSites(PyObject *self, PyObject *args);
+PyObject *PyDsListRoles(PyObject *self, PyObject *args);
+PyObject *PyDsListDomainsInSite(PyObject *self, PyObject *args);
