@@ -26,6 +26,9 @@
 	PyDict_SetItemString(d, "error", PyWinExc_ApiError);
 	PyDict_SetItemString(d, "HWINSTAType", (PyObject *)&PyHWINSTAType);
 	PyDict_SetItemString(d, "HDESKType", (PyObject *)&PyHDESKType);
+
+	if (PyModule_AddFunctions(m, win32serviceNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 %{
@@ -385,7 +388,6 @@ PyObject *PyHDESK::EnumDesktopWindows(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHDESK>|GetThreadDesktop|Retrieves a handle to the desktop for a thread
-%native(GetThreadDesktop) PyGetThreadDesktop;
 %{
 PyObject *PyGetThreadDesktop(PyObject *self, PyObject *args)
 {
@@ -403,7 +405,6 @@ PyObject *PyGetThreadDesktop(PyObject *self, PyObject *args)
 
 // @pyswig (string,,...)|EnumWindowStations|Lists names of window stations
 // @comm Only window stations for which you have WINSTA_ENUMERATE access will be returned
-%native(EnumWindowStations) PyEnumWindowStations;
 %{
 PyObject *PyEnumWindowStations(PyObject *self, PyObject *args)
 {
@@ -424,7 +425,6 @@ PyObject *PyEnumWindowStations(PyObject *self, PyObject *args)
 
 // @pyswig |GetUserObjectInformation|Returns specified type of info about a window station or desktop
 // @rdesc Return type is dependent on UOI_* constant passed in
-%native(GetUserObjectInformation) PyGetUserObjectInformation;
 %{
 PyObject *PyGetUserObjectInformation(PyObject *self, PyObject *args)
 {
@@ -496,7 +496,6 @@ PyObject *PyGetUserObjectInformation(PyObject *self, PyObject *args)
 
 // @pyswig |SetUserObjectInformation|Set specified type of info for a window station or desktop object
 // @comm Currently only UOI_FLAGS supported
-%native(SetUserObjectInformation) PySetUserObjectInformation;
 %{
 PyObject *PySetUserObjectInformation(PyObject *self, PyObject *args)
 {
@@ -536,7 +535,6 @@ PyObject *PySetUserObjectInformation(PyObject *self, PyObject *args)
 
 
 // @pyswig <o PyHWINSTA>|OpenWindowStation|Returns a handle to the specified window station
-%native(OpenWindowStation) PyOpenWindowStation;
 %{
 PyObject *PyOpenWindowStation(PyObject *self, PyObject *args)
 {
@@ -563,7 +561,6 @@ PyObject *PyOpenWindowStation(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHDESK>|OpenDesktop|Opens a handle to a desktop
-%native(OpenDesktop) PyOpenDesktop;
 %{
 PyObject *PyOpenDesktop(PyObject *self, PyObject *args)
 {
@@ -592,7 +589,6 @@ PyObject *PyOpenDesktop(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHDESK>|CreateDesktop|Creates a new desktop in calling process's current window station
-%native(CreateDesktop) PyCreateDesktop;
 %{
 PyObject *PyCreateDesktop(PyObject *self, PyObject *args)
 {
@@ -625,7 +621,6 @@ PyObject *PyCreateDesktop(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHDESK>|OpenInputDesktop|Returns a handle to desktop for logged-in user
-%native(OpenInputDesktop) PyOpenInputDesktop;
 %{
 PyObject *PyOpenInputDesktop(PyObject *self, PyObject *args)
 {
@@ -646,7 +641,6 @@ PyObject *PyOpenInputDesktop(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyHWINSTA>|GetProcessWindowStation|Returns a handle to calling process's current window station
-%native(GetProcessWindowStation) PyGetProcessWindowStation;
 %{
 PyObject *PyGetProcessWindowStation(PyObject *self, PyObject *args)
 {
@@ -662,7 +656,6 @@ PyObject *PyGetProcessWindowStation(PyObject *self, PyObject *args)
 
 // @pyswig <o PyHWINSTA>|CreateWindowStation|Creates a new window station
 // @comm If name is None or empty string, name is formatteded from logon id
-%native(CreateWindowStation) PyCreateWindowStation;
 %{
 PyObject *PyCreateWindowStation(PyObject *self, PyObject *args)
 {
@@ -800,7 +793,6 @@ PyObject *MyStartService( SC_HANDLE scHandle, PyObject *serviceArgs )
 
 // @pyswig (tuple,...)|EnumServicesStatus|Returns a tuple of status info for each service that meets specified criteria
 // @rdesc Returns a sequence of tuples representing ENUM_SERVICE_STATUS structs: (ServiceName, DisplayName, <o SERVICE_STATUS>)
-%native (EnumServicesStatus) MyEnumServicesStatus;
 
 %{
 static PyObject *MyEnumServicesStatus(PyObject *self, PyObject *args)
@@ -872,7 +864,6 @@ static PyObject *MyEnumServicesStatus(PyObject *self, PyObject *args)
 // @rdesc Returns a sequence of dicts, whose contents depend on information level requested.
 // Currently, only information level supported is SC_ENUM_PROCESS_INFO (returns ENUM_SERVICE_STATUS_PROCESS).
 // @pyseeapi EnumServicesStatusEx
-%native (EnumServicesStatusEx) MyEnumServicesStatusEx;
 %{
 static PyObject *MyEnumServicesStatusEx(PyObject *self, PyObject *args)
 {
@@ -962,7 +953,6 @@ static PyObject *MyEnumServicesStatusEx(PyObject *self, PyObject *args)
 
 // @pyswig (tuple,...)|EnumDependentServices|Lists services that depend on a service
 // @rdesc Returns a sequence of tuples representing ENUM_SERVICE_STATUS structs: (ServiceName, DisplayName, <o SERVICE_STATUS>)
-%native (EnumDependentServices) MyEnumDependentServices;
 %{
 static PyObject *MyEnumDependentServices(PyObject *self, PyObject *args)
 {
@@ -1029,7 +1019,6 @@ static PyObject *MyEnumDependentServices(PyObject *self, PyObject *args)
 %}
 
 // @pyswig tuple|QueryServiceConfig|Retrieves configuration parameters for a service
-%native (QueryServiceConfig) MyQueryServiceConfig;
 %{
 static PyObject *MyQueryServiceConfig(PyObject *self, PyObject *args)
 {
@@ -1194,14 +1183,12 @@ static PyObject *PyCloseServiceHandle(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (CloseServiceHandle) PyCloseServiceHandle;
 
 // @pyswig <o SERVICE_STATUS>|QueryServiceStatus|Queries a service status
 BOOLAPI QueryServiceStatus(SC_HANDLE handle, SERVICE_STATUS *outServiceStatus);
 // @pyparm <o PySC_HANDLE>|hService||Handle to service to be queried
 
 // @pyswig <o SERVICE_STATUS>|QueryServiceStatusEx|Queries a service status
-%native (QueryServiceStatusEx) MyQueryServiceStatusEx;
 %{
 PyObject *MyQueryServiceStatusEx(PyObject *self, PyObject *args)
 {
@@ -1233,7 +1220,6 @@ PyObject *MyQueryServiceStatusEx(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |SetServiceObjectSecurity|Set the security descriptor for a service
-%native (SetServiceObjectSecurity) MySetServiceObjectSecurity;
 %{
 PyObject *MySetServiceObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -1260,7 +1246,6 @@ PyObject *MySetServiceObjectSecurity(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PySECURITY_DESCRIPTOR>|QueryServiceObjectSecurity|Retrieves information from the security descriptor for a service
-%native (QueryServiceObjectSecurity) MyQueryServiceObjectSecurity;
 %{
 PyObject *MyQueryServiceObjectSecurity(PyObject *self, PyObject *args)
 {
@@ -1307,7 +1292,6 @@ PyObject *MyQueryServiceObjectSecurity(PyObject *self, PyObject *args)
 %}
 
 // @pyswig string|GetServiceKeyName|Translates a service display name into its registry key name
-%native (GetServiceKeyName) MyGetServiceKeyName;
 %{
 PyObject *MyGetServiceKeyName(PyObject *self, PyObject *args)
 {
@@ -1335,7 +1319,6 @@ PyObject *MyGetServiceKeyName(PyObject *self, PyObject *args)
 %}
 
 // @pyswig string|GetServiceDisplayName|Translates an internal service name into its display name
-%native (GetServiceDisplayName) MyGetServiceDisplayName;
 %{
 PyObject *MyGetServiceDisplayName(PyObject *self, PyObject *args)
 {
@@ -1454,7 +1437,6 @@ static PyObject *PyQueryServiceLockStatus(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (QueryServiceLockStatus) PyQueryServiceLockStatus;
 
 // @object SC_ACTION|Tuple of 2 ints (Type,Delay) used to represent an SC_ACTION structure
 // @prop int|Type|One of SC_ACTION_NONE, SC_ACTION_REBOOT, SC_ACTION_RESTART, SC_ACTION_RUN_COMMAND
@@ -1586,7 +1568,6 @@ PyObject *PyWinObject_FromSERVICE_FAILURE_ACTIONS(LPSERVICE_FAILURE_ACTIONSW psf
 %}
 
 // @pyswig |ChangeServiceConfig2|Modifies advanced service parameters
-%native (ChangeServiceConfig2) PyChangeServiceConfig2;
 %{
 PyObject *PyChangeServiceConfig2(PyObject *self, PyObject *args)
 {
@@ -1678,7 +1659,6 @@ PyObject *PyChangeServiceConfig2(PyObject *self, PyObject *args)
 
 // @pyswig object|QueryServiceConfig2|Retrieves advanced service configuration options
 // @rdesc Type of returned object depends on InfoLevel
-%native (QueryServiceConfig2) PyQueryServiceConfig2;
 %{
 PyObject *PyQueryServiceConfig2(PyObject *self, PyObject *args)
 {
@@ -1934,3 +1914,34 @@ PyObject *PyQueryServiceConfig2(PyObject *self, PyObject *args)
 #define DBT_QUERYCHANGECONFIG DBT_QUERYCHANGECONFIG
 #define DBT_CONFIGCHANGED DBT_CONFIGCHANGED
 #define DBT_CONFIGCHANGECANCELED DBT_CONFIGCHANGECANCELED
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32serviceNativeMethods[] = {
+	{"GetThreadDesktop", PyGetThreadDesktop, METH_VARARGS},
+	{"EnumWindowStations", PyEnumWindowStations, METH_VARARGS},
+	{"GetUserObjectInformation", PyGetUserObjectInformation, METH_VARARGS},
+	{"SetUserObjectInformation", PySetUserObjectInformation, METH_VARARGS},
+	{"OpenWindowStation", PyOpenWindowStation, METH_VARARGS},
+	{"OpenDesktop", PyOpenDesktop, METH_VARARGS},
+	{"CreateDesktop", PyCreateDesktop, METH_VARARGS},
+	{"OpenInputDesktop", PyOpenInputDesktop, METH_VARARGS},
+	{"GetProcessWindowStation", PyGetProcessWindowStation, METH_VARARGS},
+	{"CreateWindowStation", PyCreateWindowStation, METH_VARARGS},
+	{"EnumServicesStatus", MyEnumServicesStatus, METH_VARARGS},
+	{"EnumServicesStatusEx", MyEnumServicesStatusEx, METH_VARARGS},
+	{"EnumDependentServices", MyEnumDependentServices, METH_VARARGS},
+	{"QueryServiceConfig", MyQueryServiceConfig, METH_VARARGS},
+	{"CloseServiceHandle", PyCloseServiceHandle, METH_VARARGS},
+	{"QueryServiceStatusEx", MyQueryServiceStatusEx, METH_VARARGS},
+	{"SetServiceObjectSecurity", MySetServiceObjectSecurity, METH_VARARGS},
+	{"QueryServiceObjectSecurity", MyQueryServiceObjectSecurity, METH_VARARGS},
+	{"GetServiceKeyName", MyGetServiceKeyName, METH_VARARGS},
+	{"GetServiceDisplayName", MyGetServiceDisplayName, METH_VARARGS},
+	{"QueryServiceLockStatus", PyQueryServiceLockStatus, METH_VARARGS},
+	{"ChangeServiceConfig2", PyChangeServiceConfig2, METH_VARARGS},
+	{"QueryServiceConfig2", PyQueryServiceConfig2, METH_VARARGS},
+	{NULL},
+};
+%}

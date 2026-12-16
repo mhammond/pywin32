@@ -16,6 +16,8 @@
 %init %{
 	// All errors raised by this module are of this type.
 	PyDict_SetItemString(d, "error", PyWinExc_ApiError);
+	if (PyModule_AddFunctions(m, win32pipeNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 %{
@@ -27,29 +29,15 @@ PyObject *PyPopen4(PyObject *self, PyObject  *args) {PyErr_SetString(PyExc_NotIm
 %}
 // @pymeth popen|Version of popen that works in a GUI
 // @comm Not implemented in py3k.
-%native(popen) PyPopen;
 
 // @pymeth popen2|Variation on popen - returns 2 pipes
 // @comm Not implemented in py3k.
-%native(popen2) PyPopen2;
 
 // @pymeth popen3|Variation on popen - returns 3 pipes
 // @comm Not implemented in py3k.
-%native(popen3) PyPopen3;
 
 // @pymeth popen4|Like popen2, but stdout/err are combined.
 // @comm Not implemented in py3k.
-%native(popen4) PyPopen4;
-
-%native(GetNamedPipeHandleState) MyGetNamedPipeHandleState;
-
-%native(SetNamedPipeHandleState) MySetNamedPipeHandleState;
-
-%native(ConnectNamedPipe) MyConnectNamedPipe;
-
-%native(TransactNamedPipe) MyTransactNamedPipe;
-
-%native(CallNamedPipe) MyCallNamedPipe;
 
 %name(CreatePipe)
 PyObject *MyCreatePipe(SECURITY_ATTRIBUTES *INPUT, DWORD nSize);
@@ -475,8 +463,6 @@ PyObject *MyPeekNamedPipe(PyObject *self, PyObject *args)
 }
 %}
 
-%native(PeekNamedPipe) MyPeekNamedPipe;
-
 %{
 // @pyswig int|GetNamedPipeClientProcessId|Returns the process id of client that is connected to a named pipe
 PyObject *MyGetNamedPipeClientProcessId(PyObject *self, PyObject *args)
@@ -542,7 +528,25 @@ PyObject *MyGetNamedPipeServerSessionId(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLong(pid);
 }
 %}
-%native(GetNamedPipeClientProcessId) MyGetNamedPipeClientProcessId;
-%native(GetNamedPipeServerProcessId) MyGetNamedPipeServerProcessId;
-%native(GetNamedPipeClientSessionId) MyGetNamedPipeClientSessionId;
-%native(GetNamedPipeServerSessionId) MyGetNamedPipeServerSessionId;
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32pipeNativeMethods[] = {
+	{"popen", PyPopen, METH_VARARGS},
+	{"popen2", PyPopen2, METH_VARARGS},
+	{"popen3", PyPopen3, METH_VARARGS},
+	{"popen4", PyPopen4, METH_VARARGS},
+	{"GetNamedPipeHandleState", MyGetNamedPipeHandleState, METH_VARARGS},
+	{"SetNamedPipeHandleState", MySetNamedPipeHandleState, METH_VARARGS},
+	{"ConnectNamedPipe", MyConnectNamedPipe, METH_VARARGS},
+	{"TransactNamedPipe", MyTransactNamedPipe, METH_VARARGS},
+	{"CallNamedPipe", MyCallNamedPipe, METH_VARARGS},
+	{"PeekNamedPipe", MyPeekNamedPipe, METH_VARARGS},
+	{"GetNamedPipeClientProcessId", MyGetNamedPipeClientProcessId, METH_VARARGS},
+	{"GetNamedPipeServerProcessId", MyGetNamedPipeServerProcessId, METH_VARARGS},
+	{"GetNamedPipeClientSessionId", MyGetNamedPipeClientSessionId, METH_VARARGS},
+	{"GetNamedPipeServerSessionId", MyGetNamedPipeServerSessionId, METH_VARARGS},
+	{NULL},
+};
+%}

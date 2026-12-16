@@ -9,6 +9,11 @@
 %include "typemaps.i"
 %include "pywin32.i"
 
+%init %{
+	if (PyModule_AddFunctions(m, win32jobNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
+%}
+
 // @pyswig |AssignProcessToJobObject|Associates a process with an existing job object.
 BOOLAPI AssignProcessToJobObject(
   HANDLE hJob, // @pyparm <o PyHANDLE>|hJob||
@@ -62,7 +67,6 @@ PyObject *PyIsProcessInJob(PyObject *self, PyObject *args)
 	return PyBool_FromLong(res);
 }
 %}
-%native (IsProcessInJob) PyIsProcessInJob;
 
 %{
 PyObject *PyWinObject_FromJOBOBJECT_BASIC_LIMIT_INFORMATION(PJOBOBJECT_BASIC_LIMIT_INFORMATION jbli)
@@ -209,7 +213,6 @@ PyObject *PyQueryInformationJobObject(PyObject *self, PyObject *args)
 	}
 }
 %}
-%native (QueryInformationJobObject) PyQueryInformationJobObject;
 
 %{
 BOOL PyWinObject_AsJOBOBJECT_END_OF_JOB_TIME_INFORMATION(PyObject *ob, PJOBOBJECT_END_OF_JOB_TIME_INFORMATION jeoj)
@@ -391,7 +394,6 @@ PyObject *PySetInformationJobObject(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (SetInformationJobObject) PySetInformationJobObject;
 
 
 
@@ -469,3 +471,14 @@ PyObject *PySetInformationJobObject(PyObject *self, PyObject *args)
 #define JobObjectExtendedLimitInformation JobObjectExtendedLimitInformation
 #define JobObjectJobSetInformation JobObjectJobSetInformation
 #define MaxJobObjectInfoClass MaxJobObjectInfoClass
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32jobNativeMethods[] = {
+	{"IsProcessInJob", PyIsProcessInJob, METH_VARARGS},
+	{"QueryInformationJobObject", PyQueryInformationJobObject, METH_VARARGS},
+	{"SetInformationJobObject", PySetInformationJobObject, METH_VARARGS},
+	{NULL},
+};
+%}
