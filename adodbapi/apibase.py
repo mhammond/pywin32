@@ -1,4 +1,4 @@
-"""adodbapi.apibase - A python DB API 2.0 (PEP 249) interface to Microsoft ADO
+"""adodbapi - A python DB API 2.0 (PEP 249) interface to Microsoft ADO
 
 Copyright (C) 2002 Henrik Ekelund, version 2.1 by Vernon Cole
 * https://sourceforge.net/projects/pywin32
@@ -13,16 +13,23 @@ import numbers
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
-# noinspection PyUnresolvedReferences
 from . import ado_consts as adc
+
+if TYPE_CHECKING:
+    from .adodbapi import Connection, Cursor
 
 verbose = False  # debugging flag
 
 
 # ------- Error handlers ------
-def standardErrorHandler(connection, cursor, errorclass, errorvalue):
+def standardErrorHandler(
+    connection: Connection,
+    cursor: Cursor | None,
+    errorclass: type[BaseException],
+    errorvalue: object,
+) -> NoReturn:
     err = (errorclass, errorvalue)
     try:
         connection.messages.append(err)
@@ -184,6 +191,10 @@ class TimeConverter:  # this is a generic time converter skeleton
         integerPart = d.toordinal() - self._ordinal_1899_12_31
         ms = (t[3] * 3600 + t[4] * 60 + t[5]) * 1000000 + microseconds
         fractPart = float(ms) / 86400000000.0
+        if integerPart < 0:
+            # COM dates before 1899-12-30 are negative, but the time of day is still
+            # counted forward from midnight: 1899-12-29 06:00 is -1.25, not -0.75.
+            return integerPart - fractPart
         return integerPart + fractPart
 
     def DateObjectFromCOMDate(self, comDate):
@@ -204,9 +215,15 @@ class TimeConverter:  # this is a generic time converter skeleton
         # all purpose date to ISO format converter
 
     def DateObjectToIsoFormatString(self, obj):
-        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS:ms' (ms optional)"""
+        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS.mmm' (.mmm optional)"""
         try:  # most likely, a datetime.datetime
             s = obj.isoformat(" ")
+            if isinstance(obj, datetime.datetime) and obj.microsecond:
+                # Providers reject six decimal places, and ADO keeps only milliseconds.
+                s = (
+                    obj.replace(microsecond=0).isoformat(" ")
+                    + f".{obj.microsecond // 1000:03d}"
+                )
         except (TypeError, AttributeError):
             if isinstance(obj, datetime.date):
                 s = obj.isoformat() + " 00:00:00"  # return exact midnight
@@ -232,7 +249,9 @@ class pythonDateTimeConverter(TimeConverter):  # standard since Python 2.3
         else:
             fComDate = float(comDate)  # ComDate is number of days since 1899-12-31
         integerPart = int(fComDate)
-        floatpart = fComDate - integerPart
+        # Before 1899-12-30 the number is negative, but the time of day is still
+        # counted forward from midnight, so use the size of the fraction.
+        floatpart = abs(fComDate - integerPart)
         ##if floatpart == 0.0:
         ##    return datetime.date.fromordinal(integerPart + self._ordinal_1899_12_31)
         dte = datetime.datetime.fromordinal(
@@ -510,7 +529,7 @@ class SQLrow:  # a single database row
         try:
             return self._getValue(self.rows.columnNames[name.lower()])
         except KeyError:
-            raise AttributeError('Unknown column name "{}"'.format(name))
+            raise AttributeError(f'Unknown column name "{name}"')
 
     def _getValue(self, key):  # key must be an integer
         if (
@@ -542,9 +561,8 @@ class SQLrow:  # a single database row
             return self._getValue(
                 self.rows.columnNames[key.lower()]
             )  # extension row[columnName] designation
-        except (KeyError, TypeError):
-            er, st, tr = sys.exc_info()
-            raise er(f'No such key as "{key!r}" in {self!r}').with_traceback(tr)
+        except (KeyError, TypeError) as er:
+            raise type(er)(f'No such key as "{key!r}" in {self!r}') from er
 
     def __iter__(self):
         return iter(self.__next__())
@@ -554,7 +572,7 @@ class SQLrow:  # a single database row
             yield self._getValue(n)
 
     def __repr__(self):  # create a human readable representation
-        taglist = sorted(list(self.rows.columnNames.items()), key=lambda x: x[1])
+        taglist = sorted(self.rows.columnNames.items(), key=lambda x: x[1])
         s = "<SQLrow={"
         for name, i in taglist:
             s += f"{name}:{self._getValue(i)!r}, "
@@ -674,9 +692,8 @@ def changeNamedToQmark(
     return outOp, outparms
 
 
-def changeFormatToQmark(
-    op,
-):  # convert from 'format' paramstyle to ADO required '?'mark parameters
+def changeFormatToQmark(op: str):
+    """Convert from 'format' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
     outparams = []
     chunks = op.split(
@@ -701,7 +718,7 @@ def changeFormatToQmark(
                             s, chunk = sp[1].split(")s", 1)  # find the ')s'
                         except ValueError:
                             raise ProgrammingError(
-                                'Pyformat SQL has incorrect format near "%s"' % chunk
+                                f'Pyformat SQL has incorrect format near "{chunk}"'
                             )
                         outparams.append(s)
                         outOp += "?"  # put in the Qmark

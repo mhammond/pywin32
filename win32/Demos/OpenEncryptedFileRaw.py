@@ -1,6 +1,8 @@
 import os
+import sys
 
 import win32api
+import win32con
 import win32file
 import winerror
 
@@ -37,6 +39,29 @@ with open(fname + ":stream_y", "w") as f:
     f.write("yyyyyyyyyyyyyyyy\n" * 32768)
 with open(fname + ":stream_z", "w") as f:
     f.write("zzzzzzzzzzzzzzzz\n" * 32768)
+
+# EFS is not available on Windows Home editions (EditionID "Core", "CoreN", "CoreSingleLanguage", etc.)
+key = win32api.RegOpenKeyEx(
+    win32con.HKEY_LOCAL_MACHINE,
+    r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+    0,
+    win32con.KEY_READ,
+)
+try:
+    edition_id = win32api.RegQueryValueEx(key, "EditionID")[0]
+finally:
+    key.Close()
+if edition_id.startswith("Core"):
+    try:
+        win32file.EncryptFile(fname)
+    except win32file.error as e:
+        if e.winerror != winerror.ERROR_NOT_SUPPORTED:
+            raise
+        print(f"EncryptFile failed as expected on {edition_id} edition:", e.strerror)
+        sys.exit()
+    raise AssertionError(
+        f"EncryptFile should fail with ERROR_NOT_SUPPORTED on {edition_id} edition"
+    )
 win32file.EncryptFile(fname)
 
 ## backup raw data of encrypted file

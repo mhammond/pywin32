@@ -52,6 +52,13 @@
 #include "IConverterSession.h"
 #include "PyIConverterSession.h"
 
+#include "EdkMdb.h"
+#define USES_IID_IExchangeManageStore
+#include <EdkGuid.h>
+#include "PyIExchangeManageStore.h"
+#include "IExchangeManageStoreEx.h"
+#include "PyIExchangeManageStoreEx.h"
+
 #include "MAPISPI.h"
 #include "IMessage.h"
 #include "MSPST.h"
@@ -200,6 +207,12 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 		ADD_IID(CLSID_IConverterSession);
 	}
 
+	if ( PyCom_RegisterClientType(&PyIExchangeManageStore::type, &IID_IExchangeManageStore) != 0 ) return NULL;
+	ADD_IID(IID_IExchangeManageStore);
+
+	if ( PyCom_RegisterClientType(&PyIExchangeManageStoreEx::type, &IID_IExchangeManageStoreEx) != 0 ) return NULL;
+	ADD_IID(IID_IExchangeManageStoreEx);
+
 	ADD_IID(PS_PUBLIC_STRINGS);
 	ADD_IID(PS_MAPI);
 	ADD_IID(PS_ROUTING_EMAIL_ADDRESSES);
@@ -229,6 +242,13 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 	MAPIUID uid = MSPST_UID_PROVIDER;
 	AddIID(d, "MSPST_UID_PROVIDER", reinterpret_cast<GUID &>(uid));
 %}
+
+// IExchangeManageStore::CreateStoreEntryID flags
+#define OPENSTORE_USE_ADMIN_PRIVILEGE OPENSTORE_USE_ADMIN_PRIVILEGE
+#define OPENSTORE_PUBLIC OPENSTORE_PUBLIC
+#define OPENSTORE_HOME_LOGON OPENSTORE_HOME_LOGON
+#define OPENSTORE_TAKE_OWNERSHIP OPENSTORE_TAKE_OWNERSHIP
+#define OPENSTORE_OVERRIDE_HOME_MDB OPENSTORE_OVERRIDE_HOME_MDB
 
 #define NO_ATTACHMENT NO_ATTACHMENT // The attachment has just been created.
 #define ATTACH_BY_VALUE ATTACH_BY_VALUE // The PR_ATTACH_DATA_BIN property contains the attachment data.
