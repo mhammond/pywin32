@@ -266,8 +266,7 @@ def RegisterServer(
         else:
             # Running from .py sources - we need to write
             # 'python.exe win32com\server\localserver.py {clsid}"
-            exeName = _find_localserver_exe(True)
-            exeName = win32api.GetShortPathName(exeName)
+            exeName = win32api.GetShortPathName(_find_localserver_exe(True))
             pyfile = _find_localserver_module()
             command = f'{exeName} "{pyfile}" {clsid}'
         _set_string(keyNameRoot + "\\LocalServer32", command)

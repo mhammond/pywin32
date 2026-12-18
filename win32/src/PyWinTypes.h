@@ -595,7 +595,7 @@ BOOL PySocket_AsSOCKET
 // ----------------------------------------------------------------------
 // WARNING - NEVER EVER USE new() ON THIS CLASS
 // This class can be used as a local variable, typically in a Python/C
-// function, and can be passed whereever a TCHAR/WCHAR is expected.
+// function, and can be passed wherever a TCHAR/WCHAR is expected.
 // Typical Usage:
 // PyWin_AutoFreeBstr arg;
 // PyArg_ParseTuple("O", &obStr);

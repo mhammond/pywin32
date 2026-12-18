@@ -1,4 +1,4 @@
-From https://github.com/devdanzin/ft-review-toolkit:
+From <https://github.com/devdanzin/ft-review-toolkit>:
 
 ```
 
@@ -73,7 +73,7 @@ From https://github.com/devdanzin/ft-review-toolkit:
   #: 4
   Finding: g_callbackMap (ISAPI) and obHandleMap (win32ras) accessed concurrently from
     native thread pool / RAS callback and Python API; comment "As we hold the thread
-    lock, assume noone else can mod this dict" is invalid under free-threading
+    lock, assume no one else can mod this dict" is invalid under free-threading
   File:Line: isapi/PyExtensionObjects.cpp:42–127, win32rasmodule.cpp:19, 444–571
   Severity: CRITICAL
   Agents: shared-state, unsafe-api, stw-advisor
@@ -327,7 +327,7 @@ From https://github.com/devdanzin/ft-review-toolkit:
   _win32sysloader.cpp:79.
 ```
 
-From https://github.com/devdanzin/cext-review-toolkit:
+From <https://github.com/devdanzin/cext-review-toolkit>:
 
 ```
   C Extension Analysis Report
@@ -923,7 +923,7 @@ From https://github.com/devdanzin/cext-review-toolkit:
   ────────────────────────────────────────
   #: P3
   Finding: obHandleMap in win32rasmodule.cpp shared between RAS OS callback and
-    PyWinDial — comment "As we hold the thread lock, assume noone else can mod this
+    PyWinDial — comment "As we hold the thread lock, assume no one else can mod this
     dict" invalid under free-threading
   ────────────────────────────────────────
   #: P4
