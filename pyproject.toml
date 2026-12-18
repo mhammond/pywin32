@@ -52,6 +52,7 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
   "Programming Language :: Python :: Free Threading :: 1 - Unstable",
   "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
 ]
 
 [project.urls]
@@ -85,7 +86,7 @@ type-checkers = [
   "types-setuptools",
   "PyOpenGL",
   "numpy >=1.20", # First py.typed version
-  "mypy ==1.16.*; python_version >='3.9'",
+  "mypy ==1.16.*",
   "pyright ==1.1.401",
 ]
 dev = [
