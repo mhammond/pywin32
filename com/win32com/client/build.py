@@ -16,6 +16,8 @@ dynamically, or possibly even generate .html documentation for objects.
 #
 #        OleItem, DispatchItem, MapEntry, BuildCallList() is used by makepy
 
+from __future__ import annotations
+
 import builtins
 import datetime
 import string
@@ -382,7 +384,7 @@ class DispatchItem(OleItem):
         if doc and doc[1]:
             ret.append(linePrefix + "\t" + _makeDocString(doc[1]))
 
-        for i, desc in enumerate(fdesc[2]):
+        for argName, desc in zip(_GetArgNames(fdesc, names), fdesc[2]):
             if (
                 desc[0] & pythoncom.VT_RECORD
                 and desc[1] & (pythoncom.PARAMFLAG_FOUT | pythoncom.PARAMFLAG_FIN)
@@ -393,8 +395,8 @@ class DispatchItem(OleItem):
                 outVal = f"pythoncom.GetRecordFromGuids(CLSID, MajorVersion, MinorVersion, LCID, {desc[3]!r})"
                 ret.extend(
                     (
-                        f"{linePrefix}\tif {names[i + 1]} == {defOutArg}:",
-                        f"{linePrefix}\t\t{names[i + 1]} = {outVal}",
+                        f"{linePrefix}\tif {argName} == {defOutArg}:",
+                        f"{linePrefix}\t\t{argName} = {outVal}",
                     )
                 )
 
@@ -613,8 +615,12 @@ def _ResolveType(typerepr, itypeinfo):
     return typeSubstMap.get(typerepr, typerepr), None, None
 
 
-def _BuildArgList(fdesc, names):
-    """Builds list of args to the underlying Invoke method."""
+def _GetArgNames(fdesc, names: tuple[str | None, ...]) -> list[str]:
+    """Python names of a method's parameters, without the method's own name.
+
+    Everything generated for a method must take its parameter names from here,
+    so that the signature and the body always agree.
+    """
     # Word has TypeInfo for Insert() method, but says "no args"
     numArgs = max(fdesc[6], len(fdesc[2]))
     # Some type libraries have been seen to include the name of the 'ret' param
@@ -623,13 +629,20 @@ def _BuildArgList(fdesc, names):
     arg_names = list(names[1 : (numArgs + 1)])
     # Pad with unnamed args, up to the number of arg infos
     arg_names += [None] * (numArgs - len(arg_names))
+    return [
+        MakePublicAttributeName(f"arg{i}" if name is None else name)
+        for i, name in enumerate(arg_names)
+    ]
+
+
+def _BuildArgList(fdesc, names: tuple[str | None, ...]) -> str:
+    """Builds list of args to the underlying Invoke method."""
     return "," + ", ".join(
         [
-            MakePublicAttributeName(f"arg{i}" if name is None else name)
             # As per BuildCallList(), avoid huge lines.
             # Hack a "\n" at the end of every 5th name
-            + ("\n\t\t\t" if (i % 5 == 0) else "")
-            for i, name in enumerate(arg_names)
+            name + ("\n\t\t\t" if (i % 5 == 0) else "")
+            for i, name in enumerate(_GetArgNames(fdesc, names))
         ]
     )
 
@@ -721,7 +734,7 @@ def MakeDefaultArgRepr(defArgVal):
 
 def BuildCallList(
     fdesc,
-    names,
+    names: tuple[str | None, ...],
     defNamedOptArg,
     defNamedNotOptArg,
     defUnnamedArg,
@@ -732,6 +745,7 @@ def BuildCallList(
     # Names[0] is the func name - param names are from 1.
     numArgs = len(fdesc[2])
     numOptArgs = fdesc[6]
+    argNames = _GetArgNames(fdesc, names)
     strval = ""
     if numOptArgs == -1:  # Special value that says "var args after here"
         firstOptArg = numArgs
@@ -739,13 +753,7 @@ def BuildCallList(
     else:
         firstOptArg = numArgs - numOptArgs
     for arg in range(numArgs):
-        try:
-            argName = names[arg + 1]
-            namedArg = argName is not None
-        except IndexError:
-            namedArg = 0
-        if not namedArg:
-            argName = "arg%d" % (arg)
+        namedArg = arg + 1 < len(names) and names[arg + 1] is not None
         thisdesc = fdesc[2][arg]
         # See if the IDL specified a default value
         defArgVal = MakeDefaultArgRepr(thisdesc)
@@ -767,7 +775,6 @@ def BuildCallList(
                 else:
                     defArgVal = defUnnamedArg
 
-        argName = MakePublicAttributeName(argName)
         # keep 5 args per line
         # This may still fail if the arg names are insane, but that seems
         # unlikely.  See also _BuildArgList()
@@ -776,11 +783,11 @@ def BuildCallList(
             if is_comment:
                 strval += "#"
             strval += "\t\t\t"
-        strval += ", " + argName
+        strval += ", " + argNames[arg]
         if defArgVal:
             strval += "=" + defArgVal
-    if numOptArgs == -1:
-        strval += ", *" + names[-1]
+    if numOptArgs == -1 and argNames:
+        strval += ", *" + argNames[-1]
 
     return strval
 
