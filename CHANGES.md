@@ -31,7 +31,7 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
-* Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
+* Fixed `win32com` generated wrappers (makepy and dynamic dispatch) for COM methods with unnamed parameters. Calling them raised `NameError` or silently sent arguments in the wrong position. With `[out]` record parameters or variable arguments, the generated code could be invalid, including for parameters named after Python keywords (mhammond/pywin32#2853, mhammond/pywin32#2858, [@Avasam][Avasam])
 * All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
 * `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
