@@ -617,9 +617,9 @@ def _BuildArgList(fdesc, names):
     """Builds list of args to the underlying Invoke method."""
     # Word has TypeInfo for Insert() method, but says "no args"
     numArgs = max(fdesc[6], len(fdesc[2]))
-    # We've seen 'source safe' libraries offer the name of 'ret' params in
-    # 'names' - although we can't reproduce this, it would be insane to offer
-    # more args than we have arg infos for - hence the upper limit on names...
+    # Some type libraries have been seen to include the name of the 'ret' param
+    # in 'names'. We can't reproduce this, but it would be insane to offer more
+    # args than we have arg infos for, hence the upper limit on names.
     arg_names = list(names[1 : (numArgs + 1)])
     # Pad with unnamed args, up to the number of arg infos
     arg_names += [None] * (numArgs - len(arg_names))
