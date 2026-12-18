@@ -8,8 +8,6 @@ import datetime
 import decimal
 import gc
 import os
-import platform
-import sysconfig
 import time
 
 import pythoncom
