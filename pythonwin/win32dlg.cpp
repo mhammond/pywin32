@@ -809,7 +809,7 @@ PyObject *PyCFileDialog::ui_file_dialog_create(PyObject * /*self*/, PyObject *ar
     //		newObj->bManualDelete = TRUE;
     return newObj;
 }
-// @pymethod string|PyCFileDialog|GetPathName|Retrives the path name from the file dialog.
+// @pymethod string|PyCFileDialog|GetPathName|Retrieves the path name from the file dialog.
 static PyObject *ui_file_dialog_get_path_name(PyObject *self, PyObject *args)
 {
     CHECK_NO_ARGS2(args, GetPathName);
@@ -821,7 +821,7 @@ static PyObject *ui_file_dialog_get_path_name(PyObject *self, PyObject *args)
     GUI_END_SAVE;
     return PyWinObject_FromTCHAR(cs);  // @pyseemfc CFileDialog|GetPathName
 }
-// @pymethod string|PyCFileDialog|GetFileName|Retrives the file name from the file dialog.
+// @pymethod string|PyCFileDialog|GetFileName|Retrieves the file name from the file dialog.
 static PyObject *ui_file_dialog_get_file_name(PyObject *self, PyObject *args)
 {
     CHECK_NO_ARGS2(args, GetFileName);
@@ -862,7 +862,7 @@ static PyObject *ui_file_dialog_get_path_names(PyObject *self, PyObject *args)
     return newOb;  // @pyseemfc CFileDialog|GetPathNames
 }
 
-// @pymethod string|PyCFileDialog|GetFileExt|Retrives the file extension from the file dialog.
+// @pymethod string|PyCFileDialog|GetFileExt|Retrieves the file extension from the file dialog.
 static PyObject *ui_file_dialog_get_file_ext(PyObject *self, PyObject *args)
 {
     CHECK_NO_ARGS2(args, GetFileExt);
@@ -874,7 +874,7 @@ static PyObject *ui_file_dialog_get_file_ext(PyObject *self, PyObject *args)
     GUI_END_SAVE;
     return PyWinObject_FromTCHAR(csRet);  // @pyseemfc CFileDialog|GetFileExt
 }
-// @pymethod string|PyCFileDialog|GetFileTitle|Retrives the file title from the file dialog.
+// @pymethod string|PyCFileDialog|GetFileTitle|Retrieves the file title from the file dialog.
 static PyObject *ui_file_dialog_get_file_title(PyObject *self, PyObject *args)
 {
     CHECK_NO_ARGS2(args, GetFileTitle);
@@ -886,7 +886,7 @@ static PyObject *ui_file_dialog_get_file_title(PyObject *self, PyObject *args)
     GUI_END_SAVE;
     return PyWinObject_FromTCHAR(csRet);  // @pyseemfc CFileDialog|GetFileTitle
 }
-// @pymethod int|PyCFileDialog|GetReadOnlyPref|Retrives the value of the "Read Only" checkbox on the file dialog.
+// @pymethod int|PyCFileDialog|GetReadOnlyPref|Retrieves the value of the "Read Only" checkbox on the file dialog.
 static PyObject *ui_file_dialog_get_ro_pref(PyObject *self, PyObject *args)
 {
     CHECK_NO_ARGS2(args, GetReadOnlyPref);

@@ -1303,7 +1303,7 @@ static PyObject *processOutput(cursorObject *cur)
                     return NULL;
                 }
                 /* Return code can be a negative status code:
-                    SQL_NO_TOTAL if length is not known, SQL_NULL_DATA if nothing to retreive
+                    SQL_NO_TOTAL if length is not known, SQL_NULL_DATA if nothing to retrieve
                     Otherwise will be total bytes remaining including current read.
                 */
                 if (ob->rcode >= 0 && ob->rcode <= ob->vsize - cbRead) {
