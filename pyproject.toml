@@ -78,6 +78,7 @@ include-package-data = false
 [dependency-groups]
 checkers = [ # Keep these in sync with .pre-commit-config.yaml
   "clang-format ==18.1.8",
+  "clang-format-swig ==0.1.4",
   "ruff ==0.14.14",
 ]
 type-checkers = [
@@ -85,7 +86,7 @@ type-checkers = [
   "types-setuptools",
   "PyOpenGL",
   "numpy >=1.20", # First py.typed version
-  "mypy ==1.16.*; python_version >='3.9'",
+  "mypy ==1.16.*",
   "pyright ==1.1.401",
 ]
 dev = [
@@ -100,3 +101,6 @@ exclude-newer = "1 week"
 # Don't build and install pywin32 itself into the environment for `uv run` and `uv sync`:
 # checkers don't need it, and it only builds for Windows. `uv build` still builds it.
 package = false
+
+[tool.uv.exclude-newer-package]
+clang-format-swig = false # Maintained by Avasam, no need for a cooldown
