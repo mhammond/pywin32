@@ -197,7 +197,6 @@ static PyObject *MyCloseThemeData(PyObject *self, PyObject *args)
     return Py_None;
 }
 %}
-%native (CloseThemeData) MyCloseThemeData;
 
 //  @pyswig |DrawThemeBackground|Draws the theme-specified border and fill for
 //                        the "iPartId" and "iStateId".  This could be
@@ -335,9 +334,20 @@ static PyObject *MyGetCurrentThemeName(PyObject *self, PyObject *args)
                          PyWinObject_FromWCHAR(sizeBuf));
 }
 %}
-%native (GetCurrentThemeName) MyGetCurrentThemeName;
 
 
 %init %{
+    if (PyModule_AddFunctions(m, _winxpthemeNativeMethods) == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
     PyDict_SetItemString(d, "error", PyWinExc_ApiError);
+%}
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef _winxpthemeNativeMethods[] = {
+	{"CloseThemeData", MyCloseThemeData, METH_VARARGS},
+	{"GetCurrentThemeName", MyGetCurrentThemeName, METH_VARARGS},
+	{NULL},
+};
 %}
