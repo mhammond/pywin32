@@ -16,6 +16,8 @@ dynamically, or possibly even generate .html documentation for objects.
 #
 #        OleItem, DispatchItem, MapEntry, BuildCallList() is used by makepy
 
+from __future__ import annotations
+
 import builtins
 import datetime
 import string
@@ -613,7 +615,7 @@ def _ResolveType(typerepr, itypeinfo):
     return typeSubstMap.get(typerepr, typerepr), None, None
 
 
-def _GetArgNames(fdesc, names):
+def _GetArgNames(fdesc, names: tuple[str | None, ...]) -> list[str]:
     """Python names of a method's parameters, without the method's own name.
 
     Everything generated for a method must take its parameter names from here,
@@ -633,7 +635,7 @@ def _GetArgNames(fdesc, names):
     ]
 
 
-def _BuildArgList(fdesc, names):
+def _BuildArgList(fdesc, names: tuple[str | None, ...]) -> str:
     """Builds list of args to the underlying Invoke method."""
     return "," + ", ".join(
         [
@@ -732,7 +734,7 @@ def MakeDefaultArgRepr(defArgVal):
 
 def BuildCallList(
     fdesc,
-    names,
+    names: tuple[str | None, ...],
     defNamedOptArg,
     defNamedNotOptArg,
     defUnnamedArg,
