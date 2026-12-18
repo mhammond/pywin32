@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
 import sys
-import tempfile
 import unittest
 import winreg
 from collections.abc import Mapping
+from pathlib import Path
 
 import pythoncom
 import pywin32_testutil
@@ -53,11 +52,11 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
                 # no CLSID or InProcServer32 - not registered
                 break
             ok_files = [
-                os.path.basename(pythoncom.__file__),
+                Path(pythoncom.__file__).name,
                 "pythoncomloader%d%d.dll"
                 % (sys.version_info.major, sys.version_info.minor),
             ]
-            if os.path.basename(dll) not in ok_files:
+            if Path(dll).name not in ok_files:
                 why_not = (
                     "{!r} is registered against a different Python version ({})".format(
                         progid,
@@ -122,20 +121,23 @@ def ExecuteShellCommand(
     cmd,
     testcase,
     expected_output=None,  # Set to '' to check for nothing
-    tracebacks_ok=0,  # OK if the output contains a t/b?
+    tracebacks_ok=False,  # OK if the output contains a t/b?
 ):
-    output_name = tempfile.mktemp("win32com_test")
-    cmd += ' > "%s" 2>&1' % output_name
-    rc = os.system(cmd)
-    output = open(output_name, "r").read().strip()
-    os.remove(output_name)
+    result = subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+    )
+    output = result.stdout.strip()
 
     class Failed(Exception):
         pass
 
     try:
-        if rc:
-            raise Failed("exit code was " + str(rc))
+        if result.returncode:
+            raise Failed(f"exit code was {result.returncode}")
         if expected_output is not None and output != expected_output:
             raise Failed(f"Expected output {expected_output!r} (got {output!r})")
         if not tracebacks_ok and output.find("Traceback (most recent call last)") >= 0:
