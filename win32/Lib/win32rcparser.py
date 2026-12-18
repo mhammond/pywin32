@@ -621,7 +621,6 @@ def GenerateFrozenResource(
     in_stat = os.stat(rc_name)
 
     with open(output_name, "w") as out:
-        out = open(output_name, "wt")
         out.write("#%s\n" % output_name)
         out.write("#This is a generated file. Please edit %s instead.\n" % rc_name)
         out.write(f"{__version__=}\n")
