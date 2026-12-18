@@ -250,7 +250,7 @@ Public Sub DoSomeCallbacks(ob As Object)
     Dim rg(1) As Integer
     Dim rgv(1) As Variant
     Dim rg_new As Variant
-    Rem On Error GoTo failed    ' Don't really need this - error is correctly propogated back to Python!
+    Rem On Error GoTo failed    ' Don't really need this - error is correctly propagated back to Python!
 
     Rem Can check byrefs for gateways here, as VB passes all params byref!
     i = 99

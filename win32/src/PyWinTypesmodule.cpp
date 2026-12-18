@@ -993,7 +993,7 @@ extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HANDLE hInstance, DWORD dwR
     switch (dwReason) {
         case DLL_PROCESS_ATTACH: {
             /*
-            ** One of threee situations is now occurring:
+            ** One of three situations is now occurring:
             **
             **   1) Python is loading this DLL as part of its standard import
             **      mechanism.  Python has been initialized already and will

@@ -448,7 +448,7 @@ static PyObject *pythoncom_MakePyFactory(PyObject *self, PyObject *args)
     return PyCom_PyObjectFromIUnknown(pFact, IID_IClassFactory, /*bAddRef =*/FALSE);
 }
 
-// @pymethod int|pythoncom|_GetInterfaceCount|Retrieves the number of interface objects currently in existance
+// @pymethod int|pythoncom|_GetInterfaceCount|Retrieves the number of interface objects currently in existence
 static PyObject *pythoncom_GetInterfaceCount(PyObject *self, PyObject *args)
 {
     if (!PyArg_ParseTuple(args, ":_GetInterfaceCount"))
@@ -459,7 +459,7 @@ static PyObject *pythoncom_GetInterfaceCount(PyObject *self, PyObject *args)
     // alive in your program (possibly in global variables).
 }
 
-// @pymethod int|pythoncom|_GetGatewayCount|Retrieves the number of gateway objects currently in existance
+// @pymethod int|pythoncom|_GetGatewayCount|Retrieves the number of gateway objects currently in existence
 static PyObject *pythoncom_GetGatewayCount(PyObject *self, PyObject *args)
 {
     // @comm This is the number of Python object that implement COM servers which
@@ -1918,9 +1918,9 @@ static PyObject *pythoncom_CoDisableCallCancellation(PyObject *self, PyObject *a
 // @module pythoncom|A module, encapsulating the OLE automation API
 static struct PyMethodDef pythoncom_methods[] = {
     {"_GetInterfaceCount", pythoncom_GetInterfaceCount,
-     1},  // @pymeth _GetInterfaceCount|Retrieves the number of interface objects currently in existance
+     1},  // @pymeth _GetInterfaceCount|Retrieves the number of interface objects currently in existence
     {"_GetGatewayCount", pythoncom_GetGatewayCount,
-     1},  // @pymeth _GetInterfaceCount|Retrieves the number of gateway objects currently in existance
+     1},  // @pymeth _GetInterfaceCount|Retrieves the number of gateway objects currently in existence
     {"CoCreateFreeThreadedMarshaler", pythoncom_CoCreateFreeThreadedMarshaler,
      1},  // @pymeth CoCreateFreeThreadedMarshaler|Creates an aggregatable object capable of context-dependent
           // marshaling.
