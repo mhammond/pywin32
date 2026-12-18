@@ -7,8 +7,6 @@ sys.coinit_flags = 0  # Must be free-threaded!
 import datetime
 import decimal
 import os
-import platform
-import sysconfig
 import time
 
 import pythoncom
