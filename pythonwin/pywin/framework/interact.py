@@ -820,9 +820,9 @@ class CDockedInteractivePython(CInteractivePython):
         try:
             frame = win32ui.GetMainFrame()
             if frame.closing:
-                return 0  # Dieing!
+                return 0  # Dying!
         except (win32ui.error, AttributeError):
-            return 0  # The app is dieing!
+            return 0  # The app is dying!
         try:
             cb = frame.GetControlBar(ID_DOCKED_INTERACTIVE_CONTROLBAR)
             return not cb.IsWindowVisible()

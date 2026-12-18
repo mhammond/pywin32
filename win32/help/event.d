@@ -27,9 +27,9 @@ flags = win32evtlog.EVENTLOG_BACKWARDS_READ|win32evtlog.EVENTLOG_SEQUENTIAL_READ
 events=win32evtlog.ReadEventLog(hand,flags,0)
 
 @ex ReadEventLog returns a number of event objects which may not be all of
-them.  You need to continously check in a loop until there are no more
+them.  You need to continuously check in a loop until there are no more
 events returned by ReadEventLog. You may notice that ReadEventLog has
-a flags argument.  The flags (which are convinently available with the
+a flags argument.  The flags (which are conveniently available with the
 win32evtlog library) specify how to read the event log.
 
 <nl>Here is a simple loop getting the data from the events that ReadEventLog
@@ -219,7 +219,7 @@ calling thread to wait for the other threads to finish.
 
 @ex Here is the skeleton of that: |
 
-#We are overiding run() method of the threading.Thread class.
+#We are overriding run() method of the threading.Thread class.
 class thread_it ( threading.Thread ) :
   def __init__ ( self, server) :
     threading.Thread.__init__(self)
@@ -279,7 +279,7 @@ import sys
 import threading
 import traceback
 
-#We are overiding run() method of the threading.Thread class.
+#We are overriding run() method of the threading.Thread class.
 class thread_it ( threading.Thread ) :
 	def __init__ ( self, server) :
 		threading.Thread.__init__(self)
