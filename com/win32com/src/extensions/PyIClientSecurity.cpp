@@ -168,7 +168,7 @@ STDMETHODIMP PyGClientSecurity::QueryBlanket(
     /* [out] */ DWORD *pAuthnLevel,
     /* [out] */ DWORD *pImpLevel,
     /* [out] */ void **pAuthInfo,
-    /* [out] */ DWORD *pCapabilites)
+    /* [out] */ DWORD *pCapabilities)
 {
     PY_GATEWAY_METHOD;
     if (pServerPrincName == NULL)
@@ -187,7 +187,7 @@ STDMETHODIMP PyGClientSecurity::QueryBlanket(
     //     The type 'void' (pAuthInfo) is unknown.
     PyObject *obpServerPrincName;
     if (!PyArg_ParseTuple(result, "llOlll", pAuthnSvc, pAuthzSvc, &obpServerPrincName, pAuthnLevel, pImpLevel,
-                          pCapabilites))
+                          pCapabilities))
         return MAKE_PYCOM_GATEWAY_FAILURE_CODE("QueryBlanket");
     if (!PyWinObject_AsTaskAllocatedWCHAR(obpServerPrincName, pServerPrincName))
         hr = MAKE_PYCOM_GATEWAY_FAILURE_CODE("QueryBlanket");

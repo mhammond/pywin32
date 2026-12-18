@@ -105,7 +105,7 @@ PyObject *PyIDirectSoundCapture::CreateCaptureBuffer(PyObject *self, PyObject *a
     if (!PyArg_ParseTuple(args, "O|O:CreateCaptureBuffer",
                           &obDSCBD,  // @pyparm <o PyDSCBUFFERDESC>|lpDSCBufferDesc||a DSCBUFFERDESC structure
                                      // containing values for the capture buffer being created.
-                          &obUnk))   // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))   // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
         return NULL;
 
     if (!PyDSCBUFFERDESC_Check(obDSCBD)) {

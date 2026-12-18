@@ -9,9 +9,10 @@ on:
       - main
 
 concurrency:
-  # Cancel previous runs for the same PR
-  # Don't cancel successive pushes to main
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  # Cancel previous runs for the same PR, and for successive pushes to main.
+  # Ideally every push to main would be checked, but with matrices this large,
+  # merging two PRs back to back greatly slows down the checks of other PRs.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -57,7 +58,7 @@ jobs:
   test:
     name: Build and test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: &timeout-minutes 25
+    timeout-minutes: &timeout-minutes 30
     strategy:
       fail-fast: false
       matrix:

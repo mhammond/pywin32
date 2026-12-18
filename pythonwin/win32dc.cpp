@@ -2317,7 +2317,7 @@ static struct PyMethodDef ui_dc_methods[] = {
     {"FrameRect", ui_dc_framerect, 1},        // @pymeth FrameRect|Draws a border around the rectangle specified by rect
     {"GetBrushOrg", ui_dc_get_brush_org, 1},  // @pymeth GetBrushOrg|Retrieves the origin (in device units) of the brush
                                               // currently selected for the device context.
-    {"GetClipBox", ui_dc_get_clip_box, 1},    // @pymeth GetClipBox|Retrives the current clipping region.
+    {"GetClipBox", ui_dc_get_clip_box, 1},    // @pymeth GetClipBox|Retrieves the current clipping region.
     {"GetCurrentPosition", ui_dc_get_current_position,
      1},  // @pymeth GetCurrentPosition|Retrieves the current position (in logical coordinates).
     {"GetDeviceCaps", ui_dc_get_device_caps, 1},  // @pymeth GetDeviceCaps|Retrieves current device capabilities.
