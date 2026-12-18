@@ -5,9 +5,12 @@ TYPE_CHECKING = False
 
 if TYPE_CHECKING:
     from collections.abc import MutableMapping
+    from typing import TypeVar
+
+    _KwargsT = TypeVar("_KwargsT", bound=MutableMapping[str, object])
 
 
-def macro_call(macro_name, args, kwargs):
+def macro_call(macro_name, args, kwargs) -> tuple[str, str]:
     """allow the programmer to perform limited processing on the server by passing macro names and args
 
     :new_key - the key name the macro will create
@@ -79,14 +82,13 @@ def macro_call(macro_name, args, kwargs):
         raise ValueError(f"Error in macro processing {macro_name} {args!r}")
 
 
-def process(
-    args, kwargs: "MutableMapping[str, object]", expand_macros=False
-):  # --> connection string with keyword arguments processed.
-    """attempts to inject arguments into a connection string using Python "%" operator for strings
+def process(args, kwargs: "_KwargsT", expand_macros=False) -> "_KwargsT":
+    """Attempts to inject arguments into a connection string using Python "%" operator for strings
 
-    co: adodbapi connection object
     args: positional parameters from the .connect() call
-    kvargs: keyword arguments from the .connect() call
+    kwargs: keyword arguments from the .connect() call. Updated in place.
+    expand_macros: whether to execute the `macro_*` keywords
+    --> `kwargs` itself, with the connection string and the other keyword arguments processed.
     """
     try:
         dsn = args[0]

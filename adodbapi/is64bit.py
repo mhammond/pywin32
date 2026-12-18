@@ -1,12 +1,12 @@
 import sys
 
 
-def Python():
+def Python() -> bool:
     """boolean value of detected Python word size."""
     return sys.maxsize > 2147483647
 
 
-def os():
+def os() -> bool:
     """boolean value of detected OS word size (True for a 64-bit OS, even under 32-bit Python)."""
     import platform
 
