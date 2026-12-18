@@ -779,7 +779,7 @@ Several small complete example programs are included:
 
 - db_print_simple.py
 
-A simple as possibe example. Opens a local .mdb (ACCESS) datebase and
+A simple as possible example. Opens a local .mdb (ACCESS) datebase and
 reads rows from a table.
 
 - db_table_names.py
