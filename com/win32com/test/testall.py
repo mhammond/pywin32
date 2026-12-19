@@ -133,6 +133,7 @@ unittest_modules = [
         ".testGencache",
         ".testmakepy",
         "win32com.directsound.test.ds_test",
+        "win32com.shell.test.testShellItem",
     ],
     # Level 2 tests - use our test COM servers. They register the Python ones,
     # which needs an administrator, and are skipped when they can't.
