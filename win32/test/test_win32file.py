@@ -3,7 +3,6 @@ import os
 import random
 import shutil
 import socket
-import sysconfig
 import tempfile
 import threading
 import time
@@ -19,13 +18,6 @@ import win32pipe
 import win32timezone
 import winerror
 from pywin32_testutil import testmain
-
-expected_failure_on_arm64_gil = (
-    unittest.expectedFailure
-    if sysconfig.get_platform() == "win-arm64"
-    and not sysconfig.get_config_var("Py_GIL_DISABLED")
-    else lambda test: test
-)
 
 
 class TestReadBuffer(unittest.TestCase):
@@ -475,9 +467,6 @@ class TestOverlapped(unittest.TestCase):
             t.join(3)
             self.assertFalse(t.is_alive(), "thread didn't finish")
 
-    # GetQueuedCompletionStatus can only guess that the OVERLAPPED is dead by reading its freed memory,
-    # which the heap reuses differently on ARM64. Not detected there on builds with a GIL.
-    @expected_failure_on_arm64_gil
     def testCompletionPortsNonQueuedBadReference(self):
         self.testCompletionPortsNonQueued(True)
 
