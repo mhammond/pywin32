@@ -253,11 +253,14 @@ jobs:
         with:
           msystem: ${{matrix.sys}}
           update: true
+          # cmake and ninja build the swig sdist: there are no swig v3 wheels for MinGW Python
           install: |
             mingw-w64-${{matrix.env}}-cc
             mingw-w64-${{matrix.env}}-python
             mingw-w64-${{matrix.env}}-python-build
             ${{ startsWith(matrix.env, 'clang-') && 'binutils' || '' }}
+            mingw-w64-${{matrix.env}}-cmake
+            mingw-w64-${{matrix.env}}-ninja
 
       - name: Build and install
         # Having to specify plat-name here is definitely hacky, not sure why setuptools fails with

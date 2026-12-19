@@ -124,7 +124,7 @@ typedef float HDC;
 // This uses a 'hresult' API
 
 typedef long HRESULT;	// This will raise COM Exception.
-%typedef long HRESULT_KEEP; // This will keep HRESULT, and return
+%inline %{ typedef long HRESULT_KEEP; %} // This will keep HRESULT, and return
 typedef long FLAGS;
 
 
@@ -137,9 +137,9 @@ typedef long FLAGS;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if (FAILED($source))  {
-           $cleanup
-           return PyWin_SetAPIError("$name", $source);
+      if (FAILED($1))  {
+           PyWin_SetAPIError("$name", $1);
+           SWIG_fail;
       }
 }
 
@@ -280,10 +280,10 @@ HTHEME GetWindowTheme(HWND hwnd);
 //                     <nl>ETDT_DISABLE to disable background texturing,
 //                     <nl>ETDT_ENABLETAB to enable the theme-defined background
 //                          texturing using the Tab texture
-#define ETDT_DISABLE        ETDT_DISABLE
-#define ETDT_ENABLE         ETDT_ENABLE
-#define ETDT_USETABTEXTURE  ETDT_USETABTEXTURE
-#define ETDT_ENABLETAB      ETDT_ENABLETAB
+%constant long ETDT_DISABLE = ETDT_DISABLE;
+%constant long ETDT_ENABLE = ETDT_ENABLE;
+%constant long ETDT_USETABTEXTURE = ETDT_USETABTEXTURE;
+%constant long ETDT_ENABLETAB = ETDT_ENABLETAB;
 
 HRESULT EnableThemeDialogTexture(HWND hwnd, DWORD dwFlags);
 

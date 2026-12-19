@@ -668,7 +668,7 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 	PyDict_SetItemString(d, "PyCredHandleType", (PyObject *)&PyCredHandleType);
 
     // Patch up any kwarg functions - SWIG doesn't like them.
-    for (PyMethodDef *pmd = win32securityMethods;pmd->ml_name;pmd++)
+    for (PyMethodDef *pmd = SwigMethods;pmd->ml_name;pmd++)
         if   ((strcmp(pmd->ml_name, "DsGetDcName")==0)
 			||(strcmp(pmd->ml_name, "DuplicateTokenEx")==0)
 			||(strcmp(pmd->ml_name, "AdjustTokenPrivileges")==0)
@@ -732,6 +732,17 @@ void PyWinObject_FreeTOKEN_PRIVILEGES(TOKEN_PRIVILEGES *pPriv)
 // @pyparm <o PyIID>|domainGUID|None|
 // @pyparm <o PyUnicode>|siteName|None|
 // @pyparm int|flags|0|
+
+%{
+// Defined in win32security_ds.cpp
+extern PyObject *PyDsCrackNames(PyObject *self, PyObject *args);
+extern PyObject *PyDsListInfoForServer(PyObject *self, PyObject *args);
+extern PyObject *PyDsListServersInSite(PyObject *self, PyObject *args);
+extern PyObject *PyDsListServersForDomainInSite(PyObject *self, PyObject *args);
+extern PyObject *PyDsListSites(PyObject *self, PyObject *args);
+extern PyObject *PyDsListRoles(PyObject *self, PyObject *args);
+extern PyObject *PyDsListDomainsInSite(PyObject *self, PyObject *args);
+%}
 
 %native (DsCrackNames) extern PyObject *PyDsCrackNames(PyObject *self, PyObject *args);
 // @pyswig [ (status, domain, name) ]|DsCrackNames|Converts an array of directory service object names from one format to another.
@@ -2231,7 +2242,10 @@ static PyObject *PySetTokenInformation(PyObject *self, PyObject *args)
 // we used to expose this as "GetPolicyHandle".  It has been renamed
 // to "LsaOpenPolicy" to be consistent with win32, but GetPolicyHandle still
 // exists as an alias.
-%native(GetPolicyHandle) PyLsaOpenPolicy;
+%native(GetPolicyHandle) PyGetPolicyHandle;
+%{
+#define PyGetPolicyHandle PyLsaOpenPolicy
+%}
 
 // @pyswig <o PyLSA_HANDLE>|LsaOpenPolicy|Opens a policy handle for the specified system
 %native(LsaOpenPolicy) PyLsaOpenPolicy;
@@ -3825,86 +3839,86 @@ static PyObject *PyMapGenericMask(PyObject *self, PyObject *args)
 }
 %}
 
-#define TOKEN_ADJUST_DEFAULT TOKEN_ADJUST_DEFAULT // Required to change the default ACL, primary group, or owner of an access token.
-#define TOKEN_ADJUST_GROUPS TOKEN_ADJUST_GROUPS // Required to change the groups specified in an access token.
-#define TOKEN_ADJUST_PRIVILEGES TOKEN_ADJUST_PRIVILEGES // Required to change the privileges specified in an access token.
-#define TOKEN_ALL_ACCESS TOKEN_ALL_ACCESS // Combines the STANDARD_RIGHTS_REQUIRED standard access rights and all individual access rights for tokens.
-#define TOKEN_ASSIGN_PRIMARY TOKEN_ASSIGN_PRIMARY // Required to attach a primary token to a process in addition to the SE_CREATE_TOKEN_NAME privilege.
-#define TOKEN_DUPLICATE TOKEN_DUPLICATE // Required to duplicate an access token.
-#define TOKEN_EXECUTE TOKEN_EXECUTE // Combines the STANDARD_RIGHTS_EXECUTE standard access rights and the TOKEN_IMPERSONATE access right.
-#define TOKEN_IMPERSONATE TOKEN_IMPERSONATE // Required to attach an impersonation access token to a process.
-#define TOKEN_QUERY TOKEN_QUERY // Required to query the contents of an access token.
-#define TOKEN_QUERY_SOURCE TOKEN_QUERY_SOURCE // Required to query the source of an access token.
-#define TOKEN_READ TOKEN_READ // Combines the STANDARD_RIGHTS_READ standard access rights and the TOKEN_QUERY access right.
-#define TOKEN_WRITE TOKEN_WRITE // Combines the STANDARD_RIGHTS_WRITE standard access rights and the TOKEN_ADJUST_PRIVILEGES, TOKEN_ADJUST_GROUPS, and TOKEN_ADJUST_DEFAULT access rights.
+%constant long TOKEN_ADJUST_DEFAULT = TOKEN_ADJUST_DEFAULT; // Required to change the default ACL, primary group, or owner of an access token.
+%constant long TOKEN_ADJUST_GROUPS = TOKEN_ADJUST_GROUPS; // Required to change the groups specified in an access token.
+%constant long TOKEN_ADJUST_PRIVILEGES = TOKEN_ADJUST_PRIVILEGES; // Required to change the privileges specified in an access token.
+%constant long TOKEN_ALL_ACCESS = TOKEN_ALL_ACCESS; // Combines the STANDARD_RIGHTS_REQUIRED standard access rights and all individual access rights for tokens.
+%constant long TOKEN_ASSIGN_PRIMARY = TOKEN_ASSIGN_PRIMARY; // Required to attach a primary token to a process in addition to the SE_CREATE_TOKEN_NAME privilege.
+%constant long TOKEN_DUPLICATE = TOKEN_DUPLICATE; // Required to duplicate an access token.
+%constant long TOKEN_EXECUTE = TOKEN_EXECUTE; // Combines the STANDARD_RIGHTS_EXECUTE standard access rights and the TOKEN_IMPERSONATE access right.
+%constant long TOKEN_IMPERSONATE = TOKEN_IMPERSONATE; // Required to attach an impersonation access token to a process.
+%constant long TOKEN_QUERY = TOKEN_QUERY; // Required to query the contents of an access token.
+%constant long TOKEN_QUERY_SOURCE = TOKEN_QUERY_SOURCE; // Required to query the source of an access token.
+%constant long TOKEN_READ = TOKEN_READ; // Combines the STANDARD_RIGHTS_READ standard access rights and the TOKEN_QUERY access right.
+%constant long TOKEN_WRITE = TOKEN_WRITE; // Combines the STANDARD_RIGHTS_WRITE standard access rights and the TOKEN_ADJUST_PRIVILEGES, TOKEN_ADJUST_GROUPS, and TOKEN_ADJUST_DEFAULT access rights.
 
 // SE_OBJECT_TYPE - securable objects
-#define SE_UNKNOWN_OBJECT_TYPE SE_UNKNOWN_OBJECT_TYPE
-#define SE_FILE_OBJECT SE_FILE_OBJECT
-#define SE_SERVICE SE_SERVICE
-#define SE_PRINTER SE_PRINTER
-#define SE_REGISTRY_KEY SE_REGISTRY_KEY
-#define SE_LMSHARE SE_LMSHARE
-#define SE_KERNEL_OBJECT SE_KERNEL_OBJECT
-#define SE_WINDOW_OBJECT SE_WINDOW_OBJECT
-#define SE_DS_OBJECT SE_DS_OBJECT
-#define SE_DS_OBJECT_ALL SE_DS_OBJECT_ALL
-#define SE_PROVIDER_DEFINED_OBJECT SE_PROVIDER_DEFINED_OBJECT
-#define SE_WMIGUID_OBJECT SE_WMIGUID_OBJECT
-#define SE_REGISTRY_WOW64_32KEY SE_REGISTRY_WOW64_32KEY
+%constant long SE_UNKNOWN_OBJECT_TYPE = SE_UNKNOWN_OBJECT_TYPE;
+%constant long SE_FILE_OBJECT = SE_FILE_OBJECT;
+%constant long SE_SERVICE = SE_SERVICE;
+%constant long SE_PRINTER = SE_PRINTER;
+%constant long SE_REGISTRY_KEY = SE_REGISTRY_KEY;
+%constant long SE_LMSHARE = SE_LMSHARE;
+%constant long SE_KERNEL_OBJECT = SE_KERNEL_OBJECT;
+%constant long SE_WINDOW_OBJECT = SE_WINDOW_OBJECT;
+%constant long SE_DS_OBJECT = SE_DS_OBJECT;
+%constant long SE_DS_OBJECT_ALL = SE_DS_OBJECT_ALL;
+%constant long SE_PROVIDER_DEFINED_OBJECT = SE_PROVIDER_DEFINED_OBJECT;
+%constant long SE_WMIGUID_OBJECT = SE_WMIGUID_OBJECT;
+%constant long SE_REGISTRY_WOW64_32KEY = SE_REGISTRY_WOW64_32KEY;
 
 // group sid attributes
-#define SE_GROUP_ENABLED SE_GROUP_ENABLED
-#define SE_GROUP_ENABLED_BY_DEFAULT SE_GROUP_ENABLED_BY_DEFAULT
-#define SE_GROUP_LOGON_ID SE_GROUP_LOGON_ID
-#define SE_GROUP_MANDATORY SE_GROUP_MANDATORY
-#define SE_GROUP_OWNER SE_GROUP_OWNER
-#define SE_GROUP_RESOURCE SE_GROUP_RESOURCE
-#define SE_GROUP_USE_FOR_DENY_ONLY SE_GROUP_USE_FOR_DENY_ONLY
+%constant long SE_GROUP_ENABLED = SE_GROUP_ENABLED;
+%constant long SE_GROUP_ENABLED_BY_DEFAULT = SE_GROUP_ENABLED_BY_DEFAULT;
+%constant long SE_GROUP_LOGON_ID = SE_GROUP_LOGON_ID;
+%constant long SE_GROUP_MANDATORY = SE_GROUP_MANDATORY;
+%constant long SE_GROUP_OWNER = SE_GROUP_OWNER;
+%constant long SE_GROUP_RESOURCE = SE_GROUP_RESOURCE;
+%constant long SE_GROUP_USE_FOR_DENY_ONLY = SE_GROUP_USE_FOR_DENY_ONLY;
 
-#define OWNER_SECURITY_INFORMATION OWNER_SECURITY_INFORMATION // Indicates the owner identifier of the object is being referenced.
-#define GROUP_SECURITY_INFORMATION GROUP_SECURITY_INFORMATION // Indicates the primary group identifier of the object is being referenced.
-#define DACL_SECURITY_INFORMATION DACL_SECURITY_INFORMATION // Indicates the discretionary ACL of the object is being referenced.
-#define SACL_SECURITY_INFORMATION SACL_SECURITY_INFORMATION // Indicates the system ACL of the object is being referenced.
+%constant long OWNER_SECURITY_INFORMATION = OWNER_SECURITY_INFORMATION; // Indicates the owner identifier of the object is being referenced.
+%constant long GROUP_SECURITY_INFORMATION = GROUP_SECURITY_INFORMATION; // Indicates the primary group identifier of the object is being referenced.
+%constant long DACL_SECURITY_INFORMATION = DACL_SECURITY_INFORMATION; // Indicates the discretionary ACL of the object is being referenced.
+%constant long SACL_SECURITY_INFORMATION = SACL_SECURITY_INFORMATION; // Indicates the system ACL of the object is being referenced.
 #define LABEL_SECURITY_INFORMATION 0x00000010
-#define PROTECTED_DACL_SECURITY_INFORMATION PROTECTED_DACL_SECURITY_INFORMATION
-#define PROTECTED_SACL_SECURITY_INFORMATION PROTECTED_SACL_SECURITY_INFORMATION
-#define UNPROTECTED_DACL_SECURITY_INFORMATION UNPROTECTED_DACL_SECURITY_INFORMATION
-#define UNPROTECTED_SACL_SECURITY_INFORMATION UNPROTECTED_SACL_SECURITY_INFORMATION
+%constant long PROTECTED_DACL_SECURITY_INFORMATION = PROTECTED_DACL_SECURITY_INFORMATION;
+%constant long PROTECTED_SACL_SECURITY_INFORMATION = PROTECTED_SACL_SECURITY_INFORMATION;
+%constant long UNPROTECTED_DACL_SECURITY_INFORMATION = UNPROTECTED_DACL_SECURITY_INFORMATION;
+%constant long UNPROTECTED_SACL_SECURITY_INFORMATION = UNPROTECTED_SACL_SECURITY_INFORMATION;
 
 
-#define SidTypeUser SidTypeUser // Indicates a user SID.
-#define SidTypeGroup SidTypeGroup // Indicates a group SID.
-#define SidTypeDomain SidTypeDomain // Indicates a domain SID.
-#define SidTypeAlias SidTypeAlias // Indicates an alias SID.
-#define SidTypeWellKnownGroup SidTypeWellKnownGroup // Indicates an SID for a well-known group.
-#define SidTypeDeletedAccount SidTypeDeletedAccount // Indicates an SID for a deleted account.
-#define SidTypeInvalid SidTypeInvalid // Indicates an invalid SID.
-#define SidTypeUnknown SidTypeUnknown // Indicates an unknown SID type.
-#define SidTypeComputer SidTypeComputer // Indicates a computer SID
+%constant long SidTypeUser = SidTypeUser; // Indicates a user SID.
+%constant long SidTypeGroup = SidTypeGroup; // Indicates a group SID.
+%constant long SidTypeDomain = SidTypeDomain; // Indicates a domain SID.
+%constant long SidTypeAlias = SidTypeAlias; // Indicates an alias SID.
+%constant long SidTypeWellKnownGroup = SidTypeWellKnownGroup; // Indicates an SID for a well-known group.
+%constant long SidTypeDeletedAccount = SidTypeDeletedAccount; // Indicates an SID for a deleted account.
+%constant long SidTypeInvalid = SidTypeInvalid; // Indicates an invalid SID.
+%constant long SidTypeUnknown = SidTypeUnknown; // Indicates an unknown SID type.
+%constant long SidTypeComputer = SidTypeComputer; // Indicates a computer SID
 
 // TOKEN_TYPE constants
-#define TokenPrimary TokenPrimary
-#define TokenImpersonation TokenImpersonation
+%constant long TokenPrimary = TokenPrimary;
+%constant long TokenImpersonation = TokenImpersonation;
 
 // SECURITY_IMPERSONATION_LEVEL constants
-#define SecurityAnonymous SecurityAnonymous
-#define SecurityIdentification SecurityIdentification
-#define SecurityImpersonation SecurityImpersonation
-#define SecurityDelegation SecurityDelegation
+%constant long SecurityAnonymous = SecurityAnonymous;
+%constant long SecurityIdentification = SecurityIdentification;
+%constant long SecurityImpersonation = SecurityImpersonation;
+%constant long SecurityDelegation = SecurityDelegation;
 
-#define LOGON32_LOGON_BATCH LOGON32_LOGON_BATCH //This logon type is intended for batch servers, where processes may be executing on behalf of a user without their direct intervention; or for higher performance servers that process many clear-text authentication attempts at a time, such as mail or web servers. LogonUser does not cache credentials for this logon type.
-#define LOGON32_LOGON_INTERACTIVE LOGON32_LOGON_INTERACTIVE //This logon type is intended for users who will be interactively using the machine, such as a user being logged on by a terminal server, remote shell, or similar process. This logon type has the additional expense of caching logon information for disconnected operation, and is therefore inappropriate for some client/server applications, such as a mail server.
-#define LOGON32_LOGON_SERVICE LOGON32_LOGON_SERVICE // Indicates a service-type logon. The account provided must have the service privilege enabled.
-#define LOGON32_LOGON_NETWORK LOGON32_LOGON_NETWORK // This logon type is intended for high performance servers to authenticate clear text passwords. LogonUser does not cache credentials for this logon type. This is the fastest logon path, but there are two limitations. First, the function returns an impersonation token, not a primary token. You cannot use this token directly in the CreateProcessAsUser function. However, you can call the DuplicateTokenEx function to convert the token to a primary token, and then use it in CreateProcessAsUser. Second, if you convert the token to a primary token and use it in CreateProcessAsUser to start a process, the new process will not be able to access other network resources, such as remote servers or printers, through the redirector.
-#define LOGON32_LOGON_UNLOCK LOGON32_LOGON_UNLOCK
-#define LOGON32_LOGON_NETWORK_CLEARTEXT LOGON32_LOGON_NETWORK_CLEARTEXT
-#define LOGON32_LOGON_NEW_CREDENTIALS LOGON32_LOGON_NEW_CREDENTIALS
+%constant long LOGON32_LOGON_BATCH = LOGON32_LOGON_BATCH; //This logon type is intended for batch servers, where processes may be executing on behalf of a user without their direct intervention; or for higher performance servers that process many clear-text authentication attempts at a time, such as mail or web servers. LogonUser does not cache credentials for this logon type.
+%constant long LOGON32_LOGON_INTERACTIVE = LOGON32_LOGON_INTERACTIVE; //This logon type is intended for users who will be interactively using the machine, such as a user being logged on by a terminal server, remote shell, or similar process. This logon type has the additional expense of caching logon information for disconnected operation, and is therefore inappropriate for some client/server applications, such as a mail server.
+%constant long LOGON32_LOGON_SERVICE = LOGON32_LOGON_SERVICE; // Indicates a service-type logon. The account provided must have the service privilege enabled.
+%constant long LOGON32_LOGON_NETWORK = LOGON32_LOGON_NETWORK; // This logon type is intended for high performance servers to authenticate clear text passwords. LogonUser does not cache credentials for this logon type. This is the fastest logon path, but there are two limitations. First, the function returns an impersonation token, not a primary token. You cannot use this token directly in the CreateProcessAsUser function. However, you can call the DuplicateTokenEx function to convert the token to a primary token, and then use it in CreateProcessAsUser. Second, if you convert the token to a primary token and use it in CreateProcessAsUser to start a process, the new process will not be able to access other network resources, such as remote servers or printers, through the redirector.
+%constant long LOGON32_LOGON_UNLOCK = LOGON32_LOGON_UNLOCK;
+%constant long LOGON32_LOGON_NETWORK_CLEARTEXT = LOGON32_LOGON_NETWORK_CLEARTEXT;
+%constant long LOGON32_LOGON_NEW_CREDENTIALS = LOGON32_LOGON_NEW_CREDENTIALS;
 
-#define LOGON32_PROVIDER_DEFAULT LOGON32_PROVIDER_DEFAULT // Use the standard logon provider for the system. This is the recommended value for the dwLogonProvider parameter. It provides maximum compatibility with current and future releases of Windows NT.
-#define LOGON32_PROVIDER_WINNT40 LOGON32_PROVIDER_WINNT40 // Use the Windows NT 4.0 logon provider
-#define LOGON32_PROVIDER_WINNT35 LOGON32_PROVIDER_WINNT35 // Use the Windows NT 3.5 logon provider.
-#define LOGON32_PROVIDER_WINNT50 LOGON32_PROVIDER_WINNT50 // Use the Negotiate protocol
+%constant long LOGON32_PROVIDER_DEFAULT = LOGON32_PROVIDER_DEFAULT; // Use the standard logon provider for the system. This is the recommended value for the dwLogonProvider parameter. It provides maximum compatibility with current and future releases of Windows NT.
+%constant long LOGON32_PROVIDER_WINNT40 = LOGON32_PROVIDER_WINNT40; // Use the Windows NT 4.0 logon provider
+%constant long LOGON32_PROVIDER_WINNT35 = LOGON32_PROVIDER_WINNT35; // Use the Windows NT 3.5 logon provider.
+%constant long LOGON32_PROVIDER_WINNT50 = LOGON32_PROVIDER_WINNT50; // Use the Negotiate protocol
 
 // SECURITY_IDENTIFIER_AUTHORITY Values ??? last byte of a 6 - byte array ???
 #define SECURITY_NULL_SID_AUTHORITY         0
@@ -3916,205 +3930,205 @@ static PyObject *PyMapGenericMask(PyObject *self, PyObject *args)
 #define SECURITY_RESOURCE_MANAGER_AUTHORITY 9
 
 // SECURITY_DESCRIPTOR_CONTROL flags
-#define SE_DACL_AUTO_INHERITED SE_DACL_AUTO_INHERITED	// win2k and up
-#define SE_SACL_AUTO_INHERITED SE_SACL_AUTO_INHERITED	// win2k and up
-#define SE_DACL_PROTECTED SE_DACL_PROTECTED				// win2k and up
-#define SE_SACL_PROTECTED SE_SACL_PROTECTED				// win2k and up
-#define SE_DACL_DEFAULTED SE_DACL_DEFAULTED
-#define SE_DACL_PRESENT SE_DACL_PRESENT
-#define SE_GROUP_DEFAULTED SE_GROUP_DEFAULTED
-#define SE_OWNER_DEFAULTED SE_OWNER_DEFAULTED
-#define SE_SACL_PRESENT SE_SACL_PRESENT
-#define SE_SELF_RELATIVE SE_SELF_RELATIVE
-#define SE_SACL_DEFAULTED SE_SACL_DEFAULTED
+%constant long SE_DACL_AUTO_INHERITED = SE_DACL_AUTO_INHERITED;	// win2k and up
+%constant long SE_SACL_AUTO_INHERITED = SE_SACL_AUTO_INHERITED;	// win2k and up
+%constant long SE_DACL_PROTECTED = SE_DACL_PROTECTED;				// win2k and up
+%constant long SE_SACL_PROTECTED = SE_SACL_PROTECTED;				// win2k and up
+%constant long SE_DACL_DEFAULTED = SE_DACL_DEFAULTED;
+%constant long SE_DACL_PRESENT = SE_DACL_PRESENT;
+%constant long SE_GROUP_DEFAULTED = SE_GROUP_DEFAULTED;
+%constant long SE_OWNER_DEFAULTED = SE_OWNER_DEFAULTED;
+%constant long SE_SACL_PRESENT = SE_SACL_PRESENT;
+%constant long SE_SELF_RELATIVE = SE_SELF_RELATIVE;
+%constant long SE_SACL_DEFAULTED = SE_SACL_DEFAULTED;
 
 // ACL revisions
-#define ACL_REVISION ACL_REVISION
-#define ACL_REVISION_DS ACL_REVISION_DS
+%constant long ACL_REVISION = ACL_REVISION;
+%constant long ACL_REVISION_DS = ACL_REVISION_DS;
 
 // ACE types
-#define ACCESS_ALLOWED_ACE_TYPE ACCESS_ALLOWED_ACE_TYPE					// Access-allowed ACE that uses the ACCESS_ALLOWED_ACE structure.
-#define ACCESS_ALLOWED_OBJECT_ACE_TYPE ACCESS_ALLOWED_OBJECT_ACE_TYPE	// Object-specific access-allowed ACE that uses the ACCESS_ALLOWED_OBJECT_ACE structure.
-#define ACCESS_DENIED_ACE_TYPE ACCESS_DENIED_ACE_TYPE					// Access-denied ACE that uses the ACCESS_DENIED_ACE structure.
-#define ACCESS_DENIED_OBJECT_ACE_TYPE ACCESS_DENIED_OBJECT_ACE_TYPE		// Object-specific access-denied ACE that uses the ACCESS_DENIED_OBJECT_ACE structure.
-#define SYSTEM_AUDIT_ACE_TYPE SYSTEM_AUDIT_ACE_TYPE						// System-audit ACE that uses the SYSTEM_AUDIT_ACE structure.
-#define SYSTEM_AUDIT_OBJECT_ACE_TYPE SYSTEM_AUDIT_OBJECT_ACE_TYPE
+%constant long ACCESS_ALLOWED_ACE_TYPE = ACCESS_ALLOWED_ACE_TYPE;					// Access-allowed ACE that uses the ACCESS_ALLOWED_ACE structure.
+%constant long ACCESS_ALLOWED_OBJECT_ACE_TYPE = ACCESS_ALLOWED_OBJECT_ACE_TYPE;	// Object-specific access-allowed ACE that uses the ACCESS_ALLOWED_OBJECT_ACE structure.
+%constant long ACCESS_DENIED_ACE_TYPE = ACCESS_DENIED_ACE_TYPE;					// Access-denied ACE that uses the ACCESS_DENIED_ACE structure.
+%constant long ACCESS_DENIED_OBJECT_ACE_TYPE = ACCESS_DENIED_OBJECT_ACE_TYPE;		// Object-specific access-denied ACE that uses the ACCESS_DENIED_OBJECT_ACE structure.
+%constant long SYSTEM_AUDIT_ACE_TYPE = SYSTEM_AUDIT_ACE_TYPE;						// System-audit ACE that uses the SYSTEM_AUDIT_ACE structure.
+%constant long SYSTEM_AUDIT_OBJECT_ACE_TYPE = SYSTEM_AUDIT_OBJECT_ACE_TYPE;
 
 // policy privileges to be used with GetPolicyHandle
-#define POLICY_VIEW_LOCAL_INFORMATION POLICY_VIEW_LOCAL_INFORMATION
-#define POLICY_VIEW_AUDIT_INFORMATION POLICY_VIEW_AUDIT_INFORMATION
-#define POLICY_GET_PRIVATE_INFORMATION POLICY_GET_PRIVATE_INFORMATION
-#define POLICY_TRUST_ADMIN POLICY_TRUST_ADMIN
-#define POLICY_CREATE_ACCOUNT POLICY_CREATE_ACCOUNT
-#define POLICY_CREATE_SECRET POLICY_CREATE_SECRET
-#define POLICY_CREATE_PRIVILEGE POLICY_CREATE_PRIVILEGE
-#define POLICY_SET_DEFAULT_QUOTA_LIMITS POLICY_SET_DEFAULT_QUOTA_LIMITS
-#define POLICY_SET_AUDIT_REQUIREMENTS POLICY_SET_AUDIT_REQUIREMENTS
-#define POLICY_AUDIT_LOG_ADMIN POLICY_AUDIT_LOG_ADMIN
-#define POLICY_SERVER_ADMIN POLICY_SERVER_ADMIN
-#define POLICY_LOOKUP_NAMES POLICY_LOOKUP_NAMES
-#define POLICY_NOTIFICATION POLICY_NOTIFICATION
-#define POLICY_ALL_ACCESS POLICY_ALL_ACCESS
-#define POLICY_READ POLICY_READ
-#define POLICY_WRITE POLICY_WRITE
-#define POLICY_EXECUTE POLICY_EXECUTE
+%constant long POLICY_VIEW_LOCAL_INFORMATION = POLICY_VIEW_LOCAL_INFORMATION;
+%constant long POLICY_VIEW_AUDIT_INFORMATION = POLICY_VIEW_AUDIT_INFORMATION;
+%constant long POLICY_GET_PRIVATE_INFORMATION = POLICY_GET_PRIVATE_INFORMATION;
+%constant long POLICY_TRUST_ADMIN = POLICY_TRUST_ADMIN;
+%constant long POLICY_CREATE_ACCOUNT = POLICY_CREATE_ACCOUNT;
+%constant long POLICY_CREATE_SECRET = POLICY_CREATE_SECRET;
+%constant long POLICY_CREATE_PRIVILEGE = POLICY_CREATE_PRIVILEGE;
+%constant long POLICY_SET_DEFAULT_QUOTA_LIMITS = POLICY_SET_DEFAULT_QUOTA_LIMITS;
+%constant long POLICY_SET_AUDIT_REQUIREMENTS = POLICY_SET_AUDIT_REQUIREMENTS;
+%constant long POLICY_AUDIT_LOG_ADMIN = POLICY_AUDIT_LOG_ADMIN;
+%constant long POLICY_SERVER_ADMIN = POLICY_SERVER_ADMIN;
+%constant long POLICY_LOOKUP_NAMES = POLICY_LOOKUP_NAMES;
+%constant long POLICY_NOTIFICATION = POLICY_NOTIFICATION;
+%constant long POLICY_ALL_ACCESS = POLICY_ALL_ACCESS;
+%constant long POLICY_READ = POLICY_READ;
+%constant long POLICY_WRITE = POLICY_WRITE;
+%constant long POLICY_EXECUTE = POLICY_EXECUTE;
 
 //POLICY_INFORMATION_CLASS values
-#define PolicyAuditLogInformation PolicyAuditLogInformation
-#define PolicyAuditEventsInformation PolicyAuditEventsInformation
-#define PolicyPrimaryDomainInformation PolicyPrimaryDomainInformation
-#define PolicyPdAccountInformation PolicyPdAccountInformation
-#define PolicyAccountDomainInformation PolicyAccountDomainInformation
-#define PolicyLsaServerRoleInformation PolicyLsaServerRoleInformation
-#define PolicyReplicaSourceInformation PolicyReplicaSourceInformation
-#define PolicyDefaultQuotaInformation PolicyDefaultQuotaInformation
-#define PolicyModificationInformation PolicyModificationInformation
-#define PolicyAuditFullSetInformation PolicyAuditFullSetInformation
-#define PolicyAuditFullQueryInformation PolicyAuditFullQueryInformation
-#define PolicyDnsDomainInformation PolicyDnsDomainInformation
+%constant long PolicyAuditLogInformation = PolicyAuditLogInformation;
+%constant long PolicyAuditEventsInformation = PolicyAuditEventsInformation;
+%constant long PolicyPrimaryDomainInformation = PolicyPrimaryDomainInformation;
+%constant long PolicyPdAccountInformation = PolicyPdAccountInformation;
+%constant long PolicyAccountDomainInformation = PolicyAccountDomainInformation;
+%constant long PolicyLsaServerRoleInformation = PolicyLsaServerRoleInformation;
+%constant long PolicyReplicaSourceInformation = PolicyReplicaSourceInformation;
+%constant long PolicyDefaultQuotaInformation = PolicyDefaultQuotaInformation;
+%constant long PolicyModificationInformation = PolicyModificationInformation;
+%constant long PolicyAuditFullSetInformation = PolicyAuditFullSetInformation;
+%constant long PolicyAuditFullQueryInformation = PolicyAuditFullQueryInformation;
+%constant long PolicyDnsDomainInformation = PolicyDnsDomainInformation;
 
 // POLICY_AUDIT_EVENT_TYPE values
-#define AuditCategorySystem AuditCategorySystem
-#define AuditCategoryLogon AuditCategoryLogon
-#define AuditCategoryObjectAccess AuditCategoryObjectAccess
-#define AuditCategoryPrivilegeUse AuditCategoryPrivilegeUse
-#define AuditCategoryDetailedTracking AuditCategoryDetailedTracking
-#define AuditCategoryPolicyChange AuditCategoryPolicyChange
-#define AuditCategoryAccountManagement AuditCategoryAccountManagement
-#define AuditCategoryDirectoryServiceAccess AuditCategoryDirectoryServiceAccess
-#define AuditCategoryAccountLogon AuditCategoryAccountLogon
+%constant long AuditCategorySystem = AuditCategorySystem;
+%constant long AuditCategoryLogon = AuditCategoryLogon;
+%constant long AuditCategoryObjectAccess = AuditCategoryObjectAccess;
+%constant long AuditCategoryPrivilegeUse = AuditCategoryPrivilegeUse;
+%constant long AuditCategoryDetailedTracking = AuditCategoryDetailedTracking;
+%constant long AuditCategoryPolicyChange = AuditCategoryPolicyChange;
+%constant long AuditCategoryAccountManagement = AuditCategoryAccountManagement;
+%constant long AuditCategoryDirectoryServiceAccess = AuditCategoryDirectoryServiceAccess;
+%constant long AuditCategoryAccountLogon = AuditCategoryAccountLogon;
 
 // EventAuditingOptions flags - bitmask of these is returned/set for each index in the above enum
-#define POLICY_AUDIT_EVENT_UNCHANGED POLICY_AUDIT_EVENT_UNCHANGED  // For set operations, specify this value to leave the current options unchanged. This is the default.
-#define POLICY_AUDIT_EVENT_SUCCESS POLICY_AUDIT_EVENT_SUCCESS      // Generate audit records for successful events of this type.
-#define POLICY_AUDIT_EVENT_FAILURE POLICY_AUDIT_EVENT_FAILURE      // Generate audit records for failed attempts to cause an event of this type to occur.
-#define POLICY_AUDIT_EVENT_NONE POLICY_AUDIT_EVENT_NONE            // Do not generate audit records for events of this type.
+%constant long POLICY_AUDIT_EVENT_UNCHANGED = POLICY_AUDIT_EVENT_UNCHANGED;  // For set operations, specify this value to leave the current options unchanged. This is the default.
+%constant long POLICY_AUDIT_EVENT_SUCCESS = POLICY_AUDIT_EVENT_SUCCESS;      // Generate audit records for successful events of this type.
+%constant long POLICY_AUDIT_EVENT_FAILURE = POLICY_AUDIT_EVENT_FAILURE;      // Generate audit records for failed attempts to cause an event of this type to occur.
+%constant long POLICY_AUDIT_EVENT_NONE = POLICY_AUDIT_EVENT_NONE;            // Do not generate audit records for events of this type.
 
 // POLICY_LSA_SERVER_ROLE values
-#define PolicyServerRoleBackup PolicyServerRoleBackup
-#define PolicyServerRolePrimary PolicyServerRolePrimary
+%constant long PolicyServerRoleBackup = PolicyServerRoleBackup;
+%constant long PolicyServerRolePrimary = PolicyServerRolePrimary;
 
 // POLICY_SERVER_ENABLE_STATE
 // markh fails with these!?
 // from ntsecapi.h
 #ifdef PolicyServerEnabled
-#define PolicyServerEnabled PolicyServerEnabled
+%constant long PolicyServerEnabled = PolicyServerEnabled;
 #else
 #define PolicyServerEnabled 2
 #endif
 
 #ifdef PolicyServerDisabled
-#define PolicyServerDisabled PolicyServerDisabled
+%constant long PolicyServerDisabled = PolicyServerDisabled;
 #else
 #define PolicyServerDisabled 3
 #endif
 
 // POLICY_NOTIFICATION_INFORMATION_CLASS
-#define PolicyNotifyAuditEventsInformation PolicyNotifyAuditEventsInformation
-#define PolicyNotifyAccountDomainInformation PolicyNotifyAccountDomainInformation
-#define PolicyNotifyServerRoleInformation PolicyNotifyServerRoleInformation
-#define PolicyNotifyDnsDomainInformation PolicyNotifyDnsDomainInformation
-#define PolicyNotifyDomainEfsInformation PolicyNotifyDomainEfsInformation
-#define PolicyNotifyDomainKerberosTicketInformation PolicyNotifyDomainKerberosTicketInformation
-#define PolicyNotifyMachineAccountPasswordInformation PolicyNotifyMachineAccountPasswordInformation
+%constant long PolicyNotifyAuditEventsInformation = PolicyNotifyAuditEventsInformation;
+%constant long PolicyNotifyAccountDomainInformation = PolicyNotifyAccountDomainInformation;
+%constant long PolicyNotifyServerRoleInformation = PolicyNotifyServerRoleInformation;
+%constant long PolicyNotifyDnsDomainInformation = PolicyNotifyDnsDomainInformation;
+%constant long PolicyNotifyDomainEfsInformation = PolicyNotifyDomainEfsInformation;
+%constant long PolicyNotifyDomainKerberosTicketInformation = PolicyNotifyDomainKerberosTicketInformation;
+%constant long PolicyNotifyMachineAccountPasswordInformation = PolicyNotifyMachineAccountPasswordInformation;
 
 // TRUSTED_INFORMATION_CLASS
-#define TrustedDomainNameInformation TrustedDomainNameInformation
-#define TrustedControllersInformation TrustedControllersInformation
-#define TrustedPosixOffsetInformation TrustedPosixOffsetInformation
-#define TrustedPasswordInformation TrustedPasswordInformation
-#define TrustedDomainInformationBasic TrustedDomainInformationBasic
-#define TrustedDomainInformationEx TrustedDomainInformationEx
-#define TrustedDomainAuthInformation TrustedDomainAuthInformation
-#define TrustedDomainFullInformation TrustedDomainFullInformation
-#define TrustedDomainAuthInformationInternal TrustedDomainAuthInformationInternal
-#define TrustedDomainFullInformationInternal TrustedDomainFullInformationInternal
-#define TrustedDomainInformationEx2Internal TrustedDomainInformationEx2Internal
-#define TrustedDomainFullInformation2Internal TrustedDomainFullInformation2Internal
+%constant long TrustedDomainNameInformation = TrustedDomainNameInformation;
+%constant long TrustedControllersInformation = TrustedControllersInformation;
+%constant long TrustedPosixOffsetInformation = TrustedPosixOffsetInformation;
+%constant long TrustedPasswordInformation = TrustedPasswordInformation;
+%constant long TrustedDomainInformationBasic = TrustedDomainInformationBasic;
+%constant long TrustedDomainInformationEx = TrustedDomainInformationEx;
+%constant long TrustedDomainAuthInformation = TrustedDomainAuthInformation;
+%constant long TrustedDomainFullInformation = TrustedDomainFullInformation;
+%constant long TrustedDomainAuthInformationInternal = TrustedDomainAuthInformationInternal;
+%constant long TrustedDomainFullInformationInternal = TrustedDomainFullInformationInternal;
+%constant long TrustedDomainInformationEx2Internal = TrustedDomainInformationEx2Internal;
+%constant long TrustedDomainFullInformation2Internal = TrustedDomainFullInformation2Internal;
 
 // AceFlags
-#define CONTAINER_INHERIT_ACE CONTAINER_INHERIT_ACE
-#define FAILED_ACCESS_ACE_FLAG FAILED_ACCESS_ACE_FLAG
-#define INHERIT_ONLY_ACE INHERIT_ONLY_ACE
-#define INHERITED_ACE INHERITED_ACE
-#define NO_PROPAGATE_INHERIT_ACE NO_PROPAGATE_INHERIT_ACE
-#define OBJECT_INHERIT_ACE OBJECT_INHERIT_ACE
-#define SUCCESSFUL_ACCESS_ACE_FLAG SUCCESSFUL_ACCESS_ACE_FLAG
-#define NO_INHERITANCE NO_INHERITANCE
-#define SUB_CONTAINERS_AND_OBJECTS_INHERIT SUB_CONTAINERS_AND_OBJECTS_INHERIT
-#define SUB_CONTAINERS_ONLY_INHERIT SUB_CONTAINERS_ONLY_INHERIT
-#define SUB_OBJECTS_ONLY_INHERIT SUB_OBJECTS_ONLY_INHERIT
+%constant long CONTAINER_INHERIT_ACE = CONTAINER_INHERIT_ACE;
+%constant long FAILED_ACCESS_ACE_FLAG = FAILED_ACCESS_ACE_FLAG;
+%constant long INHERIT_ONLY_ACE = INHERIT_ONLY_ACE;
+%constant long INHERITED_ACE = INHERITED_ACE;
+%constant long NO_PROPAGATE_INHERIT_ACE = NO_PROPAGATE_INHERIT_ACE;
+%constant long OBJECT_INHERIT_ACE = OBJECT_INHERIT_ACE;
+%constant long SUCCESSFUL_ACCESS_ACE_FLAG = SUCCESSFUL_ACCESS_ACE_FLAG;
+%constant long NO_INHERITANCE = NO_INHERITANCE;
+%constant long SUB_CONTAINERS_AND_OBJECTS_INHERIT = SUB_CONTAINERS_AND_OBJECTS_INHERIT;
+%constant long SUB_CONTAINERS_ONLY_INHERIT = SUB_CONTAINERS_ONLY_INHERIT;
+%constant long SUB_OBJECTS_ONLY_INHERIT = SUB_OBJECTS_ONLY_INHERIT;
 
 
 // ACCESS_MODE - used in SetEntriesInAcl
-#define NOT_USED_ACCESS NOT_USED_ACCESS
-#define GRANT_ACCESS GRANT_ACCESS
-#define SET_ACCESS SET_ACCESS
-#define DENY_ACCESS DENY_ACCESS
-#define REVOKE_ACCESS REVOKE_ACCESS
-#define SET_AUDIT_SUCCESS SET_AUDIT_SUCCESS
-#define SET_AUDIT_FAILURE SET_AUDIT_FAILURE
+%constant long NOT_USED_ACCESS = NOT_USED_ACCESS;
+%constant long GRANT_ACCESS = GRANT_ACCESS;
+%constant long SET_ACCESS = SET_ACCESS;
+%constant long DENY_ACCESS = DENY_ACCESS;
+%constant long REVOKE_ACCESS = REVOKE_ACCESS;
+%constant long SET_AUDIT_SUCCESS = SET_AUDIT_SUCCESS;
+%constant long SET_AUDIT_FAILURE = SET_AUDIT_FAILURE;
 
 // TRUSTEE_FORM enum
-#define TRUSTEE_IS_SID TRUSTEE_IS_SID
-#define TRUSTEE_IS_NAME TRUSTEE_IS_NAME
-#define TRUSTEE_BAD_FORM TRUSTEE_BAD_FORM
-#define TRUSTEE_IS_OBJECTS_AND_SID TRUSTEE_IS_OBJECTS_AND_SID
-#define TRUSTEE_IS_OBJECTS_AND_NAME TRUSTEE_IS_OBJECTS_AND_NAME
+%constant long TRUSTEE_IS_SID = TRUSTEE_IS_SID;
+%constant long TRUSTEE_IS_NAME = TRUSTEE_IS_NAME;
+%constant long TRUSTEE_BAD_FORM = TRUSTEE_BAD_FORM;
+%constant long TRUSTEE_IS_OBJECTS_AND_SID = TRUSTEE_IS_OBJECTS_AND_SID;
+%constant long TRUSTEE_IS_OBJECTS_AND_NAME = TRUSTEE_IS_OBJECTS_AND_NAME;
 
 // TRUSTEE_TYPE
-#define TRUSTEE_IS_UNKNOWN TRUSTEE_IS_UNKNOWN
-#define TRUSTEE_IS_USER TRUSTEE_IS_USER
-#define TRUSTEE_IS_GROUP TRUSTEE_IS_GROUP
-#define TRUSTEE_IS_DOMAIN TRUSTEE_IS_DOMAIN
-#define TRUSTEE_IS_ALIAS TRUSTEE_IS_ALIAS
-#define TRUSTEE_IS_WELL_KNOWN_GROUP TRUSTEE_IS_WELL_KNOWN_GROUP
-#define TRUSTEE_IS_DELETED TRUSTEE_IS_DELETED
-#define TRUSTEE_IS_INVALID TRUSTEE_IS_INVALID
-#define TRUSTEE_IS_COMPUTER TRUSTEE_IS_COMPUTER
+%constant long TRUSTEE_IS_UNKNOWN = TRUSTEE_IS_UNKNOWN;
+%constant long TRUSTEE_IS_USER = TRUSTEE_IS_USER;
+%constant long TRUSTEE_IS_GROUP = TRUSTEE_IS_GROUP;
+%constant long TRUSTEE_IS_DOMAIN = TRUSTEE_IS_DOMAIN;
+%constant long TRUSTEE_IS_ALIAS = TRUSTEE_IS_ALIAS;
+%constant long TRUSTEE_IS_WELL_KNOWN_GROUP = TRUSTEE_IS_WELL_KNOWN_GROUP;
+%constant long TRUSTEE_IS_DELETED = TRUSTEE_IS_DELETED;
+%constant long TRUSTEE_IS_INVALID = TRUSTEE_IS_INVALID;
+%constant long TRUSTEE_IS_COMPUTER = TRUSTEE_IS_COMPUTER;
 
-#define SE_PRIVILEGE_ENABLED_BY_DEFAULT SE_PRIVILEGE_ENABLED_BY_DEFAULT
-#define SE_PRIVILEGE_ENABLED SE_PRIVILEGE_ENABLED
-#define SE_PRIVILEGE_REMOVED SE_PRIVILEGE_REMOVED
-#define SE_PRIVILEGE_USED_FOR_ACCESS SE_PRIVILEGE_USED_FOR_ACCESS
+%constant long SE_PRIVILEGE_ENABLED_BY_DEFAULT = SE_PRIVILEGE_ENABLED_BY_DEFAULT;
+%constant long SE_PRIVILEGE_ENABLED = SE_PRIVILEGE_ENABLED;
+%constant long SE_PRIVILEGE_REMOVED = SE_PRIVILEGE_REMOVED;
+%constant long SE_PRIVILEGE_USED_FOR_ACCESS = SE_PRIVILEGE_USED_FOR_ACCESS;
 
 // share types from lmshare.h
-#define STYPE_DISKTREE STYPE_DISKTREE
-#define STYPE_PRINTQ STYPE_PRINTQ
-#define STYPE_DEVICE STYPE_DEVICE
-#define STYPE_IPC STYPE_IPC
-#define STYPE_TEMPORARY STYPE_TEMPORARY
-#define STYPE_SPECIAL STYPE_SPECIAL
+%constant long STYPE_DISKTREE = STYPE_DISKTREE;
+%constant long STYPE_PRINTQ = STYPE_PRINTQ;
+%constant long STYPE_DEVICE = STYPE_DEVICE;
+%constant long STYPE_IPC = STYPE_IPC;
+%constant long STYPE_TEMPORARY = STYPE_TEMPORARY;
+%constant long STYPE_SPECIAL = STYPE_SPECIAL;
 
-#define SDDL_REVISION_1 SDDL_REVISION_1
+%constant long SDDL_REVISION_1 = SDDL_REVISION_1;
 
-#define SECPKG_FLAG_INTEGRITY SECPKG_FLAG_INTEGRITY
-#define SECPKG_FLAG_PRIVACY SECPKG_FLAG_PRIVACY
-#define SECPKG_FLAG_TOKEN_ONLY SECPKG_FLAG_TOKEN_ONLY
-#define SECPKG_FLAG_DATAGRAM SECPKG_FLAG_DATAGRAM
-#define SECPKG_FLAG_CONNECTION SECPKG_FLAG_CONNECTION
-#define SECPKG_FLAG_MULTI_REQUIRED SECPKG_FLAG_MULTI_REQUIRED
-#define SECPKG_FLAG_CLIENT_ONLY SECPKG_FLAG_CLIENT_ONLY
-#define SECPKG_FLAG_EXTENDED_ERROR SECPKG_FLAG_EXTENDED_ERROR
-#define SECPKG_FLAG_IMPERSONATION SECPKG_FLAG_IMPERSONATION
-#define SECPKG_FLAG_ACCEPT_WIN32_NAME SECPKG_FLAG_ACCEPT_WIN32_NAME
-#define SECPKG_FLAG_STREAM SECPKG_FLAG_STREAM
+%constant long SECPKG_FLAG_INTEGRITY = SECPKG_FLAG_INTEGRITY;
+%constant long SECPKG_FLAG_PRIVACY = SECPKG_FLAG_PRIVACY;
+%constant long SECPKG_FLAG_TOKEN_ONLY = SECPKG_FLAG_TOKEN_ONLY;
+%constant long SECPKG_FLAG_DATAGRAM = SECPKG_FLAG_DATAGRAM;
+%constant long SECPKG_FLAG_CONNECTION = SECPKG_FLAG_CONNECTION;
+%constant long SECPKG_FLAG_MULTI_REQUIRED = SECPKG_FLAG_MULTI_REQUIRED;
+%constant long SECPKG_FLAG_CLIENT_ONLY = SECPKG_FLAG_CLIENT_ONLY;
+%constant long SECPKG_FLAG_EXTENDED_ERROR = SECPKG_FLAG_EXTENDED_ERROR;
+%constant long SECPKG_FLAG_IMPERSONATION = SECPKG_FLAG_IMPERSONATION;
+%constant long SECPKG_FLAG_ACCEPT_WIN32_NAME = SECPKG_FLAG_ACCEPT_WIN32_NAME;
+%constant long SECPKG_FLAG_STREAM = SECPKG_FLAG_STREAM;
 
-#define SECPKG_CRED_INBOUND SECPKG_CRED_INBOUND
-#define SECPKG_CRED_OUTBOUND SECPKG_CRED_OUTBOUND
-#define SECPKG_CRED_BOTH SECPKG_CRED_BOTH
-#define DISABLE_MAX_PRIVILEGE DISABLE_MAX_PRIVILEGE
-#define SANDBOX_INERT SANDBOX_INERT
+%constant long SECPKG_CRED_INBOUND = SECPKG_CRED_INBOUND;
+%constant long SECPKG_CRED_OUTBOUND = SECPKG_CRED_OUTBOUND;
+%constant long SECPKG_CRED_BOTH = SECPKG_CRED_BOTH;
+%constant long DISABLE_MAX_PRIVILEGE = DISABLE_MAX_PRIVILEGE;
+%constant long SANDBOX_INERT = SANDBOX_INERT;
 
 // Spn types used with DsGetSpn  (from ntdsapi.h)
-#define DS_SPN_DNS_HOST DS_SPN_DNS_HOST
-#define DS_SPN_DN_HOST DS_SPN_DN_HOST
-#define DS_SPN_NB_HOST DS_SPN_NB_HOST
-#define DS_SPN_DOMAIN DS_SPN_DOMAIN
-#define DS_SPN_NB_DOMAIN DS_SPN_NB_DOMAIN
-#define DS_SPN_SERVICE DS_SPN_SERVICE
+%constant long DS_SPN_DNS_HOST = DS_SPN_DNS_HOST;
+%constant long DS_SPN_DN_HOST = DS_SPN_DN_HOST;
+%constant long DS_SPN_NB_HOST = DS_SPN_NB_HOST;
+%constant long DS_SPN_DOMAIN = DS_SPN_DOMAIN;
+%constant long DS_SPN_NB_DOMAIN = DS_SPN_NB_DOMAIN;
+%constant long DS_SPN_SERVICE = DS_SPN_SERVICE;
 
 // Spn operations used with DsWriteAccountSpn
-#define DS_SPN_ADD_SPN_OP DS_SPN_ADD_SPN_OP
-#define DS_SPN_REPLACE_SPN_OP DS_SPN_REPLACE_SPN_OP
-#define DS_SPN_DELETE_SPN_OP DS_SPN_DELETE_SPN_OP
+%constant long DS_SPN_ADD_SPN_OP = DS_SPN_ADD_SPN_OP;
+%constant long DS_SPN_REPLACE_SPN_OP = DS_SPN_REPLACE_SPN_OP;
+%constant long DS_SPN_DELETE_SPN_OP = DS_SPN_DELETE_SPN_OP;

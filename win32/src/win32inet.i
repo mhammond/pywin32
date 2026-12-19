@@ -262,9 +262,9 @@ void CALLBACK PyHINTERNET_StatusChange(
     Py_BEGIN_ALLOW_THREADS
     $function
     Py_END_ALLOW_THREADS
-    if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-        $cleanup
-        return PyWin_SetAPIError("$name");
+    if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+        PyWin_SetAPIError("$name");
+        SWIG_fail;
     }
 }
 
@@ -272,9 +272,9 @@ void CALLBACK PyHINTERNET_StatusChange(
     Py_BEGIN_ALLOW_THREADS
     $function
     Py_END_ALLOW_THREADS
-    if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-        $cleanup
-        return PyWin_SetAPIError("$name");
+    if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+        PyWin_SetAPIError("$name");
+        SWIG_fail;
     }
 }
 
@@ -1946,7 +1946,7 @@ extern PyObject *PyWinHttpOpen(PyObject *, PyObject *);
 	HMODULE	hmod = PyWin_GetOrLoadLibraryHandle("wininet.dll");
 	assert(hmod);
 	PyWin_RegisterErrorMessageModule(INTERNET_ERROR_BASE, INTERNET_ERROR_LAST, hmod);
-	for	(PyMethodDef *pmd =	win32inetMethods;pmd->ml_name;pmd++)
+	for	(PyMethodDef *pmd =	SwigMethods;pmd->ml_name;pmd++)
 		if	 ((strcmp(pmd->ml_name,	"InternetOpenUrl")==0)
 			||(strcmp(pmd->ml_name,	"FtpOpenFile")==0)
 			||(strcmp(pmd->ml_name,	"FtpCommand")==0)

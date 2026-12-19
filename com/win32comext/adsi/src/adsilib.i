@@ -11,13 +11,13 @@ extern PyObject *OleSetADSIError(HRESULT hr, IUnknown *pUnk, REFIID iid);
 	Py_BEGIN_ALLOW_THREADS
 	$function
 	Py_END_ALLOW_THREADS
-	if (FAILED($source))  {
-		$cleanup
+	if (FAILED($1))  {
 
-#ifndef SWIG_THIS_IID
-#error This interface must have SWIG_THIS_IID defined!
-#endif
-		return OleSetADSIError($source, _swig_self,  SWIG_THIS_IID);
+%#ifndef SWIG_THIS_IID
+%#error This interface must have SWIG_THIS_IID defined!
+%#endif
+		OleSetADSIError($1, _swig_self,  SWIG_THIS_IID);
+		SWIG_fail;
 	}
 }
 
@@ -25,9 +25,9 @@ extern PyObject *OleSetADSIError(HRESULT hr, IUnknown *pUnk, REFIID iid);
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if (FAILED($source))  {
-           $cleanup
-           return OleSetADSIError($source, _swig_self,  SWIG_THIS_IID);
+      if (FAILED($1))  {
+           OleSetADSIError($1, _swig_self,  SWIG_THIS_IID);
+           SWIG_fail;
       }
 }
 
@@ -56,7 +56,7 @@ extern PyObject *OleSetADSIError(HRESULT hr, IUnknown *pUnk, REFIID iid);
 }
 
 %apply ADS_SEARCH_HANDLE {long};
-typedef long ADS_SEARCH_HANDLE
+typedef long ADS_SEARCH_HANDLE;
 
 // The types and structures.
 
