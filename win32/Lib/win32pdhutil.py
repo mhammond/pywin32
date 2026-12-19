@@ -32,7 +32,7 @@ error = win32pdh.error  # Re-exported alias
 counter_english_map: dict[str, int] = {}
 
 
-def find_pdh_counter_localized_name(english_name, machine_name=None):
+def find_pdh_counter_localized_name(english_name, machine_name=None) -> str:
     if not counter_english_map:
         import win32api
         import win32con
@@ -84,7 +84,7 @@ def FindPerformanceAttributesByName(
     counter=None,
     format=win32pdh.PDH_FMT_LONG,
     machine=None,
-    bRefresh=0,
+    bRefresh: bool = False,
 ):
     """Find performance attributes by (case insensitive) instance name.
 
@@ -100,7 +100,7 @@ def FindPerformanceAttributesByName(
     instanceName = instanceName.lower()
     items, instances = win32pdh.EnumObjectItems(None, None, object, -1)
     # Track multiple instances.
-    instance_dict = {}
+    instance_dict: dict[str, int] = {}
     for instance in instances:
         try:
             instance_dict[instance] += 1
@@ -119,13 +119,13 @@ def FindPerformanceAttributesByName(
     return ret
 
 
-def ShowAllProcesses():
+def ShowAllProcesses() -> None:
     object = find_pdh_counter_localized_name("Process")
     items, instances = win32pdh.EnumObjectItems(
         None, None, object, win32pdh.PERF_DETAIL_WIZARD
     )
     # Need to track multiple instances of the same name.
-    instance_dict = {}
+    instance_dict: dict[str, int] = {}
     for instance in instances:
         try:
             instance_dict[instance] += 1
@@ -149,10 +149,10 @@ def ShowAllProcesses():
             # some "%" based  counters need two collections
             time.sleep(0.01)
             win32pdh.CollectQueryData(hq)
-            print("%-15s\t" % (instance[:15]), end=" ")
+            print(f"{instance[:15]:<15}\t", end=" ")
             for hc in hcs:
                 type, val = win32pdh.GetFormattedCounterValue(hc, win32pdh.PDH_FMT_LONG)
-                print("%5d" % (val), end=" ")
+                print(f"{val:5}", end=" ")
                 win32pdh.RemoveCounter(hc)
             print()
             win32pdh.CloseQuery(hq)
@@ -162,7 +162,7 @@ def ShowAllProcesses():
 # XXX - look at why!?
 # Some counters on Vista require elevation, and callback would previously
 # clear exceptions without printing them.
-def BrowseCallBackDemo(counters):
+def BrowseCallBackDemo(counters) -> int:
     ## BrowseCounters can now return multiple counter paths
     for counter in counters:
         (
@@ -177,19 +177,19 @@ def BrowseCallBackDemo(counters):
         result = GetPerformanceAttributes(
             object, counterName, instance, index, win32pdh.PDH_FMT_DOUBLE, machine
         )
-        print("Value of '%s' is" % counter, result)
+        print(f"Value of '{counter}' is", result)
         print(
-            "Added '%s' on object '%s' (machine %s), instance %s(%d)-parent of %s"
-            % (counterName, object, machine, instance, index, parentInstance)
+            f"Added '{counterName}' on object '{object}' (machine {machine}), "
+            + f"instance {instance}({index})-parent of {parentInstance}"
         )
     return 0
 
 
 def browse(
     callback=BrowseCallBackDemo,
-    title="Python Browser",
+    title: str = "Python Browser",
     level=win32pdh.PERF_DETAIL_WIZARD,
-):
+) -> None:
     win32pdh.BrowseCounters(None, 0, callback, level, title, ReturnMultiple=True)
 
 

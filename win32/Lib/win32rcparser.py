@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 __author__ = "Adam Walker"
 __version__ = "0.11"
 
-_controlMap = {
+_controlMap: dict[str, int | str] = {
     "DEFPUSHBUTTON": 0x80,
     "PUSHBUTTON": 0x80,
     "Button": 0x80,
@@ -77,17 +77,19 @@ class DialogDef:
     y = 0
     w = 0
     h = 0
-    template = None
+    template: list[list[str | int | None | tuple[str | int, ...]]] | None = None
 
-    def __init__(self, n, i):
+    def __init__(self, n, i) -> None:
         self.name = n
         self.id = i
-        self.styles = []
-        self.stylesEx = []
-        self.controls = []
+        self.styles: list[str] = []
+        self.stylesEx: list[str] = []
+        self.controls: list[ControlDef] = []
         # print("dialog def for ", self.name, self.id)
 
-    def createDialogTemplate(self):
+    def createDialogTemplate(
+        self,
+    ) -> list[list[str | int | None | tuple[str | int, ...]]]:
         t = None
         self.template = [
             [
@@ -105,7 +107,7 @@ class DialogDef:
 
 
 class ControlDef:
-    id = ""
+    id: str | int = ""
     controlType = ""
     subType = ""
     idNum = 0
@@ -117,14 +119,14 @@ class ControlDef:
     w = 0
     h = 0
 
-    def __init__(self):
-        self.styles = []
-        self.stylesEx = []
+    def __init__(self) -> None:
+        self.styles: list[str] = []
+        self.stylesEx: list[str] = []
 
-    def toString(self):
+    def toString(self) -> str:
         s = (
             "<Control id:"
-            + self.id
+            + str(self.id)
             + " controlType:"
             + self.controlType
             + " subType:"
@@ -149,13 +151,13 @@ class ControlDef:
         )
         return s
 
-    def createDialogTemplate(self):
+    def createDialogTemplate(self) -> list[str | int | None | tuple[str | int, ...]]:
         ct = self.controlType
         if "CONTROL" == ct:
             ct = self.subType
         if ct in _controlMap:
             ct = _controlMap[ct]
-        t = [
+        t: list[str | int | None | tuple[str | int, ...]] = [
             ct,
             self.label,
             self.idNum,
@@ -168,12 +170,12 @@ class ControlDef:
 
 
 class StringDef:
-    def __init__(self, id, idNum, value):
+    def __init__(self, id, idNum, value) -> None:
         self.id = id
         self.idNum = idNum
         self.value = value
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"StringDef({self.id!r}, {self.idNum!r}, {self.value!r})"
 
 
@@ -184,15 +186,15 @@ class RCParser:
     debugEnabled = False
     token = ""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.ungot = False
         self.ids = {"IDC_STATIC": -1}
         self.names = {-1: "IDC_STATIC"}
-        self.bitmaps = {}
-        self.stringTable = {}
-        self.icons = {}
+        self.bitmaps: dict[str, str] = {}
+        self.stringTable: dict[str, StringDef] = {}
+        self.icons: dict[str, str] = {}
 
-    def debug(self, *args):
+    def debug(self, *args) -> None:
         if self.debugEnabled:
             print(args)
 
@@ -207,20 +209,20 @@ class RCParser:
             self.token = None
         return self.token
 
-    def ungetToken(self):
+    def ungetToken(self) -> None:
         self.ungot = True
 
-    def getCheckToken(self, expected):
+    def getCheckToken(self, expected: str) -> str:
         tok = self.getToken()
         assert tok == expected, f"Expected token '{expected}', but got token '{tok}'!"
-        return tok
+        return expected
 
-    def getCommaToken(self):
+    def getCommaToken(self) -> str:
         return self.getCheckToken(",")
 
     # Return the *current* token as a number, only consuming a token
     # if it is the negative-sign.
-    def currentNumberToken(self):
+    def currentNumberToken(self) -> int:
         mult = 1
         if self.token == "-":
             mult = -1
@@ -229,7 +231,7 @@ class RCParser:
 
     # Return the *current* token as a string literal (ie, self.token will be a
     # quote.  consumes all tokens until the end of the string
-    def currentQuotedString(self):
+    def currentQuotedString(self) -> str:
         # Handle quoted strings - pity shlex doesn't handle it.
         assert self.token.startswith('"'), self.token
         bits = [self.token]
@@ -259,7 +261,7 @@ class RCParser:
             self.parse()
             self.getToken()
 
-    def open(self, rcstream):
+    def open(self, rcstream) -> None:
         self.lex = shlex.shlex(rcstream)
         self.lex.commenters = "//#"
 
@@ -274,8 +276,8 @@ class RCParser:
             else:
                 if token == "define":
                     n = lex.get_token()
-                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode
-                    self.ids[n] = i
+                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode python/typeshed#17203
+                    self.ids[n] = i  # type: ignore[index] # get_token only returns None in POSIX mode python/typeshed#17203
                     if i in self.names:
                         # Dupe ID really isn't a problem - most consumers
                         # want to go from name->id, and this is OK.
@@ -285,11 +287,11 @@ class RCParser:
                         # if not n.startswith("_APS_"):
                         #     print("Duplicate id", i, "for", n, "is", self.names[i])
                     else:
-                        self.names[i] = n
+                        self.names[i] = n  # type: ignore[assignment] # get_token only returns None in POSIX mode python/typeshed#17203
                     if self.next_id <= i:
                         self.next_id = i + 1
 
-    def parse(self):
+    def parse(self) -> None:
         noid_parsers = {
             "STRINGTABLE": self.parse_stringtable,
         }
@@ -335,17 +337,17 @@ class RCParser:
                     # We don't know what the resource type is, but we
                     # have already consumed the next, which can cause problems,
                     # so push it back.
-                    self.debug("Skipping top-level '%s'" % base_token)
+                    self.debug(f"Skipping top-level '{base_token}'")
                     self.ungetToken()
 
-    def addId(self, id_name):
+    def addId(self, id_name) -> int:
         if id_name in self.ids:
             id = self.ids[id_name]
         else:
             # IDOK, IDCANCEL etc are special - if a real resource has this value
             for n in ["IDOK", "IDCANCEL", "IDYES", "IDNO", "IDABORT"]:
                 if id_name == n:
-                    v = getattr(win32con, n)
+                    v: int = getattr(win32con, n)
                     self.ids[n] = v
                     self.names[v] = n
                     return v
@@ -355,7 +357,7 @@ class RCParser:
             self.names[id] = id_name
         return id
 
-    def lang(self):
+    def lang(self) -> None:
         while (
             self.token[0:4] == "LANG"
             or self.token[0:7] == "SUBLANG"
@@ -363,7 +365,7 @@ class RCParser:
         ):
             self.getToken()
 
-    def parse_textinclude(self, res_id):
+    def parse_textinclude(self, res_id) -> None:
         while self.getToken() != "BEGIN":
             pass
         while 1:
@@ -371,7 +373,7 @@ class RCParser:
                 break
             s = self.getToken()
 
-    def parse_stringtable(self):
+    def parse_stringtable(self) -> None:
         while self.getToken() != "BEGIN":
             pass
         while 1:
@@ -383,20 +385,20 @@ class RCParser:
             sd = StringDef(sid, self.addId(sid), self.currentQuotedString())
             self.stringTable[sid] = sd
 
-    def parse_bitmap(self, name):
+    def parse_bitmap(self, name) -> None:
         return self.parse_bitmap_or_icon(name, self.bitmaps)
 
-    def parse_icon(self, name):
+    def parse_icon(self, name) -> None:
         return self.parse_bitmap_or_icon(name, self.icons)
 
-    def parse_bitmap_or_icon(self, name, dic):
+    def parse_bitmap_or_icon(self, name, dic) -> None:
         self.getToken()
         while not self.token.startswith('"'):
             self.getToken()
         bmf = self.token[1:-1]  # quotes
         dic[name] = bmf
 
-    def parse_dialog(self, name):
+    def parse_dialog(self, name) -> None:
         dlg = DialogDef(name, self.addId(name))
         assert len(dlg.controls) == 0
         self._dialogs[name] = dlg
@@ -432,14 +434,14 @@ class RCParser:
                 break
         self.dialogs[name] = dlg.createDialogTemplate()
 
-    def dialogStyle(self, dlg):
+    def dialogStyle(self, dlg) -> None:
         dlg.style, dlg.styles = self.styles([], win32con.DS_SETFONT)
 
-    def dialogExStyle(self, dlg):
+    def dialogExStyle(self, dlg) -> None:
         self.getToken()
         dlg.styleEx, dlg.stylesEx = self.styles([], 0)
 
-    def styles(self, defaults, defaultStyle):
+    def styles(self, defaults, defaultStyle) -> tuple[int, list[str]]:
         list = defaults
         style = defaultStyle
 
@@ -476,7 +478,7 @@ class RCParser:
 
         return style, list
 
-    def dialogCaption(self, dlg):
+    def dialogCaption(self, dlg) -> None:
         if "CAPTION" == self.token:
             self.getToken()
         self.token = self.token[1:-1]
@@ -484,7 +486,7 @@ class RCParser:
         dlg.caption = self.token
         self.getToken()
 
-    def dialogFont(self, dlg):
+    def dialogFont(self, dlg) -> None:
         if "FONT" == self.token:
             self.getToken()
         dlg.fontSize = int(self.token)
@@ -495,7 +497,7 @@ class RCParser:
         while "BEGIN" != self.token:
             self.getToken()
 
-    def controls(self, dlg):
+    def controls(self, dlg) -> None:
         if self.token == "BEGIN":
             self.getToken()
         # All controls look vaguely like:
@@ -523,8 +525,8 @@ class RCParser:
                 self.getToken()
             # Control IDs may be "names" or literal ints
             if self.token == "-" or self.token.isdigit():
-                control.id = self.currentNumberToken()
-                control.idNum = control.id
+                control.idNum = self.currentNumberToken()
+                control.id = control.idNum
             else:
                 # name of an ID
                 control.id = self.token
@@ -621,13 +623,11 @@ def GenerateFrozenResource(
     in_stat = os.stat(rc_name)
 
     with open(output_name, "w") as out:
-        out.write("#%s\n" % output_name)
-        out.write("#This is a generated file. Please edit %s instead.\n" % rc_name)
+        out.write(f"#{output_name}\n")
+        out.write(f"#This is a generated file. Please edit {rc_name} instead.\n")
         out.write(f"{__version__=}\n")
-        out.write(
-            "_rc_size_=%d\n_rc_mtime_=%d\n"
-            % (in_stat[stat.ST_SIZE], in_stat[stat.ST_MTIME])
-        )
+        out.write(f"_rc_size_={in_stat[stat.ST_SIZE]}\n")
+        out.write(f"_rc_mtime_={in_stat[stat.ST_MTIME]}\n")
 
         out.write("class StringDef:\n")
         out.write("\tdef __init__(self, id, idNum, value):\n")
@@ -660,10 +660,10 @@ if __name__ == "__main__":
         filename = sys.argv[1]
         if "-v" in sys.argv:
             RCParser.debugEnabled = True
-        print("Dumping all resources in '%s'" % filename)
+        print(f"Dumping all resources in '{filename}'")
         resources = Parse(filename)
         for id, ddef in resources.dialogs.items():
-            print("Dialog %s (%d controls)" % (id, len(ddef)))
+            print(f"Dialog {id} ({len(ddef)} controls)")
             pprint.pprint(ddef)
             print()
         for id, sdef in resources.stringTable.items():

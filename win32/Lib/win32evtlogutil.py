@@ -1,5 +1,9 @@
 """Event Log Utilities - helper for win32evtlog.pyd"""
 
+from __future__ import annotations
+
+from collections.abc import Iterable
+
 import win32api
 import win32con
 import win32evtlog
@@ -12,11 +16,11 @@ langid = win32api.MAKELANGID(win32con.LANG_NEUTRAL, win32con.SUBLANG_NEUTRAL)
 def AddSourceToRegistry(
     appName,
     msgDLL=None,
-    eventLogType="Application",
+    eventLogType: str = "Application",
     eventLogFlags=None,
     categoryDLL=None,
-    categoryCount=0,
-):
+    categoryCount: int = 0,
+) -> None:
     """Add a source of messages to the event log.
 
     Allows Python program to register a custom source of messages in the
@@ -28,7 +32,6 @@ def AddSourceToRegistry(
     you do not get language translation, and the full text is stored in the event log,
     blowing the size of the log up.
     """
-
     # When an application uses the RegisterEventSource or OpenEventLog
     # function to get a handle of an event log, the event logging service
     # searches for the specified source name in the registry. You can add a
@@ -90,9 +93,8 @@ def AddSourceToRegistry(
     win32api.RegCloseKey(hkey)
 
 
-def RemoveSourceFromRegistry(appName, eventLogType="Application"):
+def RemoveSourceFromRegistry(appName, eventLogType: str = "Application") -> None:
     """Removes a source of messages from the event log."""
-
     # Delete our key
     try:
         win32api.RegDeleteKey(
@@ -105,14 +107,14 @@ def RemoveSourceFromRegistry(appName, eventLogType="Application"):
 
 
 def ReportEvent(
-    appName,
-    eventID,
-    eventCategory=0,
-    eventType=win32evtlog.EVENTLOG_ERROR_TYPE,
-    strings=None,
-    data=None,
+    appName: str,
+    eventID: int,
+    eventCategory: int = 0,
+    eventType: int = win32evtlog.EVENTLOG_ERROR_TYPE,
+    strings: Iterable[str] | None = None,
+    data: bytes | None = None,
     sid=None,
-):
+) -> None:
     """Report an event for a previously added event source."""
     # Get a handle to the Application event log
     hAppLog = win32evtlog.RegisterEventSource(None, appName)
@@ -131,7 +133,7 @@ def ReportEvent(
     win32evtlog.DeregisterEventSource(hAppLog)
 
 
-def FormatMessage(eventLogRecord, logType="Application"):
+def FormatMessage(eventLogRecord, logType: str = "Application") -> str:
     """Given a tuple from ReadEventLog, and optionally where the event
     record came from, load the message, and process message inserts.
 
@@ -139,14 +141,10 @@ def FormatMessage(eventLogRecord, logType="Application"):
     function SafeFormatMessage which will return None if the message can
     not be processed.
     """
-
     # From the event log source name, we know the name of the registry key to look under
     # for the name of the message DLL that contains the messages we need to extract with
     # FormatMessage. So first get the event log source name...
-    keyName = "SYSTEM\\CurrentControlSet\\Services\\EventLog\\{}\\{}".format(
-        logType,
-        eventLogRecord.SourceName,
-    )
+    keyName = f"SYSTEM\\CurrentControlSet\\Services\\EventLog\\{logType}\\{eventLogRecord.SourceName}"
 
     # Now open this key and get the EventMessageFile value, which is
     # the name of the message DLL.
@@ -183,7 +181,7 @@ def FormatMessage(eventLogRecord, logType="Application"):
     return data or ""  # Don't want "None" ever being returned.
 
 
-def SafeFormatMessage(eventLogRecord, logType=None):
+def SafeFormatMessage(eventLogRecord, logType=None) -> str:
     """As for FormatMessage, except returns an error message if
     the message can not be processed.
     """
@@ -205,8 +203,11 @@ def SafeFormatMessage(eventLogRecord, logType=None):
 
 
 def FeedEventLogRecords(
-    feeder, machineName=None, logName="Application", readFlags=None
-):
+    feeder,
+    machineName=None,
+    logName: str = "Application",
+    readFlags=None,
+) -> None:
     if readFlags is None:
         readFlags = (
             win32evtlog.EVENTLOG_BACKWARDS_READ | win32evtlog.EVENTLOG_SEQUENTIAL_READ

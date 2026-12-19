@@ -32,9 +32,9 @@ stateStrings = {
 }
 
 
-def TestCallback(hras, msg, state, error, exterror):
+def TestCallback(hras, msg, state, error, exterror) -> None:
     print("Callback called with ", hras, msg, stateStrings[state], error, exterror)
 
 
-def test(rasName="_ Divert Off"):
+def test(rasName="_ Divert Off") -> tuple[int, int]:
     return win32ras.Dial(None, None, (rasName,), TestCallback)
