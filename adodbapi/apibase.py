@@ -575,7 +575,12 @@ class SQLrow:  # a single database row
             # extension row[columnName] designation
             return self._getValue(self.rows.columnNames[key.lower()])
         except (KeyError, TypeError) as er:
-            raise type(er)(f'No such key as "{key!r}" in {self!r}') from er
+            note = f'No such key as "{key!r}" in {self!r}'
+            if sys.version_info >= (3, 11):
+                er.add_note(note)
+                raise
+            else:
+                raise type(er)(note) from er
 
     def __iter__(self):
         return iter(self.__next__())
