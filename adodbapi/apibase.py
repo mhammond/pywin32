@@ -31,9 +31,9 @@ if TYPE_CHECKING:
 
     from .adodbapi import Connection, Cursor
 
-    _T = TypeVar("_T")
-    _R = TypeVar("_R")
-    _V = TypeVar("_V")
+_T = TypeVar("_T")
+_R = TypeVar("_R")
+_V = TypeVar("_V")
 
 verbose = False  # debugging flag
 
