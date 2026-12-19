@@ -69,9 +69,7 @@ class Stub:
 
 
 class IEButton:
-    """
-    The actual COM server class
-    """
+    """The actual COM server class"""
 
     _com_interfaces_ = _iebutton_com_interfaces_
     _public_methods_ = _iebutton_methods_

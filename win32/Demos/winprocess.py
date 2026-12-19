@@ -43,9 +43,7 @@ def logonUser(loginString):
 
 
 class Process:
-    """
-    A Windows process.
-    """
+    """A Windows process."""
 
     def __init__(
         self,
@@ -154,9 +152,7 @@ class Process:
             win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
 
     def exitCode(self):
-        """
-        Return process exit code.
-        """
+        """Return process exit code."""
         return win32process.GetExitCodeProcess(self.hProcess)
 
 

@@ -28,7 +28,6 @@ def AddSourceToRegistry(
     you do not get language translation, and the full text is stored in the event log,
     blowing the size of the log up.
     """
-
     # When an application uses the RegisterEventSource or OpenEventLog
     # function to get a handle of an event log, the event logging service
     # searches for the specified source name in the registry. You can add a
@@ -92,7 +91,6 @@ def AddSourceToRegistry(
 
 def RemoveSourceFromRegistry(appName, eventLogType="Application"):
     """Removes a source of messages from the event log."""
-
     # Delete our key
     try:
         win32api.RegDeleteKey(
@@ -139,7 +137,6 @@ def FormatMessage(eventLogRecord, logType="Application"):
     function SafeFormatMessage which will return None if the message can
     not be processed.
     """
-
     # From the event log source name, we know the name of the registry key to look under
     # for the name of the message DLL that contains the messages we need to extract with
     # FormatMessage. So first get the event log source name...
