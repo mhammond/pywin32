@@ -30,14 +30,18 @@ import copy
 import datetime
 import decimal
 import io
+import os
 import random
 import runpy
+import shutil
 import string
 import sys
+import threading
 import time
 import unittest
 from abc import abstractmethod
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Generic, TypeVar
 from unittest import mock
@@ -1193,8 +1197,8 @@ class TestADOwithSQLServer(CommonDBTests):
 
     def testVariableReturningStoredProcedure(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput varchar(50),
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1202,14 +1206,15 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput=@theInput+@theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
         retvalues = crsr.callproc(
-            "sp_DeleteMeOnlyForTesting", ("Dodsworth", "Anne", "              ")
+            f"sp_DeleteMeOnlyForTesting_{config.tmp}",
+            ("Dodsworth", "Anne", "              "),
         )
         self.assertEqual(retvalues[0], "Dodsworth")
         self.assertEqual(retvalues[1], "Anne")
@@ -1221,20 +1226,20 @@ class TestADOwithSQLServer(CommonDBTests):
         self.helpCreateAndPopulateTableTemp(crsr)
 
         spdef = f"""
-            CREATE PROCEDURE sp_DeleteMe_OnlyForTesting
+            CREATE PROCEDURE sp_DeleteMe_OnlyForTesting_{config.tmp}
             AS
                 SELECT fldData FROM xx_{config.tmp} ORDER BY fldData ASC
                 SELECT fldData From xx_{config.tmp} where fldData = -9999
                 SELECT fldData FROM xx_{config.tmp} ORDER BY fldData DESC
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMe_OnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMe_OnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
-        retvalues = crsr.callproc("sp_DeleteMe_OnlyForTesting")
+        retvalues = crsr.callproc(f"sp_DeleteMe_OnlyForTesting_{config.tmp}")
         row = crsr.fetchone()
         self.assertEqual(row[0], 0)
         self.assertTrue(crsr.nextset(), "Operation should succeed")
@@ -1248,8 +1253,8 @@ class TestADOwithSQLServer(CommonDBTests):
 
     def testDatetimeProcedureParameter(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput DATETIME,
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1257,14 +1262,14 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput = CONVERT(CHARACTER(20), @theInput, 0) + @theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
         result = crsr.callproc(
-            "sp_DeleteMeOnlyForTesting",
+            f"sp_DeleteMeOnlyForTesting_{config.tmp}",
             [adodbapi.Timestamp(2014, 12, 25, 0, 1, 0), "Beep", " " * 30],
         )
 
@@ -1273,8 +1278,8 @@ class TestADOwithSQLServer(CommonDBTests):
 
     def testIncorrectStoredProcedureParameter(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput DATETIME,
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1282,7 +1287,7 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput = CONVERT(CHARACTER(20), @theInput) + @theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
@@ -1292,7 +1297,7 @@ class TestADOwithSQLServer(CommonDBTests):
         result = tryconnection.try_operation_with_expected_exception(
             (api.DataError, api.DatabaseError),
             crsr.callproc,
-            ["sp_DeleteMeOnlyForTesting"],
+            [f"sp_DeleteMeOnlyForTesting_{config.tmp}"],
             {"parameters": ["this is wrong", "Anne", "not Alice"]},
         )
         if result[0]:  # the expected exception was raised
@@ -1307,9 +1312,13 @@ class TestADOwithSQLServer(CommonDBTests):
 
 class TestADOwithAccessDB(CommonDBTests):
     def setUp(self):
-        self.conn = config.dbAccessconnect(
-            *config.connStrAccess[0], **config.connStrAccess[1]
-        )
+        # Jet can't handle several connections creating tables in one database, so each thread uses a copy.
+        # In the main thread this is the original.
+        mdb = os.path.join(config.testfolder, f"xx_{config.tmp}.mdb")
+        if not os.path.exists(mdb):
+            shutil.copy(os.path.join(config.testfolder, config.mdb_name), mdb)
+        self.kwargs = {**config.connStrAccess[1], "mdb": mdb}
+        self.conn = config.dbAccessconnect(*config.connStrAccess[0], **self.kwargs)
         self.conn.timeout = 30  # turn timeout back up
         self.engine = "ACCESS"
         self.db = config.dbAccessconnect
@@ -1333,7 +1342,7 @@ class TestADOwithAccessDB(CommonDBTests):
         raise NotImplementedError("Jet cannot use a second connection to the database")
 
     def testOkConnect(self):
-        c = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        c = self.db(*config.connStrAccess[0], **self.kwargs)
         self.assertIsNotNone(c)
         c.close()
 
@@ -1344,7 +1353,7 @@ class TestADOwithAccessDB(CommonDBTests):
         )
         argv = [
             example,
-            f"filename={config.connStrAccess[1]['mdb']}",
+            f"filename={self.kwargs['mdb']}",
             f"table_name=xx_{config.tmp}",
         ]
         connections = []
@@ -1375,7 +1384,7 @@ class TestADOwithAccessDB(CommonDBTests):
         self.fail(f"No fldData row in the description table:\n{output.getvalue()}")
 
     def helpDropTblTempOnNewConnection(self):
-        conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        conn = self.db(*config.connStrAccess[0], **self.kwargs)
         try:
             with conn.cursor() as crsr:
                 crsr.execute(f"DROP TABLE xx_{config.tmp}")
@@ -1383,6 +1392,12 @@ class TestADOwithAccessDB(CommonDBTests):
         finally:
             conn.close()
 
+    # A limitation of the test, not of adodbapi: threads would replace each other's patches.
+    # Running the example in a subprocess would avoid that, but then no threads would share adodbapi.
+    @unittest.skipIf(
+        config.threads > 1,
+        "Test patches process-wide state: sys.argv, sys.stdout and adodbapi.connect",
+    )
     def testDbPrintExample(self):
         # The example opens its own connection to the database,
         # so ours commits and closes first, leaving nothing unflushed or locked.
@@ -1396,7 +1411,7 @@ class TestADOwithAccessDB(CommonDBTests):
         # display_size is None for an empty result set
         self.assertEqual(self.helpRunDbPrintExample(), "None")
 
-        self.conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        self.conn = self.db(*config.connStrAccess[0], **self.kwargs)
         with self.conn.cursor() as crsr:
             crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (1)")
         self.conn.commit()
@@ -1726,20 +1741,42 @@ class cleanup_manager:
 
 
 suite = unittest.TestSuite(suites)
+
+
+def run_suite() -> bool:
+    """Run every test, in each of `config.threads` threads at once. Return whether they all passed."""
+    if config.threads == 1:
+        # Copied to work around a side effect of unittest.TextTestRunner
+        return unittest.TextTestRunner().run(copy.deepcopy(suite)).wasSuccessful()
+
+    # Start together, and make sure that each suite gets its own thread
+    barrier = threading.Barrier(config.threads)
+
+    def run_in_thread(thread_suite: unittest.TestSuite):
+        barrier.wait()
+        # Not written directly to stderr, where the threads' results would be mixed
+        output = io.StringIO()
+        result = unittest.TextTestRunner(output).run(thread_suite)
+        return result.wasSuccessful(), output.getvalue()
+
+    with ThreadPoolExecutor(config.threads) as executor:
+        thread_suites = [copy.deepcopy(suite) for _ in range(config.threads)]
+        results = list(executor.map(run_in_thread, thread_suites))
+    for i, (_, output) in enumerate(results, 1):
+        print(f"Thread {i} of {config.threads}:\n{output}", file=sys.stderr)
+    return all(successful for successful, _ in results)
+
+
 if __name__ == "__main__":
-    mysuite = copy.deepcopy(suite)
     with cleanup_manager():
         print(str(__doc__).split("\n")[0], "version", adodbapi.__version__)
         print("Default Date Converter is", adodbapi.dateconverter)
-        results = [unittest.TextTestRunner().run(mysuite)]
+        results = [run_suite()]
 
         if config.doTimeTest:
-            mysuite = copy.deepcopy(
-                suite
-            )  # work around a side effect of unittest.TextTestRunner
             adodbapi.adodbapi.dateconverter = api.pythonTimeConverter()
             print("Changed dateconverter to ")
             print(adodbapi.adodbapi.dateconverter)
-            results.append(unittest.TextTestRunner().run(mysuite))
-    if not all(r.wasSuccessful() for r in results):
+            results.append(run_suite())
+    if not all(results):
         sys.exit(1)
