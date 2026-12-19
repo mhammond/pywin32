@@ -27,6 +27,8 @@ from typing import (
 from . import ado_consts as adc
 
 if TYPE_CHECKING:
+    from typing_extensions import TypeAlias
+
     from .adodbapi import Connection, Cursor
 
     _T = TypeVar("_T")
@@ -35,7 +37,7 @@ if TYPE_CHECKING:
 
 verbose = False  # debugging flag
 
-ParamStyle = Literal["qmark", "named", "format", "pyformat", "dynamic"]
+ParamStyle: TypeAlias = Literal["qmark", "named", "format", "pyformat", "dynamic"]
 
 
 # ------- Error handlers ------
@@ -606,7 +608,12 @@ class SQLrow:
             # extension row[columnName] designation
             return self._getValue(self.rows.columnNames[key.lower()])
         except (KeyError, TypeError) as er:
-            raise type(er)(f'No such key as "{key!r}" in {self!r}') from er
+            note = f'No such key as "{key!r}" in {self!r}'
+            if sys.version_info >= (3, 11):
+                er.add_note(note)
+                raise
+            else:
+                raise type(er)(note) from er
 
     def __iter__(self) -> Iterator[Any | None]:
         return iter(self.__next__())
@@ -707,9 +714,8 @@ def changeNamedToQmark(op: str) -> tuple[str, list[str]]:
     """Convert from 'named' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
     outparms = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:  # this is inside a quote
@@ -725,7 +731,7 @@ def changeNamedToQmark(op: str) -> tuple[str, list[str]]:
                 try:
                     chunk = sp[1]
                 except IndexError:
-                    chunk = None
+                    chunk = ""
                 if chunk:  # there was a parameter - parse it out
                     i = 0
                     c = chunk[0]
@@ -747,16 +753,14 @@ def changeNamedToQmark(op: str) -> tuple[str, list[str]]:
 def changeFormatToQmark(op: str) -> tuple[str, list[str]]:
     """Convert from 'format' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
-    outparams = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    outparams: list[str] = []
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:
-            if (
-                outOp != "" and chunk == ""
-            ):  # he used a double apostrophe to quote one apostrophe
+            if outOp != "" and chunk == "":
+                # he used a double apostrophe to quote one apostrophe
                 outOp = outOp[:-1]  # so take one away
             else:
                 outOp += "'" + chunk + "'"  # else pass the quoted string as is.
@@ -775,7 +779,7 @@ def changeFormatToQmark(op: str) -> tuple[str, list[str]]:
                         outparams.append(s)
                         outOp += "?"  # put in the Qmark
                     else:
-                        chunk = None
+                        chunk = ""
             else:  # proper '%s' format
                 sp = chunk.split("%s")  # make each %s
                 outOp += "?".join(sp)  # into ?
