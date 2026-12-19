@@ -164,3 +164,15 @@ jobs:
         if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python test_adodbapi_dbapi20.py
+
+      # Running on a free-threaded Python isn't enough to find thread-safety issues, the tests above use a single thread
+      - name: Install pytest-run-parallel
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' && endsWith(matrix.python-version, 't') }}
+        run: "uv pip install --only-binary=:all: pytest-run-parallel"
+
+      - name: DB-API 2.0 compliance tests in parallel threads (SQL Server)
+        if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' && endsWith(matrix.python-version, 't') }}
+        working-directory: adodbapi/test
+        # conftest.py is for win32com's tests, and makes them use the win32com of the source tree.
+        # No --iterations: the tables are only dropped once every thread is done.
+        run: pytest test_adodbapi_dbapi20.py --noconftest --parallel-threads=auto
