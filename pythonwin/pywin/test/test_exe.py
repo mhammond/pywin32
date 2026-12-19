@@ -33,19 +33,27 @@ class TestPythonwinExe(unittest.TestCase):
         cmd = [pythonwinexe_path, "/new", "/run", scriptpath, self.tfn]
         ##wd = src_dir
         ##wd = os.path.dirname(pythonwinexe_path)
-        wd = os.path.dirname(sys.executable)
+        # Not the directory of sys.executable: in a virtual environment it doesn't have the Python DLL
+        wd = sys.base_exec_prefix
+        in_venv = sys.prefix != sys.base_prefix
+        env = None
+        if in_venv:
+            # How a virtual environment's python.exe tells the base Python which environment to use
+            env = {**os.environ, "__PYVENV_LAUNCHER__": sys.executable}
         usersite = site.getusersitepackages()
-        if usersite in pythonwinexe_path and sys.exec_prefix not in pythonwinexe_path:
+        if in_venv or (
+            usersite in pythonwinexe_path and sys.exec_prefix not in pythonwinexe_path
+        ):
             # Workaround for Pythonwin.exe to find PythonNN.dll from user
-            # install w symlink. This works only when cwd is set to the dir of
-            # python.exe / exec_prefix.
+            # install or virtual environment w symlink. This works only when cwd
+            # is set to the dir of the base python.exe / exec_prefix.
 
             # XXX Pythonwin.exe / Win32uiHostGlue.h could be improved to search
             # the Python DLL itself via registry when local / relative search fails.
             t = "t" if sysconfig.get_config_var("Py_GIL_DISABLED") else ""
 
             pydll = f"Python{sys.version_info.major}{sys.version_info.minor}{t}.dll"  # same for 32bit
-            src = os.path.dirname(sys.executable) + os.sep + pydll
+            src = wd + os.sep + pydll
             dst = os.path.dirname(pythonwinexe_path) + os.sep + pydll
             if not os.path.isfile(dst):
                 try:
@@ -55,7 +63,7 @@ class TestPythonwinExe(unittest.TestCase):
                 except (OSError, AssertionError) as e:
                     print(f"-- cannot make symlink {dst!r}: {e!r}", file=sys.stderr)
         print(f"-- Starting: {cmd!r} in {wd!r}", file=sys.stderr)
-        self.p = subprocess.Popen(cmd, cwd=wd)
+        self.p = subprocess.Popen(cmd, cwd=wd, env=env)
 
     def test_exe(self):
         print("-- Waiting --", file=sys.stderr)

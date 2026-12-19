@@ -49,7 +49,12 @@ class T(unittest.TestCase):
             sys.stdout, sys.stderr = cls.std_oe_orig
 
         cls.addClassCleanup(_restore_oe)
-        sys.argv[1:] = ["/new", src_dir + "\\_dbgscript.py"]
+        # Pythonwin opens argv[0] too, and blocks on a message box if it isn't a file.
+        # Under pytest it can be "Scripts\\pytest", without the ".exe".
+        argv = [file_abs, "/new", src_dir + "\\_dbgscript.py"]
+        patcher = mock.patch.object(sys, "argv", argv)
+        patcher.start()
+        cls.addClassCleanup(patcher.stop)
         if not _indebugger:
             thisApp.InitInstance()
 

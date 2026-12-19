@@ -356,33 +356,25 @@ jobs:
       - *add-msbuild
       - *register-pycomtest
 
-      # The ignored paths are in PowerShell arrays because those can contain comments
+      # Temporary smoke test to differentiate pytest failures vs parallel threads failure
       - name: Run pytest
         shell: *vs-dev-shell
-        run: |
-          $ignores = @(
-            # 21 failed, 14 passed in 181.29s (0:03:01)
-            '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            # COM server, not a test. Makes later files import win32com from the source tree
-            '--ignore=com/win32com/servers/test_pycomtest.py'
-            # Scripts creating real scheduled tasks on import, one fails during collection
-            '--ignore=com/win32comext/taskscheduler'
-            # 1 failed in 20.15s
-            '--ignore=pythonwin/pywin/test/test_exe.py'
-            # collected 10 but hangs
-            '--ignore=pythonwin/pywin/test/test_pywin.py'
-          )
-          pytest @ignores
+        # adodbapi threading tests run in adodbapi_test.yaml which setups database servers
+        run: pytest --ignore=adodbapi/test/test_adodbapi_dbapi20.py
 
       - name: Run pytest in parallel threads
+        shell: *vs-dev-shell
+        # The ignored paths are in PowerShell arrays because those can contain comments
         run: |
           $ignores = @(
             # Same as above
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            '--ignore=com/win32com/servers/test_pycomtest.py'
-            '--ignore=com/win32comext/taskscheduler'
-            '--ignore=pythonwin/pywin/test/test_exe.py'
-            '--ignore=pythonwin/pywin/test/test_pywin.py'
+            # Not tried: they share COM registrations, files or a GUI, and the extra threads don't initialize COM
+            '--ignore=com/win32com/test'
+            '--ignore=com/win32comext/bits/test'
+            '--ignore=com/win32comext/shell/test'
+            '--ignore=com/win32comext/taskscheduler/test'
+            '--ignore=pythonwin/pywin/test'
             # Pass the step above, but fail with pytest-run-parallel
             '--ignore=win32/test/test_clipboard.py'
             '--ignore=win32/test/test_win32api.py'
