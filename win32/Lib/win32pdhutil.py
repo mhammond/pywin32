@@ -149,10 +149,10 @@ def ShowAllProcesses() -> None:
             # some "%" based  counters need two collections
             time.sleep(0.01)
             win32pdh.CollectQueryData(hq)
-            print("%-15s\t" % (instance[:15]), end=" ")
+            print(f"{instance[:15]:<15}\t", end=" ")
             for hc in hcs:
                 type, val = win32pdh.GetFormattedCounterValue(hc, win32pdh.PDH_FMT_LONG)
-                print("%5d" % (val), end=" ")
+                print(f"{val:5}", end=" ")
                 win32pdh.RemoveCounter(hc)
             print()
             win32pdh.CloseQuery(hq)
@@ -177,10 +177,10 @@ def BrowseCallBackDemo(counters) -> int:
         result = GetPerformanceAttributes(
             object, counterName, instance, index, win32pdh.PDH_FMT_DOUBLE, machine
         )
-        print("Value of '%s' is" % counter, result)
+        print(f"Value of '{counter}' is", result)
         print(
-            "Added '%s' on object '%s' (machine %s), instance %s(%d)-parent of %s"
-            % (counterName, object, machine, instance, index, parentInstance)
+            f"Added '{counterName}' on object '{object}' (machine {machine}), "
+            + f"instance {instance}({index})-parent of {parentInstance}"
         )
     return 0
 

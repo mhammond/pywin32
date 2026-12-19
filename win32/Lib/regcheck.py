@@ -34,7 +34,7 @@ def CheckRegisteredExe(exename) -> None:
 def CheckPathString(pathString) -> str | None:
     for path in pathString.split(";"):
         if not os.path.isdir(path):
-            return "'%s' is not a valid directory!" % path
+            return f"'{path}' is not a valid directory!"
     return None
 
 
@@ -118,7 +118,7 @@ def CheckHelpFiles(verbose) -> None:
                     if verbose:
                         print(helpFile)
                 else:
-                    print("** Help file %s does not exist" % helpFile)
+                    print(f"** Help file {helpFile} does not exist")
                 keyNo += 1
             except win32api.error as exc:
                 import winerror

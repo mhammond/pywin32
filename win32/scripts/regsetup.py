@@ -158,7 +158,6 @@ def FindPythonExe(exeAlias, possibleRealNames, searchPaths):
 
 def QuotedFileName(fname):
     """Given a filename, return a quoted version if necessary"""
-
     try:
         fname.index(" ")  # Other chars forcing quote?
         return '"%s"' % fname
@@ -281,7 +280,6 @@ def FindRegisterPackage(packageName, knownFile, searchPaths, registryAppName=Non
     (no other paths are checked, as the application whose path was used
     may later be uninstalled.  This should not happen with the core)
     """
-
     import regutil
 
     if not packageName:
@@ -314,7 +312,6 @@ def FindRegisterApp(appName, knownFiles, searchPaths):
     Assumes the core registry setup correctly.
 
     """
-
     import regutil
 
     if isinstance(knownFiles, str):
@@ -337,7 +334,6 @@ def FindRegisterPythonExe(exeAlias, searchPaths, actualFileNames=None):
 
     Assumes the core registry setup correctly.
     """
-
     import regutil
 
     fname, ok = FindPythonExe(exeAlias, actualFileNames, searchPaths)
@@ -366,7 +362,6 @@ def SetupCore(searchPaths):
     After this function has completed, you should have access to the standard
     Python library, and the standard Win32 extensions
     """
-
     import sys
 
     for path in searchPaths:

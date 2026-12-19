@@ -272,14 +272,14 @@ if __name__ == "__main__":
     ncb.Buffer = la_enum
     rc = Netbios(ncb)
     if rc != 0:
-        raise RuntimeError("Unexpected result %d" % (rc,))
+        raise RuntimeError(f"Unexpected result {rc}")
     for i in range(la_enum.length):
         ncb.Reset()
         ncb.Command = NCBRESET
         ncb.Lana_num = la_enum.lana[i]
         rc = Netbios(ncb)
         if rc != 0:
-            raise RuntimeError("Unexpected result %d" % (rc,))
+            raise RuntimeError(f"Unexpected result {rc}")
         ncb.Reset()
         ncb.Command = NCBASTAT
         ncb.Lana_num = la_enum.lana[i]

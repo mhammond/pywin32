@@ -61,10 +61,7 @@ class LeakTestCase(unittest.TestCase):
         lost_i = _GetInterfaceCount() - ni
         lost_g = _GetGatewayCount() - ng
         if lost_i or lost_g:
-            msg = "%d interface objects and %d gateway objects leaked" % (
-                lost_i,
-                lost_g,
-            )
+            msg = f"{lost_i} interface objects and {lost_g} gateway objects leaked"
             exc = AssertionError(msg)
             result.addFailure(self.real_test, (exc.__class__, exc, None))
 
@@ -89,13 +86,10 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         lost = (gtrc() - trc) // self.num_leak_iters
         if lost < 0:
-            msg = "LeakTest: %s appeared to gain %d references!!" % (
-                self.real_test,
-                -lost,
-            )
+            msg = f"LeakTest: {self.real_test} appeared to gain {-lost} references!!"
             result.addFailure(self.real_test, (AssertionError, msg, None))
         if lost > 0:
-            msg = "LeakTest: %s lost %d references" % (self.real_test, lost)
+            msg = f"LeakTest: {self.real_test} lost {lost} references"
             exc = AssertionError(msg)
             result.addFailure(self.real_test, (exc.__class__, exc, None))
 

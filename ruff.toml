@@ -26,7 +26,7 @@ select = [
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
-  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
+  # "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
   "FA", # flake8-future-annotations
   "F404", # late-future-import
   "PYI", # flake8-pyi
@@ -69,9 +69,9 @@ extend-ignore = [
 "pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
-"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
-"!adodbapi/**" = [
-  #  Sometimes a .format is still more readable for very long lines
+"win32/{Demos,scripts,test}/**" = ["UP031"]
+"!{adodbapi,win32/Lib}/**" = [
+  # Sometimes a .format is still more readable for very long lines
   "UP032", # str-format
 ]
 "!win32/Lib/**" = [
@@ -97,7 +97,7 @@ extend-ignore = [
 # "!**/test/**" = ["S101"]
 # TODO: Make non-adodbapi changes in their own PRs
 "com/win32com*/*" = ["D200", "D202", "D300", "D301"]
-"win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
+"win32/{Lib,Demos}/*" = ["D301"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
 

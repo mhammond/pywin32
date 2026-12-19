@@ -409,7 +409,7 @@ def _GetMaskAndVal(val, default, mask, flag):
 def PackTVINSERTSTRUCT(parent, insertAfter, tvitem):
     tvitem_buf, extra = PackTVITEM(*tvitem)
     tvitem_buf = tvitem_buf.tobytes()
-    format = "PP%ds" % len(tvitem_buf)
+    format = f"PP{len(tvitem_buf)}s"
     return struct.pack(format, parent, insertAfter, tvitem_buf), extra
 
 
@@ -530,7 +530,7 @@ def UnpackTVNOTIFY(lparam):
         format += "ixxxx"
     else:
         format += "i"
-    format += "%ds%ds" % (item_size, item_size)
+    format += f"{item_size}s{item_size}s"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
     hwndFrom, id, code, action, buf_old, buf_new = struct.unpack(format, buf)
     item_old = UnpackTVITEM(buf_old)
@@ -543,7 +543,7 @@ def UnpackTVNOTIFY(lparam):
 
 def UnpackTVDISPINFO(lparam):
     item_size = struct.calcsize(_tvitem_fmt)
-    format = "PPi%ds" % (item_size,)
+    format = f"PPi{item_size}s"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
     hwndFrom, id, code, buf_item = struct.unpack(format, buf)
     item = UnpackTVITEM(buf_item)
@@ -665,7 +665,7 @@ def UnpackLVITEM(buffer):
 # Unpack an "LVNOTIFY" message
 def UnpackLVDISPINFO(lparam):
     item_size = struct.calcsize(_lvitem_fmt)
-    format = _nmhdr_fmt + _nmhdr_align_padding + ("%ds" % (item_size,))
+    format = f"{_nmhdr_fmt}{_nmhdr_align_padding}{item_size}s"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
     hwndFrom, id, code, buf_item = struct.unpack(format, buf)
     item = UnpackLVITEM(buf_item)
@@ -673,7 +673,7 @@ def UnpackLVDISPINFO(lparam):
 
 
 def UnpackLVNOTIFY(lparam):
-    format = _nmhdr_fmt + _nmhdr_align_padding + "7i"
+    format = f"{_nmhdr_fmt}{_nmhdr_align_padding}7i"
     if is64bit:
         format += "xxxx"  # point needs padding.
     format += "P"
@@ -901,7 +901,7 @@ def PackDEV_BROADCAST_DEVICEINTERFACE(classguid, name=""):
     name = name.encode("utf-16le")
 
     # 16 bytes for the IID followed by \0 term'd string.
-    rest_fmt = "16s%ds" % len(name)
+    rest_fmt = f"16s{len(name)}s"
     # bytes(memoryview(iid)) hoops necessary to get the raw IID bytes.
     rest_data = (bytes(memoryview(pywintypes.IID(classguid))), name)
     return PackDEV_BROADCAST(win32con.DBT_DEVTYP_DEVICEINTERFACE, rest_fmt, rest_data)
@@ -958,5 +958,5 @@ def UnpackDEV_BROADCAST(lparam):
     elif devtype == win32con.DBT_DEVTYP_PORT:
         x["name"] = win32gui.PyGetString(lparam + struct.calcsize(hdr_format))
     else:
-        raise NotImplementedError("unknown device type %d" % (devtype,))
+        raise NotImplementedError(f"unknown device type {devtype}")
     return DEV_BROADCAST_INFO(devtype, **extra)

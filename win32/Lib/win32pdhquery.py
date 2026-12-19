@@ -189,7 +189,9 @@ class BaseQuery:
         """
         win32pdh.BrowseCounters(None, 0, self.paths.append, flags, windowtitle)
 
-    def rawaddcounter(self, object, counter, instance=None, inum=-1, machine=None) -> None:
+    def rawaddcounter(
+        self, object, counter, instance=None, inum=-1, machine=None
+    ) -> None:
         """
         Adds a single counter path, without catching any exceptions.
 
@@ -297,9 +299,7 @@ class BaseQuery:
     __del__ = close
 
     def collectdata(self, format=win32pdh.PDH_FMT_LONG):
-        """
-        Returns the formatted current values for the Query
-        """
+        """Returns the formatted current values for the Query"""
         if self._base:  # we are currently open, don't change this
             return self.collectdataslave(format)
         else:  # need to open and then close the _base, should be used by one-offs and elements tracking application instances
@@ -337,9 +337,7 @@ class BaseQuery:
 
     # pickle functions
     def __getinitargs__(self):
-        """
-        ### Not a public method
-        """
+        """Not a public method"""
         return (self.paths,)
 
 

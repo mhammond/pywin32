@@ -335,7 +335,7 @@ class RCParser:
                     # We don't know what the resource type is, but we
                     # have already consumed the next, which can cause problems,
                     # so push it back.
-                    self.debug("Skipping top-level '%s'" % base_token)
+                    self.debug(f"Skipping top-level '{base_token}'")
                     self.ungetToken()
 
     def addId(self, id_name):
@@ -621,13 +621,11 @@ def GenerateFrozenResource(
     in_stat = os.stat(rc_name)
 
     with open(output_name, "w") as out:
-        out.write("#%s\n" % output_name)
-        out.write("#This is a generated file. Please edit %s instead.\n" % rc_name)
+        out.write(f"#{output_name}\n")
+        out.write(f"#This is a generated file. Please edit {rc_name} instead.\n")
         out.write(f"{__version__=}\n")
-        out.write(
-            "_rc_size_=%d\n_rc_mtime_=%d\n"
-            % (in_stat[stat.ST_SIZE], in_stat[stat.ST_MTIME])
-        )
+        out.write(f"_rc_size_={in_stat[stat.ST_SIZE]}\n")
+        out.write(f"_rc_mtime_={in_stat[stat.ST_MTIME]}\n")
 
         out.write("class StringDef:\n")
         out.write("\tdef __init__(self, id, idNum, value):\n")
@@ -660,10 +658,10 @@ if __name__ == "__main__":
         filename = sys.argv[1]
         if "-v" in sys.argv:
             RCParser.debugEnabled = True
-        print("Dumping all resources in '%s'" % filename)
+        print(f"Dumping all resources in '{filename}'")
         resources = Parse(filename)
         for id, ddef in resources.dialogs.items():
-            print("Dialog %s (%d controls)" % (id, len(ddef)))
+            print(f"Dialog {id} ({len(ddef)} controls)")
             pprint.pprint(ddef)
             print()
         for id, sdef in resources.stringTable.items():

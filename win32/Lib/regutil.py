@@ -146,10 +146,10 @@ def RegisterModule(modName, modPath) -> None:
     modPath -- The full path and file name of the module.
     """
     if not os.path.exists(modPath):
-        print("Warning: Registering non-existant module %s" % modPath)
+        print(f"Warning: Registering non-existant module {modPath}")
     win32api.RegSetValue(
         GetRootKey(),
-        BuildDefaultPythonKey() + "\\Modules\\%s" % modName,
+        BuildDefaultPythonKey() + f"\\Modules\\{modName}",
         win32con.REG_SZ,
         modPath,
     )
@@ -162,7 +162,7 @@ def UnregisterModule(modName) -> None:
     """
     try:
         win32api.RegDeleteKey(
-            GetRootKey(), BuildDefaultPythonKey() + "\\Modules\\%s" % modName
+            GetRootKey(), BuildDefaultPythonKey() + f"\\Modules\\{modName}"
         )
     except win32api.error as exc:
         import winerror
@@ -205,7 +205,7 @@ def RegisterHelpFile(helpFile, helpPath, helpDesc=None, bCheckFile=1) -> None:
     # Now register with Python itself.
     win32api.RegSetValue(
         GetRootKey(),
-        BuildDefaultPythonKey() + "\\Help\\%s" % helpDesc,
+        BuildDefaultPythonKey() + f"\\Help\\{helpDesc}",
         win32con.REG_SZ,
         fullHelpFile,
     )
@@ -239,7 +239,7 @@ def UnregisterHelpFile(helpFile, helpDesc=None) -> None:
         helpDesc = helpFile
     try:
         win32api.RegDeleteKey(
-            GetRootKey(), BuildDefaultPythonKey() + "\\Help\\%s" % helpDesc
+            GetRootKey(), BuildDefaultPythonKey() + f"\\Help\\{helpDesc}"
         )
     except win32api.error as exc:
         import winerror
@@ -291,17 +291,17 @@ def RegisterFileExtensions(defPyIcon, defPycIcon, runCommand) -> None:
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        "%s\\CLSID" % pythonFileId,
+        f"{pythonFileId}\\CLSID",
         win32con.REG_SZ,
         CLSIDPyFile,
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        "%s\\DefaultIcon" % pythonFileId,
+        f"{pythonFileId}\\DefaultIcon",
         win32con.REG_SZ,
         defPyIcon,
     )
-    base = "%s\\Shell" % RegistryIDPyFile
+    base = f"{RegistryIDPyFile}\\Shell"
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT, base + "\\Open", win32con.REG_SZ, "Run"
     )
@@ -325,11 +325,11 @@ def RegisterFileExtensions(defPyIcon, defPycIcon, runCommand) -> None:
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        "%s\\DefaultIcon" % pythonFileId,
+        f"{pythonFileId}\\DefaultIcon",
         win32con.REG_SZ,
         defPycIcon,
     )
-    base = "%s\\Shell" % pythonFileId
+    base = f"{pythonFileId}\\Shell"
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT, base + "\\Open", win32con.REG_SZ, "Run"
     )
@@ -346,40 +346,40 @@ def RegisterShellCommand(shellCommand, exeCommand, shellUserCommand=None) -> Non
     # or shell execute (eg, just entering "foo.py"), the Command must be "Open",
     # but you may associate a different name for the right-click menu.
     # In our case, normally we have "Open=Run"
-    base = "%s\\Shell" % RegistryIDPyFile
+    base = f"{RegistryIDPyFile}\\Shell"
     if shellUserCommand:
         win32api.RegSetValue(
             win32con.HKEY_CLASSES_ROOT,
-            base + "\\%s" % (shellCommand),
+            base + f"\\{shellCommand}",
             win32con.REG_SZ,
             shellUserCommand,
         )
 
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + "\\%s\\Command" % (shellCommand),
+        base + f"\\{shellCommand}\\Command",
         win32con.REG_SZ,
         exeCommand,
     )
 
 
 def RegisterDDECommand(shellCommand, ddeApp, ddeTopic, ddeCommand) -> None:
-    base = "%s\\Shell" % RegistryIDPyFile
+    base = f"{RegistryIDPyFile}\\Shell"
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + "\\%s\\ddeexec" % (shellCommand),
+        base + f"\\{shellCommand}\\ddeexec",
         win32con.REG_SZ,
         ddeCommand,
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + "\\%s\\ddeexec\\Application" % (shellCommand),
+        base + f"\\{shellCommand}\\ddeexec\\Application",
         win32con.REG_SZ,
         ddeApp,
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + "\\%s\\ddeexec\\Topic" % (shellCommand),
+        base + f"\\{shellCommand}\\ddeexec\\Topic",
         win32con.REG_SZ,
         ddeTopic,
     )

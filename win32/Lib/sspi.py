@@ -131,7 +131,6 @@ class _BaseAuth:
 
         Wrap a message to be sent to the other side. Encrypted if encrypt is True.
         """
-
         size_info = self.ctxt.QueryContextAttributes(sspicon.SECPKG_ATTR_SIZES)
         trailer_size = size_info["SecurityTrailer"]
         block_size = size_info["BlockSize"]
@@ -375,13 +374,13 @@ if __name__ == "__main__":
     while not sspiclient.authenticated or (sec_buffer and len(sec_buffer[0].Buffer)):
         client_step += 1
         err, sec_buffer = sspiclient.authorize(sec_buffer)
-        print("Client step %s" % client_step)
+        print(f"Client step {client_step}")
         if sspiserver.authenticated and len(sec_buffer[0].Buffer) == 0:
             break
 
         server_step += 1
         err, sec_buffer = sspiserver.authorize(sec_buffer)
-        print("Server step %s" % server_step)
+        print(f"Server step {server_step}")
 
     # Authentication process is finished.
     print("Initiator name from the service side:", sspiserver.initiator_name)
