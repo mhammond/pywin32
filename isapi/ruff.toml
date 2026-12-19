@@ -1,0 +1,15 @@
+extend = "../ruff.toml"
+[lint]
+extend-select = [
+  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
+]
+extend-ignore = [
+  # Only public API functions need explicit return annotations
+  "ANN202", # missing-return-type-private-function
+  # Not using unittest ???
+  "S101",
+]
+
+[lint.per-file-ignores]
+# Only public API functions need explicit return annotations
+"**/{test,samples}/**" = ["ANN2"]

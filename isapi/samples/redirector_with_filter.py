@@ -58,7 +58,7 @@ virtualdir = "/python"
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python sample Extension"
+    """Python sample Extension"""
 
     def Dispatch(self, ecb):
         # Note that our ThreadPoolExtension base class will catch exceptions
@@ -83,7 +83,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
 
 # The ISAPI filter.
 class Filter(SimpleFilter):
-    "Sample Python Redirector"
+    """Sample Python Redirector"""
 
     filter_flags = isapicon.SF_NOTIFY_PREPROC_HEADERS | isapicon.SF_NOTIFY_ORDER_DEFAULT
 
@@ -108,7 +108,7 @@ class Filter(SimpleFilter):
             if fc.FilterContext is None:
                 fc.FilterContext = 0
             fc.FilterContext += 1
-            print("This is request number %d on this connection" % fc.FilterContext)
+            print(f"This is request number {fc.FilterContext} on this connection")
             return isapicon.SF_STATUS_REQ_HANDLED_NOTIFICATION
         else:
             print(f"Filter ignoring URL '{url}'")

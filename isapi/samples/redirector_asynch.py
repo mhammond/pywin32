@@ -38,14 +38,14 @@ def io_callback(ecb, fp, cbIO, errcode):
 
 # The ISAPI extension - handles all requests in the site.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python sample proxy server - asynch version."
+    """Python sample proxy server - asynch version."""
 
     def Dispatch(self, ecb):
         print('IIS dispatching "{}"'.format(ecb.GetServerVariable("URL")))
         url = ecb.GetServerVariable("URL")
 
         new_url = proxy + url
-        print("Opening %s" % new_url)
+        print(f"Opening {new_url}")
         fp = urllib.request.urlopen(new_url)
         headers = fp.info()
         ecb.SendResponseHeaders("200 OK", str(headers) + "\r\n", False)

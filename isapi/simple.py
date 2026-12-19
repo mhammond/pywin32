@@ -10,14 +10,16 @@ must ensure each of the required methods are implemented.
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 
 class SimpleExtension:
-    "Base class for a simple ISAPI extension"
+    """Base class for a simple ISAPI extension"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetExtensionVersion(self, vi):
+    def GetExtensionVersion(self, vi) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
@@ -26,27 +28,27 @@ class SimpleExtension:
         if vi is not None:
             vi.ExtensionDesc = self.__doc__
 
-    def HttpExtensionProc(self, control_block):
+    def HttpExtensionProc(self, control_block) -> NoReturn:
         """Called by the ISAPI framework for each extension request.
 
         sub-classes must provide an implementation for this method.
         """
         raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
-    def TerminateExtension(self, status):
+    def TerminateExtension(self, status) -> None:
         """Called by the ISAPI framework as the extension terminates."""
         pass
 
 
 class SimpleFilter:
-    "Base class for a a simple ISAPI filter"
+    """Base class for a a simple ISAPI filter"""
 
     filter_flags: int | None = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetFilterVersion(self, fv):
+    def GetFilterVersion(self, fv) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
@@ -61,13 +63,13 @@ class SimpleFilter:
             fv.Flags = self.filter_flags
             fv.FilterDesc = self.__doc__
 
-    def HttpFilterProc(self, fc):
+    def HttpFilterProc(self, fc) -> NoReturn:
         """Called by the ISAPI framework for each filter request.
 
         sub-classes must provide an implementation for this method.
         """
         raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
-    def TerminateFilter(self, status):
+    def TerminateFilter(self, status) -> None:
         """Called by the ISAPI framework as the filter terminates."""
         pass

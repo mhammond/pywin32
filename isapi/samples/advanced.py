@@ -63,7 +63,6 @@ import win32con
 import win32event
 import win32file
 import winerror
-
 from isapi import InternalReloadException
 
 try:
@@ -111,7 +110,7 @@ class ReloadWatcherThread(threading.Thread):
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(SimpleExtension):
-    "Python advanced sample Extension"
+    """Python advanced sample Extension"""
 
     def __init__(self):
         self.reload_watcher = ReloadWatcherThread()
@@ -143,7 +142,7 @@ class Extension(SimpleExtension):
             print("</PRE><P/>", file=ecb)
 
         print("This module has been imported", file=ecb)
-        print("%d times" % (reload_counter,), file=ecb)
+        print(f"{reload_counter} times", file=ecb)
         print("</BODY></HTML>", file=ecb)
         ecb.close()
         return isapicon.HSE_STATUS_SUCCESS
@@ -177,7 +176,7 @@ def PostInstall(params, options):
 
 # Handler for our custom 'status' argument.
 def status_handler(options, log, arg):
-    "Query the status of something"
+    """Query the status of something"""
     print("Everything seems to be fine!")
 
 

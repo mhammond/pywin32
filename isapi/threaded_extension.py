@@ -6,7 +6,10 @@ import sys
 import threading
 import time
 import traceback
+from typing import Literal, NoReturn
 
+import isapi.simple
+from isapi import ExtensionError, isapicon
 from pywintypes import OVERLAPPED
 from win32event import INFINITE
 from win32file import (
@@ -17,15 +20,12 @@ from win32file import (
 )
 from win32security import SetThreadToken
 
-import isapi.simple
-from isapi import ExtensionError, isapicon
-
 ISAPI_REQUEST = 1
 ISAPI_SHUTDOWN = 2
 
 
 class WorkerThread(threading.Thread):
-    def __init__(self, extension, io_req_port):
+    def __init__(self, extension, io_req_port) -> None:
         self.running = False
         self.io_req_port = io_req_port
         self.extension = extension
@@ -36,7 +36,7 @@ class WorkerThread(threading.Thread):
             daemon=True,
         )
 
-    def run(self):
+    def run(self) -> None:
         self.running = True
         while self.running:
             errCode, bytes, key, overlapped = GetQueuedCompletionStatus(
@@ -52,7 +52,7 @@ class WorkerThread(threading.Thread):
 
             dispatcher(errCode, bytes, key, overlapped)
 
-    def call_handler(self, cblock):
+    def call_handler(self, cblock) -> None:
         self.extension.Dispatch(cblock)
 
 
@@ -61,12 +61,12 @@ class WorkerThread(threading.Thread):
 # may leverage the CompletionPort to queue their own requests, and implement a
 # fully asynch extension.
 class ThreadPoolExtension(isapi.simple.SimpleExtension):
-    "Base class for an ISAPI extension based around a thread-pool"
+    """Base class for an ISAPI extension based around a thread-pool"""
 
     max_workers = 20
     worker_shutdown_wait = 15000  # 15 seconds for workers to quit...
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.workers = []
         # extensible dispatch map, for sub-classes that need to post their
         # own requests to the completion port.
@@ -76,7 +76,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             ISAPI_REQUEST: self.DispatchConnection,
         }
 
-    def GetExtensionVersion(self, vi):
+    def GetExtensionVersion(self, vi) -> None:
         isapi.simple.SimpleExtension.GetExtensionVersion(self, vi)
         # As per Q192800, the CompletionPort should be created with the number
         # of processors, even if the number of worker threads is much larger.
@@ -89,13 +89,13 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             worker.start()
             self.workers.append(worker)
 
-    def HttpExtensionProc(self, control_block):
+    def HttpExtensionProc(self, control_block) -> Literal[3]:
         overlapped = OVERLAPPED()
         overlapped.object = control_block
         PostQueuedCompletionStatus(self.io_req_port, 0, ISAPI_REQUEST, overlapped)
         return isapicon.HSE_STATUS_PENDING
 
-    def TerminateExtension(self, status):
+    def TerminateExtension(self, status) -> None:
         for worker in self.workers:
             worker.running = False
         for worker in self.workers:
@@ -116,7 +116,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
     # This is the one operation the base class supports - a simple
     # Connection request.  We setup the thread-token, and dispatch to the
     # sub-class's 'Dispatch' method.
-    def DispatchConnection(self, errCode, bytes, key, overlapped):
+    def DispatchConnection(self, errCode, bytes, key, overlapped) -> None:
         control_block = overlapped.object
         # setup the correct user for this request
         hRequestToken = control_block.GetImpersonationToken()
@@ -130,7 +130,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             # reset the security context
             SetThreadToken(None, None)
 
-    def Dispatch(self, ecb):
+    def Dispatch(self, ecb) -> NoReturn:
         """Overridden by the sub-class to handle connection requests.
 
         This class creates a thread-pool using a Windows completion port,
@@ -146,7 +146,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         """
         raise NotImplementedError("sub-classes should override Dispatch")
 
-    def HandleDispatchError(self, ecb):
+    def HandleDispatchError(self, ecb) -> None:
         """Handles errors in the Dispatch method.
 
         When a Dispatch method call fails, this method is called to handle
