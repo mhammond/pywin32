@@ -1,17 +1,22 @@
+from __future__ import annotations
+
 import logging
-import os
+import subprocess
 import sys
-import tempfile
 import unittest
 import winreg
+from collections.abc import Mapping
+from pathlib import Path
 
 import pythoncom
 import pywin32_testutil
 import pywintypes
 import win32api
 import win32com
+import win32con
 import winerror
 from pythoncom import _GetGatewayCount, _GetInterfaceCount
+from win32com.shell.shell import IsUserAnAdmin
 
 
 def CheckClean():
@@ -47,11 +52,11 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
                 # no CLSID or InProcServer32 - not registered
                 break
             ok_files = [
-                os.path.basename(pythoncom.__file__),
+                Path(pythoncom.__file__).name,
                 "pythoncomloader%d%d.dll"
                 % (sys.version_info.major, sys.version_info.minor),
             ]
-            if os.path.basename(dll) not in ok_files:
+            if Path(dll).name not in ok_files:
                 why_not = (
                     "{!r} is registered against a different Python version ({})".format(
                         progid,
@@ -62,19 +67,8 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         else:
             # print(f"Skipping registration of '{filename}' - already registered")
             return
-    # needs registration - see if it's likely!
-    try:
-        from win32com.shell.shell import IsUserAnAdmin
-    except ImportError:
-        print("Can't import win32com.shell - no idea if you are an admin or not?")
-        is_admin = False
-    else:
-        try:
-            is_admin = IsUserAnAdmin()
-        except pythoncom.com_error:
-            # old, less-secure OS - assume *is* admin.
-            is_admin = True
-    if not is_admin:
+
+    if not IsUserAnAdmin():
         msg = (
             "%r isn't registered, but I'm not an administrator who can register it."
             % progids[0]
@@ -85,35 +79,65 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         # them the same way as "real" errors.
         raise pythoncom.com_error(winerror.CO_E_CLASSSTRING, msg, None, -1)
     # so theoretically we are able to register it.
-    cmd = f'{win32api.GetModuleFileName(0)} "{filename}" --unattended > nul 2>&1'
+    cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
-        # print(cmd)
-    rc = os.system(cmd)
-    if rc:
-        print("Registration command was:")
-        print(cmd)
-        raise RuntimeError("Registration of engine '%s' failed" % filename)
+    result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError(
+            f"Registration of engine '{filename}' failed with exit code {result.returncode}\n"
+            f"Command: {subprocess.list2cmdline(cmd)}\n"
+            f"Output:\n{result.stdout}{result.stderr}"
+        )
+
+
+def RegisterTypelibForCurrentUser(
+    testcase: unittest.TestCase, versions: Mapping[str, str], dll: str | None = None
+) -> str:
+    """Register a fake type library until the end of the test.
+
+    It is registered for the current user, which HKEY_CLASSES_ROOT includes, so no administrator is needed.
+    `versions` maps registry version keys (they should be hex "major.minor") to descriptions.
+    Returns the type library's CLSID.
+    """
+    clsid = str(pythoncom.CreateGuid())
+    path = rf"Software\Classes\TypeLib\{clsid}"
+    testcase.addCleanup(win32api.RegDeleteTree, win32con.HKEY_CURRENT_USER, path)
+    for version, desc in versions.items():
+        win32api.RegSetValue(
+            win32con.HKEY_CURRENT_USER, rf"{path}\{version}", win32con.REG_SZ, desc
+        )
+        if dll is not None:
+            win32api.RegSetValue(
+                win32con.HKEY_CURRENT_USER,
+                rf"{path}\{version}\0\win32",
+                win32con.REG_SZ,
+                dll,
+            )
+    return clsid
 
 
 def ExecuteShellCommand(
     cmd,
     testcase,
     expected_output=None,  # Set to '' to check for nothing
-    tracebacks_ok=0,  # OK if the output contains a t/b?
+    tracebacks_ok=False,  # OK if the output contains a t/b?
 ):
-    output_name = tempfile.mktemp("win32com_test")
-    cmd += ' > "%s" 2>&1' % output_name
-    rc = os.system(cmd)
-    output = open(output_name, "r").read().strip()
-    os.remove(output_name)
+    result = subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+    )
+    output = result.stdout.strip()
 
     class Failed(Exception):
         pass
 
     try:
-        if rc:
-            raise Failed("exit code was " + str(rc))
+        if result.returncode:
+            raise Failed(f"exit code was {result.returncode}")
         if expected_output is not None and output != expected_output:
             raise Failed(f"Expected output {expected_output!r} (got {output!r})")
         if not tracebacks_ok and output.find("Traceback (most recent call last)") >= 0:

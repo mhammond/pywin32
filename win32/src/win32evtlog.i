@@ -1,8 +1,6 @@
 /* File : win32evtlog.i */
 
 %module win32evtlog // A module, encapsulating the Windows Win32 event log API.
-// <nl>The Evt* functions are only available on Vista and later.  Attempting to call
-//	them on XP will result in the process exiting, rather than a python exception.
 
 %include "typemaps.i"
 %include "pywin32.i"
@@ -13,7 +11,7 @@
 
 #undef PyHANDLE
 #include "PyWinObjects.h"
-#include "WinEvt.h"
+#include "winevt.h"
 
 // @object PyEVTLOG_HANDLE|Object representing a handle to the windows event log.
 //   Identical to <o PyHANDLE>, but calls CloseEventLog() on destruction
@@ -34,7 +32,7 @@ public:
 };
 
 // @object PyEVT_HANDLE|Handle to an event log, session, query, or any other object used with
-//	the Evt* event log functions on Vista and later.
+//	the Evt* event log functions.
 //	When the object is destroyed, EvtClose is called.
 class PyEVT_HANDLE: public PyHANDLE
 {
@@ -491,7 +489,6 @@ RegisterEventSourceW (
 
 PyObject *PyWinObject_FromEVT_VARIANT(PEVT_VARIANT val);
 
-// New event log functions available on Vista and later
 // @pyswig <o PyEVT_HANDLE>|EvtOpenChannelEnum|Begins an enumeration of event channels
 // @comm Accepts keyword args
 static PyObject *PyEvtOpenChannelEnum(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -1414,7 +1411,7 @@ PyObject *PyWinObject_FromEVT_VARIANT(PEVT_VARIANT val)
 	return Py_BuildValue("Nk", obval, val->Type);
 }
 
-// @pyswig (object, int)|EvtGetChannelConfigProperty|Retreives channel configuration information
+// @pyswig (object, int)|EvtGetChannelConfigProperty|Retrieves channel configuration information
 // @comm Accepts keyword args
 // @comm Returns the value and type of value (EvtVarType*)
 static PyObject *PyEvtGetChannelConfigProperty(PyObject *self, PyObject *args, PyObject *kwargs)
@@ -1423,11 +1420,13 @@ static PyObject *PyEvtGetChannelConfigProperty(PyObject *self, PyObject *args, P
 	EVT_HANDLE config_handle;
 	EVT_CHANNEL_CONFIG_PROPERTY_ID prop_id;
 	DWORD flags = 0;
-	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i|k:EvtGetChannelConfigProperty", keywords,
-		PyWinObject_AsHANDLE, &config_handle,	// @pyparm <o PyEVT_HANDLE>|ChannelConfig||Config handle as returned by <om win32evtlog.EvtOpenChannelConfig>
-		&prop_id,	// @pyparm int|PropertyId||Property to retreive, one of EvtChannel* constants
-		&flags))	// @pyparm int|Flags|0|Reserved, use only 0
-		return NULL;
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O&i|k:EvtGetChannelConfigProperty", keywords, PyWinObject_AsHANDLE,
+            &config_handle,  // @pyparm <o PyEVT_HANDLE>|ChannelConfig||Config handle as returned by <om
+                             // win32evtlog.EvtOpenChannelConfig>
+            &prop_id,        // @pyparm int|PropertyId||Property to retrieve, one of EvtChannel* constants
+            &flags))         // @pyparm int|Flags|0|Reserved, use only 0
+        return NULL;
 
 	PEVT_VARIANT val = NULL;
 	DWORD buf_size=0, buf_needed, err;
@@ -1499,7 +1498,7 @@ BOOL PyWinObject_AsEVT_RPC_LOGIN(PyObject *ob, EVT_RPC_LOGIN *erl)
 {
 	ZeroMemory(erl, sizeof(*erl));
 	if (!PyTuple_Check(ob)){
-		PyErr_Format(PyExc_TypeError, "PyEVT_RPC_LOGIN must be a tuple instead of %s", ob->ob_type->tp_name);
+		PyErr_Format(PyExc_TypeError, "PyEVT_RPC_LOGIN must be a tuple instead of %s", Py_TYPE(ob)->tp_name);
 		return FALSE;
 		}
 	PyObject *observer, *obuser=Py_None, *obdomain=Py_None, *obpassword=Py_None;
@@ -1655,11 +1654,13 @@ static PyObject *PyEvtGetPublisherMetadataProperty(PyObject *self, PyObject *arg
 	EVT_HANDLE hpublisher;
 	EVT_PUBLISHER_METADATA_PROPERTY_ID prop_id;
 	DWORD flags = 0;
-	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i|k:EvtGetPublisherMetadataProperty", keywords,
-		PyWinObject_AsHANDLE, &hpublisher,	// @pyparm <o PyEVT_HANDLE>|PublisherMetadata||Publisher handle as returned by <om win32evtlog.EvtOpenPublisherMetadata>
-		&prop_id,	// @pyparm int|PropertyId||Property to retreive, EvtPublisherMetadata*
-		&flags))	// @pyparm int|Flags|0|Reserved, use only 0
-		return NULL;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i|k:EvtGetPublisherMetadataProperty", keywords,
+                                     PyWinObject_AsHANDLE,
+                                     &hpublisher,  // @pyparm <o PyEVT_HANDLE>|PublisherMetadata||Publisher handle as
+                                                   // returned by <om win32evtlog.EvtOpenPublisherMetadata>
+                                     &prop_id,  // @pyparm int|PropertyId||Property to retrieve, EvtPublisherMetadata*
+                                     &flags))   // @pyparm int|Flags|0|Reserved, use only 0
+        return NULL;
 
 	PEVT_VARIANT val = NULL;
 	DWORD buf_size=0, buf_needed, err;
@@ -1742,11 +1743,12 @@ static PyObject *PyEvtGetEventMetadataProperty(PyObject *self, PyObject *args, P
 	EVT_HANDLE hevent;
 	EVT_EVENT_METADATA_PROPERTY_ID prop_id;
 	DWORD flags = 0;
-	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i|k:EvtGetEventMetadataProperty", keywords,
-		PyWinObject_AsHANDLE, &hevent,	// @pyparm <o PyEVT_HANDLE>|EventMetadata||Event metadata handle as returned by <om win32evtlog.EvtNextEventMetadata>
-		&prop_id,	// @pyparm int|PropertyId||Property to retreive, EventMetadata*
-		&flags))	// @pyparm int|Flags|0|Reserved, use only 0
-		return NULL;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i|k:EvtGetEventMetadataProperty", keywords, PyWinObject_AsHANDLE,
+                                     &hevent,   // @pyparm <o PyEVT_HANDLE>|EventMetadata||Event metadata handle as
+                                                // returned by <om win32evtlog.EvtNextEventMetadata>
+                                     &prop_id,  // @pyparm int|PropertyId||Property to retrieve, EventMetadata*
+                                     &flags))   // @pyparm int|Flags|0|Reserved, use only 0
+        return NULL;
 
 	PEVT_VARIANT val = NULL;
 	DWORD buf_size=0, buf_needed, err;
@@ -1782,10 +1784,11 @@ static PyObject *PyEvtGetLogInfo(PyObject *self, PyObject *args, PyObject *kwarg
 	static char *keywords[]={"Log", "PropertyId", NULL};
 	EVT_HANDLE hlog;
 	EVT_LOG_PROPERTY_ID prop_id;
-	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i:EvtGetLogInfo", keywords,
-		PyWinObject_AsHANDLE, &hlog,	// @pyparm <o PyEVT_HANDLE>|Log||Event log handle as returned by <om win32evtlog.EvtOpenLog>
-		&prop_id))	// @pyparm int|PropertyId||Property to retreive, EvtLog*
-		return NULL;
+    if (!PyArg_ParseTupleAndKeywords(
+            args, kwargs, "O&i:EvtGetLogInfo", keywords, PyWinObject_AsHANDLE,
+            &hlog,      // @pyparm <o PyEVT_HANDLE>|Log||Event log handle as returned by <om win32evtlog.EvtOpenLog>
+            &prop_id))  // @pyparm int|PropertyId||Property to retrieve, EvtLog*
+        return NULL;
 
 	PEVT_VARIANT val = NULL;
 	DWORD buf_size=0, buf_needed, err;
@@ -1821,10 +1824,10 @@ static PyObject *PyEvtGetEventInfo(PyObject *self, PyObject *args, PyObject *kwa
 	static char *keywords[]={"Event", "PropertyId", NULL};
 	EVT_HANDLE hevent;
 	EVT_EVENT_PROPERTY_ID prop_id;
-	if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i:EvtGetEventInfo", keywords,
-		PyWinObject_AsHANDLE, &hevent,	// @pyparm <o PyEVT_HANDLE>|Event||Handle to an event
-		&prop_id))	// @pyparm int|PropertyId||Property to retreive, EvtEvent*
-		return NULL;
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O&i:EvtGetEventInfo", keywords, PyWinObject_AsHANDLE,
+                                     &hevent,    // @pyparm <o PyEVT_HANDLE>|Event||Handle to an event
+                                     &prop_id))  // @pyparm int|PropertyId||Property to retrieve, EvtEvent*
+        return NULL;
 
 	PEVT_VARIANT val = NULL;
 	DWORD buf_size=0, buf_needed, err;

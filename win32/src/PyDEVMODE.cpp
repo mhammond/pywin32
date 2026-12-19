@@ -300,7 +300,7 @@ PyDEVMODEW::~PyDEVMODEW()
 
 BOOL PyDEVMODEW_Check(PyObject *ob)
 {
-    if (ob->ob_type != &PyDEVMODEWType) {
+    if (Py_TYPE(ob) != &PyDEVMODEWType) {
         PyErr_SetString(PyExc_TypeError, "Object must be a PyDEVMODEW");
         return FALSE;
     }
@@ -375,8 +375,8 @@ PyObject *PyWinObject_FromDEVMODE(PDEVMODEW pDEVMODE)
 
     // make sure we can't overflow the fixed size DEVMODE in PyDEVMODE
     if (pDEVMODE->dmSize > dmSize) {
-        PyErr_Format(PyExc_WindowsError, "DEVMODE structure of size %d greater than supported size of %d",
-                     pDEVMODE->dmSize, dmSize);
+        PyErr_Format(PyExc_OSError, "DEVMODE structure of size %d greater than supported size of %d", pDEVMODE->dmSize,
+                     dmSize);
         return NULL;
     }
     PyObject *ret = new PyDEVMODEW(pDEVMODE);

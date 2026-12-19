@@ -219,7 +219,7 @@ class DispatcherWin32trace(DispatcherTrace):
         if self.logger is None:
             # If we have no logger, setup our output.
             import win32traceutil  # Sets up everything.
-        self._trace_(f"Object with win32trace dispatcher created (object={object!r})")
+        self._trace_(f"Object with win32trace dispatcher created ({object=})")
 
 
 class DispatcherOutputDebugString(DispatcherTrace):
@@ -232,7 +232,7 @@ class DispatcherOutputDebugString(DispatcherTrace):
 
 
 try:
-    import win32trace  # nopycln: import # Check for win32traceutil w/o importing it
+    import win32trace  # noqa: F401 # Check for win32traceutil w/o importing it
 
     DefaultDebugDispatcher: type[DispatcherTrace] = DispatcherWin32trace
 except ImportError:  # no win32trace module - just use a print based one.

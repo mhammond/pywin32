@@ -1,3 +1,4 @@
+import os
 import sys
 import unittest
 
@@ -44,9 +45,11 @@ class PippoTester(unittest.TestCase):
     def testNumpyArrays(self):
         try:
             import numpy
-        except:
-            print("Numpy test not possible because numpy module failed to import")
-            return
+        except ImportError:
+            if "CI" in os.environ:
+                # No reason to not have numpy installed for testing on CI
+                raise
+            self.skipTest("numpy module failed to import")
         self._testArray(numpy.array([-3, -2, -1, 0, 1, 2, 3]))
         self._testArray(numpy.array([-3.14, -2, -0.1, 0.0, 1.1, 2.5, 3]))
 

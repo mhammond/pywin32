@@ -41,7 +41,7 @@ Permissions</A></li>
 <HR>
 <H1><A NAME="SUMMARY">SUMMARY</A></H1>
 <p>
-Python has a good framework in place to extend it's capabilites with C or C++. Often this is done for reasons of performance
+Python has a good framework in place to extend it's capabilities with C or C++. Often this is done for reasons of performance
 or to give it capabilities that aren't present in it's standard libraries. For example, standard python does not provide a way to
 acquire file and directory permissions on windows. However, Microsoft's GetSecurityInfo/GetNamedSecurityInfo
 does and is accessible via C++. We'll look at how one can build a small module that uses GetNamedSecurityInfo to
@@ -481,7 +481,8 @@ else:
         if os.path.isdir(args[0]):
             print("walking thru",args[0])
             get_perm_base(args[0])
-            os.path.walk(args[0],get_perms,opts['-d'])
+            for directory,dirnames,filenames in os.walk(args[0]):
+                get_perms(opts['-d'],directory,filenames)
         else:
             print("Directory",args[0],"does not exist")
             sys.exit(0)

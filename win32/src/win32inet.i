@@ -2,8 +2,8 @@
 // @doc
 %module win32inet // An interface to the Windows internet (wininet) API
 %{
-#include "Windows.h"
-#include "WinInet.h"
+#include "windows.h"
+#include "wininet.h"
 #undef BOOLAPI // wininet.h defines this!
 %}
 
@@ -12,7 +12,7 @@
 
 %{
 #undef PyHANDLE // undef earlier define, so we are back to the class.
-#include "pywinobjects.h"
+#include "PyWinObjects.h"
 
 void CALLBACK PyHINTERNET_StatusChange(
 	HINTERNET hInternet,
@@ -627,7 +627,7 @@ PyObject *PyInternetCanonicalizeUrl(PyObject *self, PyObject *args)
     // canonicalization. This can be one of the following values:
     // @flag ICU_BROWSER_MODE|Does not encode or decode characters after "#" or "?", and does not remove trailing white space after "?". If this value is not specified, the entire URL is encoded and trailing white space is removed.
     // @flag ICU_DECODE|Converts all %XX sequences to characters, including escape sequences, before the URL is parsed.
-    // @flag ICU_ENCODE_PERCENT|Encodes any percent signs encountered. By default, percent signs are not encoded. This value is available in Microsoft® Internet Explorer 5 and later versions of the Win32® Internet functions.
+    // @flag ICU_ENCODE_PERCENT|Encodes any percent signs encountered. By default, percent signs are not encoded.
     // @flag ICU_ENCODE_SPACES_ONLY|Encodes spaces only.
     // @flag ICU_NO_ENCODE|Does not convert unsafe characters to escape sequences.
     // @flag ICU_NO_META|Does not remove meta sequences (such as "." and "..") from the URL.
@@ -825,7 +825,7 @@ PyCFunction pfnPyFtpOpenFile = (PyCFunction)PyFtpOpenFile;
 
 %{
 // @pyswig <o PyHINTERNET>|FtpCommand|Allows an application to send commands directly to an FTP server.
-// @comm This function may cause a crash on 32-bit XP and Vista due to an internal error in win32inet.dll.
+// @comm This function may cause a crash on 32-bit due to an internal error in win32inet.dll. (last checked on Vista)
 // @comm Accepts keyword args
 PyObject *PyFtpCommand(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -938,11 +938,12 @@ PyObject *PyInternetQueryOption(PyObject *self, PyObject *args)
 		// @flagh Option|Returned type
 		// @flag INTERNET_OPTION_CALLBACK|Python callback function
 		// @flag INTERNET_OPTION_CONTEXT_VALUE|Context object
-		case INTERNET_OPTION_SEND_TIMEOUT:	// @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in millseconds
-											// @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_RECEIVE_TIMEOUT:	// @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in millseconds
-												// @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
+        case INTERNET_OPTION_SEND_TIMEOUT:  // @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in milliseconds
+                                            // @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in milliseconds
+        case INTERNET_OPTION_RECEIVE_TIMEOUT:  // @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in milliseconds
+                                               // @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in
+                                               // milliseconds
+        case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
 		case INTERNET_OPTION_CODEPAGE_PATH:	// @flag INTERNET_OPTION_CODEPAGE_PATH|Int - Codepage for URL
 		case INTERNET_OPTION_CODEPAGE_EXTRA:	// @flag INTERNET_OPTION_CODEPAGE_EXTRA|Int - Codepage for path part of URL
 		case INTERNET_OPTION_CONNECT_RETRIES:		// @flag INTERNET_OPTION_CONNECT_RETRIES|Int - Number of time to try to reconnect to host
@@ -1142,11 +1143,12 @@ PyObject *PyInternetSetOption(PyObject *self, PyObject *args)
 		// @flagh Option|Type of input object
 		// @flag INTERNET_OPTION_CALLBACK|Python function called on status change
 		// @flag INTERNET_OPTION_CONTEXT_VALUE|Any Python object to be passed to callback function
-		case INTERNET_OPTION_SEND_TIMEOUT:	// @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in millseconds
-											// @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_RECEIVE_TIMEOUT:	// @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in millseconds
-												// @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
+        case INTERNET_OPTION_SEND_TIMEOUT:  // @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in milliseconds
+                                            // @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in milliseconds
+        case INTERNET_OPTION_RECEIVE_TIMEOUT:  // @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in milliseconds
+                                               // @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in
+                                               // milliseconds
+        case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
 		case INTERNET_OPTION_CODEPAGE_PATH:	// @flag INTERNET_OPTION_CODEPAGE_PATH|Codepage for URL
 		case INTERNET_OPTION_CODEPAGE_EXTRA:	// @flag INTERNET_OPTION_CODEPAGE_EXTRA|Int - Codepage for path part of URL
 		case INTERNET_OPTION_CONNECT_RETRIES:		// @flag INTERNET_OPTION_CONNECT_RETRIES|Int - Number of time to try to reconnect to host
@@ -1927,7 +1929,7 @@ PyCFunction pfnPySetUrlCacheGroupAttribute = (PyCFunction)PySetUrlCacheGroupAttr
 BOOLAPI DeleteUrlCacheEntry(TCHAR *lpszUrlName);
 
 %{
-extern void init_win32inetstuff();
+extern void init_winhttp_stuff();
 extern PyObject *PyWinHttpGetIEProxyConfigForCurrentUser(PyObject *, PyObject *);
 extern PyObject *PyWinHttpGetDefaultProxyConfiguration(PyObject *, PyObject *);
 extern PyObject *PyWinHttpGetProxyForUrl(PyObject *, PyObject *);
@@ -1943,9 +1945,7 @@ extern PyObject *PyWinHttpOpen(PyObject *, PyObject *);
 	PyDict_SetItemString(d,	"error", PyWinExc_ApiError);
 	HMODULE	hmod = PyWin_GetOrLoadLibraryHandle("wininet.dll");
 	assert(hmod);
-	PyWin_RegisterErrorMessageModule(INTERNET_ERROR_BASE,
-									 INTERNET_ERROR_LAST,
-									 hmod);
+	PyWin_RegisterErrorMessageModule(INTERNET_ERROR_BASE, INTERNET_ERROR_LAST, hmod);
 	for	(PyMethodDef *pmd =	win32inetMethods;pmd->ml_name;pmd++)
 		if	 ((strcmp(pmd->ml_name,	"InternetOpenUrl")==0)
 			||(strcmp(pmd->ml_name,	"FtpOpenFile")==0)
@@ -1969,5 +1969,5 @@ extern PyObject *PyWinHttpOpen(PyObject *, PyObject *);
 			){
 			pmd->ml_flags =	METH_VARARGS | METH_KEYWORDS;
 			}
-	init_win32inetstuff();
+	init_winhttp_stuff();
 %}

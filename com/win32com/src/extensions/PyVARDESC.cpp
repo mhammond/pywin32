@@ -25,7 +25,7 @@ struct PyMethodDef PyVARDESC::methods[] = {{NULL}};
 
 BOOL PyObject_AsVARDESC(PyObject *ob, VARDESC *v, void *pMore)
 {
-    if (ob->ob_type != &PyVARDESC::Type) {
+    if (Py_TYPE(ob) != &PyVARDESC::Type) {
         PyErr_SetString(PyExc_TypeError, "Object is not a VARDESC.");
         return FALSE;
     }
@@ -141,7 +141,7 @@ PyTypeObject PyVARDESC::Type = {
     {"value", T_OBJECT, OFF(value)},  // @prop int/object|value|A value for the variant.  If PERINSTANCE then an offset
                                       // into the instance, otherwise a variant converted to a Python object.
     {"elemdescVar", T_OBJECT, OFF(elemdescVar)},   // @prop <o ELEMDESC>|elemdescVar|Object describing the member.
-    {"wVarFlags", T_INT, OFF(wVarFlags)},          // @prop int|varFlags|Variable flags
+    {"wVarFlags", T_INT, OFF(wVarFlags)},          // @prop int|wVarFlags|Variable flags
     {"varkind", T_INT, OFF(varkind)},              // @prop int|varkind|Kind flags.
     {"desckind", T_INT, OFF(desckind), READONLY},  // @prop int|desckind|Always DESCKIND_VARDESC
     {NULL}};

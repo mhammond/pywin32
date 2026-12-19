@@ -1,3 +1,4 @@
+import io
 import re
 import sys
 import types
@@ -175,4 +176,7 @@ def main(fp, args):
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 15) and isinstance(sys.stdout, io.TextIOWrapper):
+        # Redirected stdout uses the locale encoding (cp1252 on Windows)
+        sys.stdout.reconfigure(encoding="utf-8")
     main(sys.stdout, sys.argv[1:])
