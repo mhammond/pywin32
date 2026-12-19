@@ -392,7 +392,7 @@ class CDispatch:
             return None
         elif isinstance(ob, tuple):
             return tuple(
-                self._get_good_single_object_(o, userName, ReturnCLSID) for o in ob
+                [self._get_good_single_object_(o, userName, ReturnCLSID) for o in ob]
             )
         else:
             return self._get_good_single_object_(ob)
