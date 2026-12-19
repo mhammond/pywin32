@@ -1,5 +1,7 @@
 """A clumsy attempt at a macro language to let the programmer execute code on the server (ex: determine 64bit)"""
 
+from __future__ import annotations
+
 # This module is purposefully using lazy-imports, keep it as such
 TYPE_CHECKING = False
 
@@ -82,7 +84,7 @@ def macro_call(macro_name, args, kwargs) -> tuple[str, str]:
         raise ValueError(f"Error in macro processing {macro_name} {args!r}")
 
 
-def process(args, kwargs: "_KwargsT", expand_macros=False) -> "_KwargsT":
+def process(args, kwargs: _KwargsT, expand_macros=False) -> _KwargsT:
     """Attempts to inject arguments into a connection string using Python "%" operator for strings
 
     args: positional parameters from the .connect() call

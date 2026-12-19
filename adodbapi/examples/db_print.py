@@ -64,10 +64,10 @@ else:
         print("str() of first five records are...")
 
         # get the results
-        db_results = c.fetchmany(5)
+        db_result = c.fetchmany(5)
 
         # print them
-        for rec in db_results:
+        for rec in db_result:
             print(rec)
 
         print()
