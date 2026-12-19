@@ -32,8 +32,11 @@
 # This sample is very small - it avoid most error handling, etc.  It is for
 # demonstration purposes only.
 
+from __future__ import annotations
+
 import sys
 import urllib.request
+from typing import Literal
 
 from isapi import isapicon, threaded_extension
 from isapi.simple import SimpleFilter
@@ -56,7 +59,7 @@ virtualdir = "/python"
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python sample Extension"
+    """Python sample Extension"""
 
     def Dispatch(self, ecb):
         # Note that our ThreadPoolExtension base class will catch exceptions
@@ -81,11 +84,11 @@ class Extension(threaded_extension.ThreadPoolExtension):
 
 # The ISAPI filter.
 class Filter(SimpleFilter):
-    "Sample Python Redirector"
+    """Sample Python Redirector"""
 
     filter_flags = isapicon.SF_NOTIFY_PREPROC_HEADERS | isapicon.SF_NOTIFY_ORDER_DEFAULT
 
-    def HttpFilterProc(self, fc):
+    def HttpFilterProc(self, fc) -> Literal[134217730, 134217731] | None:
         # print("Filter Dispatch")
         nt = fc.NotificationType
         if nt != isapicon.SF_NOTIFY_PREPROC_HEADERS:
@@ -106,7 +109,7 @@ class Filter(SimpleFilter):
             if fc.FilterContext is None:
                 fc.FilterContext = 0
             fc.FilterContext += 1
-            print("This is request number %d on this connection" % fc.FilterContext)
+            print(f"This is request number {fc.FilterContext} on this connection")
             return isapicon.SF_STATUS_REQ_HANDLED_NOTIFICATION
         else:
             print(f"Filter ignoring URL '{url}'")
@@ -125,6 +128,8 @@ class Filter(SimpleFilter):
             # p = r"E:\src\pyisapi\webroot\PyTest\formTest.htm"
             # print("New path is", p)
             # urlmap.PhysicalPath = p
+
+        return None
 
 
 # The entry points for the ISAPI extension.

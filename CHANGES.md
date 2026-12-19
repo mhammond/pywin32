@@ -29,6 +29,10 @@ Coming in build 313, as yet unreleased
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
+### isapi
+
+* isapi is now as typed as typeshed's `types-pywin32`, and will be removed from the type-stubs ~6 months after this release (mhammond/pywin32#2862, [@Avasam][Avasam])
+
 ### pywin32
 
 * Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])

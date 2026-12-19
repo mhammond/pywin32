@@ -1,16 +1,20 @@
-# The Python ISAPI package.
+"""The Python ISAPI package."""
+
+from __future__ import annotations
 
 
 # Exceptions thrown by the DLL framework.
 class ISAPIError(Exception):
-    def __init__(self, errno, strerror=None, funcname=None):
+    def __init__(
+        self, errno: int, strerror: str | None = None, funcname: str | None = None
+    ) -> None:
         # named attributes match OSError etc.
         self.errno = errno
         self.strerror = strerror
         self.funcname = funcname
         Exception.__init__(self, errno, strerror, funcname)
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self.strerror is None:
             try:
                 import win32api
