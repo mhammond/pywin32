@@ -32,6 +32,7 @@ and it can be found at:
 
 import datetime  # For the example classes...
 import threading
+from abc import ABC, abstractmethod
 
 import pythoncom
 import win32com.client
@@ -69,7 +70,7 @@ universal.RegisterInterfaces(
 )
 
 
-class ExcelRTDServer:
+class ExcelRTDServer(ABC):
     """Base RTDServer class.
 
     Provides most of the features needed to implement the IRtdServer interface.
@@ -228,15 +229,14 @@ class ExcelRTDServer:
         self.IsAlive = self.NOT_ALIVE  # On next heartbeat, excel will free us
         self.OnServerTerminate()
 
+    @abstractmethod
     def CreateTopic(self, TopicStrings=None):
         """Topic factory method. Subclass must override.
 
         Topic objects need to provide:
           * GetValue() method which returns an atomic value.
-
-        Will raise NotImplemented if not overridden.
         """
-        raise NotImplemented("Subclass must implement")
+        raise NotImplementedError("Subclass must implement")
 
     # Overridable class events...
     def OnConnectData(self, TopicID):
@@ -275,7 +275,7 @@ class RTDTopic:
         """Called by the RTD Server.
         Gives us a chance to check if our topic data needs to be
         changed (eg. check a file, quiz a database, etc)."""
-        raise NotImplemented("subclass must implement")
+        raise NotImplementedError("subclass must implement")
 
     def Reset(self):
         """Call when this topic isn't considered "dirty" anymore."""
