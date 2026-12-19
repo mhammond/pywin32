@@ -9,11 +9,20 @@ from __future__ import annotations
 
 import sys
 from itertools import chain
+from typing import TYPE_CHECKING, overload
 
 import pythoncom
 import pywintypes
 
 from . import dynamic, gencache
+
+if TYPE_CHECKING:
+    from _typeshed import MaybeNone
+    from _win32typing import PyIDispatch, PyIID
+    from typing_extensions import TypeAlias
+
+    # A COM result converted to Python, where any `PyIDispatch` is wrapped by `Dispatch`
+    _GoodObject: TypeAlias = MaybeNone
 
 _PyIDispatchType = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
 
@@ -521,6 +530,20 @@ def register_record_class(cls):
 # The base of all makepy generated classes
 ############################################
 class DispatchBaseClass:
+    # Declared without values so attribute lookups don't go through `__getattr__`.
+
+    CLSID: PyIID  # Set by makepy generated subclasses
+    _prop_map_get_: dict[
+        str,
+        tuple[int, int, tuple[int, int], tuple[tuple[int, int], ...], str, str | None],
+    ]
+    """`(dispid, wFlags, retType, argTypes, user, resultCLSID)`
+
+    See `genpy.MakeMapLineEntry`"""
+    _prop_map_put_: dict[str, tuple[tuple[int, int, int, int], tuple[object, ...]]]
+    """`((dispid, LCID, wFlags, 0), default args)`"""
+    _oleobj_: PyIDispatch  # Set through `__dict__` in `__init__` to avoid `__setattr__`
+
     def __init__(self, oobj=None):
         if oobj is None:
             oobj = pythoncom.new(self.CLSID)
@@ -599,21 +622,66 @@ class DispatchBaseClass:
             raise AttributeError(f"'{self!r}' object has no attribute '{attr}'")
         self._oleobj_.Invoke(*(args + (value,) + defArgs))
 
-    def _get_good_single_object_(self, obj, obUserName=None, resultCLSID=None):
+    @overload
+    def _get_good_single_object_(
+        self, obj: None, obUserName=None, resultCLSID=None
+    ) -> None: ...
+    @overload
+    def _get_good_single_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject: ...
+    def _get_good_single_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject | None:
         return _get_good_single_object_(obj, obUserName, resultCLSID)
 
-    def _get_good_object_(self, obj, obUserName=None, resultCLSID=None):
+    @overload
+    def _get_good_object_(
+        self, obj: None, obUserName=None, resultCLSID=None
+    ) -> None: ...
+    @overload
+    def _get_good_object_(
+        self, obj: tuple[object, ...], obUserName=None, resultCLSID=None
+    ) -> tuple[_GoodObject, ...]: ...
+    @overload
+    def _get_good_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject: ...
+    def _get_good_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> tuple[_GoodObject, ...] | _GoodObject | None:
         return _get_good_object_(obj, obUserName, resultCLSID)
 
 
 # XXX - These should be consolidated with dynamic.py versions.
-def _get_good_single_object_(obj, obUserName=None, resultCLSID=None):
+# `Dispatch` never returns `None`, so `None` only comes out when `None` goes in.
+@overload
+def _get_good_single_object_(obj: None, obUserName=None, resultCLSID=None) -> None: ...
+@overload
+def _get_good_single_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject: ...
+def _get_good_single_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject | None:
     if isinstance(obj, _PyIDispatchType):
         return Dispatch(obj, obUserName, resultCLSID)
     return obj
 
 
-def _get_good_object_(obj, obUserName=None, resultCLSID=None):
+@overload
+def _get_good_object_(obj: None, obUserName=None, resultCLSID=None) -> None: ...
+@overload
+def _get_good_object_(
+    obj: tuple[object, ...], obUserName=None, resultCLSID=None
+) -> tuple[_GoodObject, ...]: ...
+@overload
+def _get_good_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject: ...
+def _get_good_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> tuple[_GoodObject, ...] | _GoodObject | None:
     if obj is None:
         return None
     elif isinstance(obj, tuple):
