@@ -532,6 +532,7 @@ def register_record_class(cls):
 class DispatchBaseClass:
     # Declared without values so attribute lookups don't go through `__getattr__`.
 
+    Properties_: DispatchBaseClass
     CLSID: PyIID  # Set by makepy generated subclasses
     _prop_map_get_: dict[
         str,
