@@ -12,7 +12,7 @@ import sys
 import traceback
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from optparse import OptionParser
-from typing import TYPE_CHECKING, Any, Final, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Any, Final, TypeVar
 
 import pythoncom
 import win32api
@@ -21,6 +21,7 @@ from win32com.client import GetObject
 
 if TYPE_CHECKING:
     from _typeshed import StrOrBytesPath, StrPath, Unused
+    from typing_extensions import TypeAlias
 
 _T = TypeVar("_T")
 
@@ -737,7 +738,7 @@ def HandleCommandLine(
     conf_module_name: str | None = None,
     default_arg: str = "install",
     opt_parser: OptionParser | None = None,
-    custom_arg_handlers: dict[str, Callable[..., Unused]] = {},
+    custom_arg_handlers: Mapping[str, Callable[..., Unused]] = {},
 ) -> None:
     """Perform installation or removal of an ISAPI filter or extension.
 
@@ -776,7 +777,7 @@ def HandleCommandLine(
 
     # build a usage string if we don't have one.
     if not parser.get_usage():
-        all_handlers = standard_arguments | custom_arg_handlers
+        all_handlers = {**standard_arguments, **custom_arg_handlers}
         parser.set_usage(build_usage(all_handlers))
 
     # allow the user to use uninstall as a synonym for remove if it wasn't

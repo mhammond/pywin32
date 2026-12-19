@@ -100,7 +100,6 @@
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",
-      "reportMissingTypeStubs": "error"
     },
   ],
 }

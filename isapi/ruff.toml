@@ -1,4 +1,6 @@
 extend = "../ruff.toml"
+# Keep in sync with requires-python in pyproject.toml, Ruff does not infer it for nested configs
+target-version = "py39"
 [lint]
 extend-select = [
   "ANN002", # missing-type-args
