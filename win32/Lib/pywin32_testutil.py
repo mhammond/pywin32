@@ -164,11 +164,11 @@ non_admin_error_codes = {
 # If the tests are being run from the "installed" version, then these fixtures
 # probably don't exist - the test is "skipped".
 # But it's fatal if we think we might be running from a pywin32 source tree.
-def find_test_fixture(basename, extra_dir="."):
+def find_test_fixture(basename, *extra_dirs):
     # look for the test file in various places
     candidates = [
         os.path.dirname(sys.argv[0]),
-        extra_dir,
+        *extra_dirs,
         ".",
     ]
     for candidate in candidates:
@@ -192,6 +192,40 @@ def find_test_fixture(basename, extra_dir="."):
         raise RuntimeError(f"Can't find test fixture '{fname}'")
 
 
+def get_skip_reason(exc_val: BaseException | None) -> str | None:
+    """Why an exception raised by a test means "skipped" rather than "failed", None when it is a real error.
+
+    Translates a few 'well-known' exceptions: they come from the environment the tests run in.
+    """
+    # translate ERROR_ACCESS_DENIED for non-admin users to be skipped.
+    # (access denied errors for an admin user aren't expected.)
+    if (
+        isinstance(exc_val, pywintypes.error)
+        and exc_val.winerror in non_admin_error_codes
+        and not IsUserAnAdmin()
+    ):
+        return str(exc_val)
+    if (
+        isinstance(exc_val, pywintypes.com_error)
+        and exc_val.hresult == winerror.E_ACCESSDENIED
+        and not IsUserAnAdmin()
+    ):
+        return str(exc_val)
+    # and COM errors due to objects not being registered (the com test
+    # suite will attempt to catch this and handle it itself if the user
+    # is admin)
+    if isinstance(exc_val, pywintypes.com_error) and exc_val.hresult in {
+        winerror.CO_E_CLASSSTRING,
+        winerror.REGDB_E_CLASSNOTREG,
+        winerror.TYPE_E_LIBNOTREGISTERED,
+    }:
+        return str(exc_val)
+    # NotImplemented generally means the platform doesn't support the functionality.
+    if isinstance(exc_val, NotImplementedError):
+        return str(exc_val)
+    return None
+
+
 # The 'TestResult' subclass that records the failures and has the special
 # handling for the unittest.SkipTest exception.
 class TestResult(unittest.TextTestResult):
@@ -200,27 +234,9 @@ class TestResult(unittest.TextTestResult):
 
         Translate a couple of 'well-known' exceptions into 'skipped'
         """
-        exc_val = err[1]
-        # translate ERROR_ACCESS_DENIED for non-admin users to be skipped.
-        # (access denied errors for an admin user aren't expected.)
-        if (
-            isinstance(exc_val, pywintypes.error)
-            and exc_val.winerror in non_admin_error_codes
-            and not IsUserAnAdmin()
-        ):
-            return self.addSkip(test, str(exc_val))
-        # and COM errors due to objects not being registered (the com test
-        # suite will attempt to catch this and handle it itself if the user
-        # is admin)
-        elif isinstance(exc_val, pywintypes.com_error) and exc_val.hresult in {
-            winerror.CO_E_CLASSSTRING,
-            winerror.REGDB_E_CLASSNOTREG,
-            winerror.TYPE_E_LIBNOTREGISTERED,
-        }:
-            return self.addSkip(test, str(exc_val))
-        # NotImplemented generally means the platform doesn't support the functionality.
-        elif isinstance(exc_val, NotImplementedError):
-            return self.addSkip(test, str(exc_val))
+        skip_reason = get_skip_reason(err[1])
+        if skip_reason is not None:
+            return self.addSkip(test, skip_reason)
 
         super().addError(test, err)
 

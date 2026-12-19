@@ -22,7 +22,9 @@ class XSLT(win32com.test.util.TestCase):
         cmd = (
             "cscript //nologo testxslt.js doesnt_matter.xml testxslt.xsl " + output_name
         )
-        win32com.test.util.ExecuteShellCommand(cmd, self)
+        win32com.test.util.ExecuteShellCommand(
+            cmd, self, cwd=os.path.dirname(os.path.abspath(__file__))
+        )
         try:
             with open(output_name) as f:
                 got = f.read()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import unittest
 from collections.abc import Iterator
 from typing import Any
@@ -86,7 +87,7 @@ def open_windows_certstore(store_name: str, store_location: str) -> Iterator[Any
 
 class TestCerts(unittest.TestCase):
     def readCertFile(self, file_name):
-        with open(find_test_fixture(file_name), "rb") as f:
+        with open(find_test_fixture(file_name, os.path.dirname(__file__)), "rb") as f:
             buf = bytearray(f.read())
             return win32crypt.CryptQueryObject(
                 CERT_QUERY_OBJECT_BLOB,
@@ -105,7 +106,7 @@ class TestCerts(unittest.TestCase):
         filename = "win32crypt_testcert_base64.cer"
         cert = win32crypt.CryptQueryObject(
             CERT_QUERY_OBJECT_FILE,
-            find_test_fixture(filename),
+            find_test_fixture(filename, os.path.dirname(__file__)),
             CERT_QUERY_CONTENT_FLAG_CERT,
             CERT_QUERY_FORMAT_FLAG_ALL,
             0,

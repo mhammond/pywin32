@@ -307,7 +307,7 @@ class DirectSoundTest(unittest.TestCase):
             os.path.dirname(sys.argv[0]), "../../win32comext/directsound/test"
         )
 
-        fname = find_test_fixture("01-Intro.wav", extra)
+        fname = find_test_fixture("01-Intro.wav", extra, os.path.dirname(__file__))
 
         with open(fname, "rb") as f:
             hdr = f.read(WAV_HEADER_SIZE)

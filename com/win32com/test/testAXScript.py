@@ -23,7 +23,7 @@ class AXScript(win32com.test.util.TestCase):
         file = win32api.GetFullPathName(
             os.path.join(next(iter(win32com.axscript.__path__)), "test\\testHost.py")
         )
-        cmd = f'{win32api.GetModuleFileName(0)} "{file}"'
+        cmd = f'"{sys.executable}" "{file}"'
         if verbose:
             print("Testing Python Scripting host")
         win32com.test.util.ExecuteShellCommand(cmd, self)

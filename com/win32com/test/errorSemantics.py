@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import logging
+from unittest import mock
 
 import pythoncom
 import win32com
@@ -201,34 +202,34 @@ def testLogger():
     handler.setFormatter(formatter)
     log = logging.getLogger("win32com_test")
     log.addHandler(handler)
-    win32com.logger = log
-    # Now throw some exceptions!
-    # Native interfaces
-    com_server = wrap(TestServer(), pythoncom.IID_IStream)
-    try:
-        com_server.Commit(0)
-        raise AssertionError("should have failed")
-    except pythoncom.error as exc:
-        # `excepinfo` is a tuple with elt 2 being the traceback we captured.
-        message = exc.excepinfo[2]
-        assert message.endswith("Exception: \U0001f600\n")
-    assert handler.num_emits == 1, handler.num_emits
-    assert handler.last_record.startswith(
-        "pythoncom error: Unexpected exception in gateway method 'Commit'"
-    )
-    handler.reset()
+    with mock.patch.object(win32com, "logger", log, create=True):
+        # Now throw some exceptions!
+        # Native interfaces
+        com_server = wrap(TestServer(), pythoncom.IID_IStream)
+        try:
+            com_server.Commit(0)
+            raise AssertionError("should have failed")
+        except pythoncom.error as exc:
+            # `excepinfo` is a tuple with elt 2 being the traceback we captured.
+            message = exc.excepinfo[2]
+            assert message.endswith("Exception: \U0001f600\n")
+        assert handler.num_emits == 1, handler.num_emits
+        assert handler.last_record.startswith(
+            "pythoncom error: Unexpected exception in gateway method 'Commit'"
+        )
+        handler.reset()
 
-    # IDispatch
-    com_server = Dispatch(wrap(TestServer()))
-    try:
-        com_server.Commit(0)
-        raise AssertionError("should have failed")
-    except pythoncom.error as exc:
-        # `excepinfo` is a tuple with elt 2 being the traceback we captured.
-        message = exc.excepinfo[2]
-        assert message.endswith("Exception: \U0001f600\n")
-    assert handler.num_emits == 1, handler.num_emits
-    handler.reset()
+        # IDispatch
+        com_server = Dispatch(wrap(TestServer()))
+        try:
+            com_server.Commit(0)
+            raise AssertionError("should have failed")
+        except pythoncom.error as exc:
+            # `excepinfo` is a tuple with elt 2 being the traceback we captured.
+            message = exc.excepinfo[2]
+            assert message.endswith("Exception: \U0001f600\n")
+        assert handler.num_emits == 1, handler.num_emits
+        handler.reset()
 
 
 if __name__ == "__main__":

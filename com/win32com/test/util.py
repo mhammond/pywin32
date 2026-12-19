@@ -79,7 +79,8 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         # them the same way as "real" errors.
         raise pythoncom.com_error(winerror.CO_E_CLASSSTRING, msg, None, -1)
     # so theoretically we are able to register it.
-    cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
+    # Not `GetModuleFileName(0)`: in a virtual environment, that's the base Python, which may not have pywin32.
+    cmd = [sys.executable, filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
     result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
@@ -122,6 +123,7 @@ def ExecuteShellCommand(
     testcase,
     expected_output=None,  # Set to '' to check for nothing
     tracebacks_ok=False,  # OK if the output contains a t/b?
+    cwd=None,
 ):
     result = subprocess.run(
         cmd,
@@ -129,6 +131,7 @@ def ExecuteShellCommand(
         stderr=subprocess.STDOUT,
         text=True,
         errors="replace",
+        cwd=cwd,
     )
     output = result.stdout.strip()
 
@@ -261,24 +264,6 @@ class _CapturingFunctionTestCase(unittest.FunctionTestCase):  # , TestCaseMixin)
         if output.find("Traceback") >= 0:
             msg = "Test output contained a traceback\n---\n%s\n---" % output
             result.errors.append((self, msg))
-
-
-class ShellTestCase(unittest.TestCase):
-    def __init__(self, cmd, expected_output):
-        self.__cmd = cmd
-        self.__eo = expected_output
-        unittest.TestCase.__init__(self)
-
-    def runTest(self):
-        ExecuteShellCommand(self.__cmd, self, self.__eo)
-
-    def __str__(self):
-        max = 30
-        if len(self.__cmd) > max:
-            cmd_repr = self.__cmd[:max] + "..."
-        else:
-            cmd_repr = self.__cmd
-        return "exec: " + cmd_repr
 
 
 def testmain(*args, **kw):
