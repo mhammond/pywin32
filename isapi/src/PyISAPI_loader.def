@@ -1,0 +1,9 @@
+EXPORTS
+	HttpExtensionProc
+	GetExtensionVersion
+	TerminateExtension
+	GetFilterVersion
+	HttpFilterProc
+	TerminateFilter
+	PyISAPISetOptions
+	WriteEventLogMessage

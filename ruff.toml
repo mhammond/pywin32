@@ -71,7 +71,6 @@ extend-ignore = [
 "__init__.py" = ["PLC0414"]
 # TODO: Still lots of manual fixes needed
 # UP031: Use format specifiers instead of percent format
-"setup.py" = ["UP031"]
 "AutoDuck/*.py" = ["UP031"]
 "isapi/{install,samples/*,test/*}.py" = ["UP031"]
 "pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
@@ -117,11 +116,4 @@ combine-as-imports = true
 # Because pywin32 has a mix of relative and absolute imports, with undetectable first-party c-extensions
 # This makes import grouping more consistent
 detect-same-package = false
-known-third-party = [
-  "__main__",
-  # This forces distutils imports to always be after setuptools
-  # setuptools must be imported before distutils because it monkey-patches it.
-  # distutils is also removed in Python 3.12 and deprecated with setuptools
-  "distutils",
-]
-extra-standard-library = ["setuptools"]
+known-third-party = ["__main__"]

@@ -1,13 +1,10 @@
 [build-system]
-requires = [
-  "setuptools >=77.0.3", # made PEP-639 license deprecations introduced by 77.0.0 into warnings rather than errors
-  "setuptools >=84.0.0; python_version >= '3.10'", # required for compiler initialization compatibility; setuptools 83 and msys2 dropped support for Python 3.9
-]
-build-backend = "setuptools.build_meta"
+requires = ["meson-python >=0.19.0", "meson >=1.10.0"]
+build-backend = "mesonpy"
 
 [project]
 name = "pywin32"
-# Build number. Static, so uv resolves the project without building it.
+# The build number. Static, so uv can resolve the project without building it.
 # For a release, see the "Release process" in README.md
 version = "312.1"
 description = "Python for Windows Extensions"
@@ -65,15 +62,15 @@ Bugs = "https://github.com/mhammond/pywin32/issues"
 "Mailing List" = "https://mail.python.org/mailman/listinfo/python-win32"
 
 # Shortcuts `python -m win32.scripts.some_script` to just `some_script`.
-# The scripts themselves are also installed as data files, see setup.py.
+# The scripts themselves are also installed, see meson.build.
 [project.scripts]
 pywin32_postinstall = "win32.scripts.pywin32_postinstall:main"
 pywin32_testall = "win32.scripts.pywin32_testall:main"
 
-[tool.setuptools]
-# Defaults to true with a [project] table, which would ship every C++ source and header found in package folders.
-# Non-Python files are installed explicitly through data_files in setup.py instead.
-include-package-data = false
+[tool.meson-python.args]
+# Leaves out the import libraries Meson installs next to each DLL ("devel").
+# pywin32 ships copies under the names its headers ask for ("pywin32-devel").
+install = ["--tags=runtime,python-runtime,pywin32-devel"]
 
 [dependency-groups]
 checkers = [ # Also used by .pre-commit-config.yaml
@@ -81,8 +78,6 @@ checkers = [ # Also used by .pre-commit-config.yaml
   "ruff ==0.17.*",
 ]
 type-checkers = [
-  "setuptools >=83.0.0; python_version >= '3.10'", # setuptools/_distutils vendor is py.typed
-  "types-setuptools",
   "PyOpenGL",
   "numpy >=1.20", # First py.typed version
   "mypy ==1.16.*",

@@ -38,7 +38,6 @@ jobs:
               - ".github/workflows/install-adodbapi-drivers.py"
               - ".github/workflows/main.yml"
               - "pyproject.toml"
-              - "setup.py"
               - "adodbapi/**"
               - "com/win32com/client/**"
               # VARIANT conversions (dates, decimals, currency, binary SAFEARRAYs)
@@ -51,7 +50,9 @@ jobs:
             native:
               - ".github/workflows/main.yml"
               - "pyproject.toml"
-              - "setup.py"
+              - "**/meson.build"
+              - "meson.options"
+              - "build_tools/**"
               - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
 
   test:
@@ -68,11 +69,6 @@ jobs:
           - os: windows-2022
           - python-architecture: arm64
             os: windows-11-arm
-          # Keep setup.py's serial-compile fallback exercised on the fastest job,
-          # so it doesn't rot. Every other job builds with one cl.exe/gcc per CPU.
-          - python-version: "3.15"
-            python-architecture: x64
-            build-jobs: 1
         exclude:
           # actions/setup-python does not provide prebuilt arm64 Python before 3.11
           - python-architecture: arm64
@@ -82,8 +78,6 @@ jobs:
     env:
       # https://docs.python.org/3/library/devmode.html#effects-of-the-python-development-mode
       PYTHONDEVMODE: 1
-      # Empty on every job but the one that pins it, which setup.py reads as "unset".
-      PYWIN32_BUILD_JOBS: ${{ matrix.build-jobs }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,6 +89,10 @@ jobs:
           architecture: ${{ matrix.python-architecture }}
           check-latest: true
           allow-prereleases: true
+
+      - name: Set up MSVC
+        # x86 builds use the x64-hosted compiler
+        run: python build_tools/msvc_env.py ${{ matrix.python-architecture == 'x86' && 'x64_x86' || matrix.python-architecture }}
 
       - name: Build and install
         run: pip install . -v --user
@@ -131,12 +129,7 @@ jobs:
         #
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        shell: cmd
-        run: |
-          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
-          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
-          #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
@@ -181,11 +174,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
 
-      - name: Obtain ARM64 library files
+      - name: Obtain ARM64 library files and Meson cross file
         run: python .github\workflows\download-arm64-libs.py ./arm64libs
 
+      - name: Set up MSVC
+        run: python build_tools/msvc_env.py x64_arm64
+
       - name: Build wheels
-        run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
+        run: |
+          uv build --wheel "--config-setting=setup-args=--cross-file=$PWD/arm64libs/cross-arm64.ini"
+          # On Windows, sysconfig ignores _PYTHON_HOST_PLATFORM, so meson-python tags the wheel for the build machine
+          uvx --from wheel==0.48.0 wheel tags --platform-tag=win_arm64 --remove (Get-Item dist/*.whl)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -230,7 +229,7 @@ jobs:
     needs: changes
     # Only builds, never tests, so pull requests that leave native sources alone can't break it.
     if: ${{ needs.changes.outputs.native == 'true' }}
-    runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
+    runs-on: ${{ matrix.sys == 'clangarm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
     defaults:
       run:
@@ -241,12 +240,12 @@ jobs:
         # https://www.msys2.org/docs/environments/#overview
         include:
           # Using legacy environments (MSVCRT) as long as we support Windows 8.1
-          - { sys: mingw64, env: x86_64, plat-name: win-amd64 }
-          - { sys: mingw32, env: i686, plat-name: win32 }
+          - { sys: mingw64, env: x86_64 }
+          - { sys: mingw32, env: i686 }
           # Modern environment (Windows 10 / Windows Server 2016)
-          # - { sys: ucrt64, env: ucrt-x86_64, plat-name: win-amd64 }
+          # - { sys: ucrt64, env: ucrt-x86_64 }
           # ARM only available using Clang
-          - { sys: clangarm64, env: clang-aarch64, plat-name: win-arm64 }
+          - { sys: clangarm64, env: clang-aarch64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
@@ -257,15 +256,13 @@ jobs:
             mingw-w64-${{matrix.env}}-cc
             mingw-w64-${{matrix.env}}-python
             mingw-w64-${{matrix.env}}-python-build
+            mingw-w64-${{matrix.env}}-ninja
             ${{ startsWith(matrix.env, 'clang-') && 'binutils' || '' }}
 
-      - name: Build and install
-        # Having to specify plat-name here is definitely hacky, not sure why setuptools fails with
-        # error: --plat-name must be one of ('win32', 'win-amd64', 'win-arm32', 'win-arm64')
-        #
+      - name: Build
         # We don't actually need wheels, but this causes a direct-from-source build,
         # so we can reference files that wouldn't be copied in a temp sdist folder
-        run: python -m build --wheel -v --config-setting=--build-option="build_ext --plat-name=${{matrix.plat-name}} build --plat-name=${{matrix.plat-name}} bdist_wheel --plat-name=${{matrix.plat-name}}"
+        run: python -m build --wheel -v
 
   # This job can be run locally by running `pre-commit run`
   checkers:

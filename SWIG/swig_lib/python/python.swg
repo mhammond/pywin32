@@ -19,16 +19,9 @@
 #include "Python.h"
 
 /* Definitions for Windows/Unix exporting */
-#if defined(__WIN32__)
-#   if defined(_MSC_VER)
+/* Backport of upstream SWIG 1.3.25's SWIGEXPORT: compilers predefine _WIN32, not __WIN32__ */
+#if defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
 #	define SWIGEXPORT(a,b) __declspec(dllexport) a b
-#   else
-#	if defined(__BORLANDC__)
-#	    define SWIGEXPORT(a,b) a _export b
-#	else
-#	    define SWIGEXPORT(a,b) a b
-#	endif
-#   endif
 #else
 #   define SWIGEXPORT(a,b) a b
 #endif
