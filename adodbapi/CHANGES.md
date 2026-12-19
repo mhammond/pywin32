@@ -4,7 +4,7 @@
 ## 2.7.0
 
 * This copy of adodbapi is part of pywin32 and runs on CPython 3.9 or later. Its version numbers start at 2.7 to keep them apart from the IronPython releases on PyPI, which continue the 2.6.x line.
-* Type annotations throughout, checked by mypy and pyright.
+* Type annotations added, checked by mypy and pyright.
 
 ## 2.6.2
 
