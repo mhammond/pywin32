@@ -4,6 +4,7 @@ import glob
 import optparse
 import os
 import struct
+from typing import Final
 
 from _win32verstamp_pywin32ctypes import (
     BeginUpdateResource,
@@ -11,12 +12,12 @@ from _win32verstamp_pywin32ctypes import (
     UpdateResource,
 )
 
-VS_FFI_SIGNATURE = -17890115  # 0xFEEF04BD
-VS_FFI_STRUCVERSION = 0x00010000
-VS_FFI_FILEFLAGSMASK = 0x0000003F
-VOS_NT_WINDOWS32 = 0x00040004
+VS_FFI_SIGNATURE: Final = -17890115  # 0xFEEF04BD
+VS_FFI_STRUCVERSION: Final = 0x00010000
+VS_FFI_FILEFLAGSMASK: Final = 0x0000003F
+VOS_NT_WINDOWS32: Final = 0x00040004
 
-null_byte = b"\0"
+null_byte: Final = b"\0"
 
 
 #
@@ -34,7 +35,7 @@ def file_type(is_dll) -> int:
     return 1  # VFT_APP
 
 
-def VS_FIXEDFILEINFO(maj, min, sub, build, debug=0, is_dll=1):
+def VS_FIXEDFILEINFO(maj, min, sub, build, debug: bool = False, is_dll: bool = True):
     return struct.pack(
         "lllllllllllll",
         VS_FFI_SIGNATURE,  # dwSignature
@@ -58,7 +59,7 @@ def nullterm(s):
     return (str(s) + "\0").encode("utf-16le")
 
 
-def pad32(s, extra=2):
+def pad32(s, extra: int = 2):
     # extra is normally 2 to deal with wLength
     l = 4 - ((len(s) + extra) & 3)
     if l < 4:
@@ -113,7 +114,9 @@ def VarFileInfo(data):
     return addlen(result)
 
 
-def VS_VERSION_INFO(maj, min, sub, build, sdata, vdata, debug=0, is_dll=1):
+def VS_VERSION_INFO(
+    maj, min, sub, build, sdata, vdata, debug: bool = False, is_dll: bool = True
+):
     ffi = VS_FIXEDFILEINFO(maj, min, sub, build, debug, is_dll)
     result = struct.pack("hh", len(ffi), 0)  # wValueLength, wType
     result += nullterm("VS_VERSION_INFO")
@@ -173,9 +176,9 @@ def stamp(pathname, options) -> None:
             sdata[k] = ""
     vs = VS_VERSION_INFO(vmaj, vmin, vsub, vbuild, sdata, vdata, is_debug, is_dll)
 
-    h = BeginUpdateResource(pathname, 0)
+    h = BeginUpdateResource(pathname, False)
     UpdateResource(h, 16, 1, vs)
-    EndUpdateResource(h, 0)
+    EndUpdateResource(h, False)
 
     if options.verbose:
         print("Stamped:", pathname)

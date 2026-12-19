@@ -125,9 +125,12 @@ if you use it, you accept the risk of using it, etceteras.
 
 # Feb 12, 98 - MH added "rawaddcounter" so caller can get exception details.
 
+from __future__ import annotations
+
 import _thread
 import copy
 import time
+from typing import Literal
 
 import win32api
 import win32pdh
@@ -163,17 +166,17 @@ class BaseQuery:
         elements with which your query deals (and thereby avoid the
         overhead of unpickling the class).
         """
-        self.counters = []
+        self.counters: list[int] = []
         if paths:
             self.paths = paths
         else:
             self.paths = []
         self._base = None
         self.active = 0
-        self.curpaths = []
+        self.curpaths: list[str] = []
 
     def addcounterbybrowsing(
-        self, flags=win32pdh.PERF_DETAIL_WIZARD, windowtitle="Python Browser"
+        self, flags=win32pdh.PERF_DETAIL_WIZARD, windowtitle: str = "Python Browser"
     ) -> None:
         """
         Adds possibly multiple paths to the paths attribute of the query,
@@ -190,7 +193,12 @@ class BaseQuery:
         win32pdh.BrowseCounters(None, 0, self.paths.append, flags, windowtitle)
 
     def rawaddcounter(
-        self, object, counter, instance=None, inum=-1, machine=None
+        self,
+        object,
+        counter,
+        instance=None,
+        inum: int = -1,
+        machine=None,
     ) -> None:
         """
         Adds a single counter path, without catching any exceptions.
@@ -202,7 +210,14 @@ class BaseQuery:
         )
         self.paths.append(path)
 
-    def addcounter(self, object, counter, instance=None, inum=-1, machine=None) -> int:
+    def addcounter(
+        self,
+        object,
+        counter,
+        instance=None,
+        inum: int = -1,
+        machine=None,
+    ) -> int:
         """
         Adds a single counter path to the paths attribute.  Normally
         this will be called by a child class' speciality functions,
@@ -223,7 +238,7 @@ class BaseQuery:
         else:
             return -1
 
-    def open(self) -> int:
+    def open(self) -> bool | Literal[0, 1] | None:
         """
         Build the base query object for this wrapper,
         then add all of the counters required for the query.
@@ -364,7 +379,7 @@ class Query(BaseQuery):
         elements with which your query deals (and thereby avoid the
         overhead of unpickling the class).
         """
-        self.volatilecounters = []
+        self.volatilecounters: list[tuple[str, str, str | None, str, int]] = []
         BaseQuery.__init__(*(self,) + args, **namedargs)
 
     def addperfcounter(self, object, counter, machine=None) -> None:
@@ -390,8 +405,8 @@ class Query(BaseQuery):
         object,
         counter,
         machine=None,
-        objtype="Process",
-        volatile=1,
+        objtype: str = "Process",
+        volatile: bool = True,
         format=win32pdh.PDH_FMT_LONG,
     ) -> None:
         """
@@ -421,9 +436,9 @@ class Query(BaseQuery):
         object,
         counter,
         machine=None,
-        objtype="Process",
+        objtype: str = "Process",
         format=win32pdh.PDH_FMT_LONG,
-    ):
+    ) -> list[str]:
         """
         ### Not an end-user function
         Calculate the paths for an instance object. Should alter
@@ -465,7 +480,7 @@ class Query(BaseQuery):
         # do all the normal opening stuff, self._base is now the query object
         BaseQuery.open(*(self,) + args, **namedargs)
         # should rewrite getinstpaths to take a single tuple
-        paths = []
+        paths: list[str] = []
         for tup in self.volatilecounters:
             paths[len(paths) :] = self.getinstpaths(*tup)
         for path in paths:
@@ -477,7 +492,7 @@ class Query(BaseQuery):
             except win32api.error:
                 pass  # again, what to do with a malformed path???
 
-    def collectdatafor(self, totalperiod, period=1) -> None:
+    def collectdatafor(self, totalperiod, period: int = 1) -> None:
         """
         Non-threaded collection of performance data:
         This method allows you to specify the total period for which you would
@@ -499,7 +514,7 @@ class Query(BaseQuery):
         finally:
             self.close()
 
-    def collectdatawhile(self, period=1) -> None:
+    def collectdatawhile(self, period: int = 1) -> None:
         """
         Threaded collection of performance data:
         This method sets up a simple semaphore system for signalling
@@ -521,7 +536,7 @@ class Query(BaseQuery):
                 query.curresults
                 query.curpaths
         """
-        self.collectdatawhile_active = 1
+        self.collectdatawhile_active = True
         _thread.start_new_thread(self.collectdatawhile_slave, (period,))
 
     def collectdatawhile_stop(self) -> None:
@@ -529,7 +544,7 @@ class Query(BaseQuery):
         Signals the collectdatawhile slave thread to stop collecting data
         on the next logging iteration.
         """
-        self.collectdatawhile_active = 0
+        self.collectdatawhile_active = False
 
     def collectdatawhile_slave(self, period) -> None:
         """

@@ -11,7 +11,7 @@ import importlib.machinery
 import os
 import sys
 import warnings
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import ClassVar
 
 import pywintypes
@@ -213,7 +213,7 @@ def InstallService(
     displayName,
     startType=None,
     errorControl=None,
-    bRunInteractive=0,
+    bRunInteractive: bool = False,
     serviceDeps=None,
     userName=None,
     password=None,
@@ -282,7 +282,7 @@ def ChangeServiceConfig(
     serviceName,
     startType=None,
     errorControl=None,
-    bRunInteractive=0,
+    bRunInteractive: bool = False,
     serviceDeps=None,
     userName=None,
     password=None,
@@ -517,7 +517,7 @@ def __StopServiceWithTimeout(hs, waitSecs=30):
         )
 
 
-def StopServiceWithDeps(serviceName, machine=None, waitSecs=30) -> None:
+def StopServiceWithDeps(serviceName, machine=None, waitSecs: int = 30) -> None:
     # Stop a service recursively looking for dependant services
     hscm = win32service.OpenSCManager(machine, None, win32service.SC_MANAGER_ALL_ACCESS)
     try:
@@ -557,7 +557,12 @@ def StartService(serviceName, args=None, machine=None) -> None:
         win32service.CloseServiceHandle(hscm)
 
 
-def RestartService(serviceName, args=None, waitSeconds=30, machine=None) -> None:
+def RestartService(
+    serviceName,
+    args=None,
+    waitSeconds: int = 30,
+    machine=None,
+) -> None:
     """Stop the service, and then start it again (with some tolerance for allowing it to stop.)"""
     try:
         StopService(serviceName, machine)
@@ -576,6 +581,9 @@ def RestartService(serviceName, args=None, waitSeconds=30, machine=None) -> None
             win32api.Sleep(1000)
     else:
         print("Gave up waiting for the old service to stop!")
+
+
+g_debugService: ServiceFramework | None = None
 
 
 def _DebugCtrlHandler(evt):
@@ -677,10 +685,10 @@ def usage() -> None:
 
 
 def HandleCommandLine(
-    cls,
+    cls: type[ServiceFramework],
     serviceClassString=None,
-    argv=None,
-    customInstallOptions="",
+    argv: Sequence[str] | None = None,
+    customInstallOptions: str = "",
     customOptionHandler=None,
 ):
     """Utility function allowing services to process the command line.
@@ -729,7 +737,7 @@ def HandleCommandLine(
     perfMonIni = perfMonDll = None
     startup = None
     delayedstart = None
-    interactive = None
+    interactive = False
     waitSecs = 0
     for opt, val in opts:
         if opt == "--username":
@@ -741,7 +749,7 @@ def HandleCommandLine(
         elif opt == "--perfmondll":
             perfMonDll = val
         elif opt == "--interactive":
-            interactive = 1
+            interactive = True
         elif opt == "--startup":
             map = {
                 "manual": win32service.SERVICE_DEMAND_START,
@@ -968,7 +976,7 @@ class ServiceFramework:
     """Defaults to no arguments"""
     _svc_description_: ClassVar[str | None] = None
 
-    def __init__(self, args) -> None:
+    def __init__(self, args: Sequence[str]) -> None:
         import servicemanager
 
         self.ssh = servicemanager.RegisterServiceCtrlHandler(
@@ -991,7 +999,11 @@ class ServiceFramework:
         return accepted
 
     def ReportServiceStatus(
-        self, serviceStatus, waitHint=5000, win32ExitCode=0, svcExitCode=0
+        self,
+        serviceStatus,
+        waitHint: int = 5000,
+        win32ExitCode: int = 0,
+        svcExitCode: int = 0,
     ) -> None:
         if self.ssh is None:  # Debugging!
             return

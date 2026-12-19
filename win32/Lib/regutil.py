@@ -1,9 +1,15 @@
 # Some registry helpers.
+from __future__ import annotations
+
 import os
 import sys
+from typing import TYPE_CHECKING
 
 import win32api
 import win32con
+
+if TYPE_CHECKING:
+    from typing_extensions import LiteralString
 
 # A .py file has a CLSID associated with it (why? - dunno!)
 CLSIDPyFile = "{b51df050-06ae-11cf-ad3b-524153480001}"
@@ -54,7 +60,7 @@ def SetRegistryDefaultValue(subKey, value, rootkey=None) -> None:
     win32api.RegSetValue(rootkey, subKey, typeId, value)
 
 
-def GetAppPathsKey() -> str:
+def GetAppPathsKey() -> LiteralString:
     return "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
 
 
@@ -186,7 +192,9 @@ def GetRegisteredHelpFile(helpDesc):
     return None
 
 
-def RegisterHelpFile(helpFile, helpPath, helpDesc=None, bCheckFile=1) -> None:
+def RegisterHelpFile(
+    helpFile, helpPath, helpDesc=None, bCheckFile: bool = True
+) -> None:
     """Register a help file in the registry.
 
       Note that this used to support writing to the Windows Help

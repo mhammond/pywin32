@@ -144,7 +144,7 @@ def CheckRegisteredModules(verbose) -> None:
         return
 
 
-def CheckRegistry(verbose=0) -> None:
+def CheckRegistry(verbose: bool = False) -> None:
     # check the registered modules
     if verbose and "pythonpath" in os.environ:
         print("Warning - PythonPath in environment - please check it!")
@@ -157,8 +157,5 @@ def CheckRegistry(verbose=0) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "-q":
-        verbose = 0
-    else:
-        verbose = 1
+    verbose = not (len(sys.argv) > 1 and sys.argv[1] == "-q")
     CheckRegistry(verbose)

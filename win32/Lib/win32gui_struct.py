@@ -27,22 +27,24 @@
 # win32gui (ie, the Pack* functions) - but doesn't make as much sense for
 # the Unpack* functions, where the aim is user convenience.
 
+# Bare generics are intentional: 'extras' lists only keep objects alive for the buffer,
+# so their item type is of no use to callers. The 'pt' tuples are still incomplete.
+# mypy: disable-error-code="type-arg"
+
+from __future__ import annotations
+
 import array
 import struct
 import sys
-from collections import namedtuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import commctrl
 import pywintypes
 import win32con
 import win32gui
 
-
-def _MakeResult(names_str, values):
-    names = names_str.split()
-    # TODO: Dynamic namedtuple. This could be made static, also exposing the types
-    nt = namedtuple(names[0], names[1:])  # noqa: PYI024
-    return nt(*values)
+if TYPE_CHECKING:
+    from _typeshed import Incomplete, ReadableBuffer
 
 
 is64bit = "64 bit" in sys.version
@@ -69,13 +71,33 @@ def _make_empty_text_buffer(cch):
 
 
 # Generic WM_NOTIFY unpacking
-def UnpackWMNOTIFY(lparam):
+class WMNOTIFY(NamedTuple):
+    hwndFrom: Incomplete
+    idFrom: Incomplete
+    code: Incomplete
+
+
+def UnpackWMNOTIFY(lparam: int) -> WMNOTIFY:
     format = "PPi"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
-    return _MakeResult("WMNOTIFY hwndFrom idFrom code", struct.unpack(format, buf))
+    return WMNOTIFY(*struct.unpack(format, buf))
 
 
-def UnpackNMITEMACTIVATE(lparam):
+class NMITEMACTIVATE(NamedTuple):
+    hwndFrom: Incomplete
+    idFrom: Incomplete
+    code: Incomplete
+    iItem: Incomplete
+    iSubItem: Incomplete
+    uNewState: Incomplete
+    uOldState: Incomplete
+    uChanged: Incomplete
+    actionx: Incomplete
+    actiony: Incomplete
+    lParam: Incomplete
+
+
+def UnpackNMITEMACTIVATE(lparam) -> NMITEMACTIVATE:
     format = _nmhdr_fmt + _nmhdr_align_padding
     if is64bit:
         # the struct module doesn't handle this correctly as some of the items
@@ -84,10 +106,7 @@ def UnpackNMITEMACTIVATE(lparam):
     else:
         format += "iiiiiiiP"
     buf = win32gui.PyMakeBuffer(struct.calcsize(format), lparam)
-    return _MakeResult(
-        "NMITEMACTIVATE hwndFrom idFrom code iItem iSubItem uNewState uOldState uChanged actionx actiony lParam",
-        struct.unpack(format, buf),
-    )
+    return NMITEMACTIVATE(*struct.unpack(format, buf))
 
 
 # MENUITEMINFO struct
@@ -110,7 +129,7 @@ def PackMENUITEMINFO(
     text=None,
     hbmpItem=None,
     dwTypeData=None,
-):
+) -> tuple[array.array[int], list]:
     # 'extras' are objects the caller must keep a reference to (as their
     # memory is used) for the lifetime of the INFO item.
     extras = []
@@ -194,7 +213,19 @@ def PackMENUITEMINFO(
     return array.array("b", item), extras
 
 
-def UnpackMENUITEMINFO(s):
+class MENUITEMINFO(NamedTuple):
+    fType: int | None
+    fState: int | None
+    wID: int | None
+    hSubMenu: int | None
+    hbmpChecked: int | None
+    hbmpUnchecked: int | None
+    dwItemData: int | None
+    text: str | None
+    hbmpItem: int | None
+
+
+def UnpackMENUITEMINFO(s: ReadableBuffer) -> MENUITEMINFO:
     (
         cb,
         fMask,
@@ -209,7 +240,7 @@ def UnpackMENUITEMINFO(s):
         cch,
         hbmpItem,
     ) = struct.unpack(_menuiteminfo_fmt, s)
-    assert cb == len(s)
+    assert cb == struct.calcsize(_menuiteminfo_fmt)
     if fMask & win32con.MIIM_FTYPE == 0:
         fType = None
     if fMask & win32con.MIIM_STATE == 0:
@@ -228,24 +259,22 @@ def UnpackMENUITEMINFO(s):
         text = win32gui.PyGetString(lptext, cch)
     else:
         text = None
-    return _MakeResult(
-        "MENUITEMINFO fType fState wID hSubMenu hbmpChecked "
-        "hbmpUnchecked dwItemData text hbmpItem",
-        (
-            fType,
-            fState,
-            wID,
-            hSubMenu,
-            hbmpChecked,
-            hbmpUnchecked,
-            dwItemData,
-            text,
-            hbmpItem,
-        ),
+    return MENUITEMINFO(
+        fType,
+        fState,
+        wID,
+        hSubMenu,
+        hbmpChecked,
+        hbmpUnchecked,
+        dwItemData,
+        text,
+        hbmpItem,
     )
 
 
-def EmptyMENUITEMINFO(mask=None, text_buf_size=512):
+def EmptyMENUITEMINFO(
+    mask=None, text_buf_size: int = 512
+) -> tuple[array.array[int], list[array.array[int]]]:
     # text_buf_size is number of *characters* - not necessarily no of bytes.
     extra = []
     if mask is None:
@@ -299,8 +328,8 @@ def PackMENUINFO(
     hbrBack=None,
     dwContextHelpID=None,
     dwMenuData=None,
-    fMask=0,
-):
+    fMask: int = 0,
+) -> array.array[int]:
     if dwStyle is None:
         dwStyle = 0
     else:
@@ -335,11 +364,19 @@ def PackMENUINFO(
     return array.array("b", item)
 
 
-def UnpackMENUINFO(s):
+class MENUINFO(NamedTuple):
+    dwStyle: Incomplete | None
+    cyMax: Incomplete | None
+    hbrBack: Incomplete | None
+    dwContextHelpID: Incomplete | None
+    dwMenuData: Incomplete | None
+
+
+def UnpackMENUINFO(s: ReadableBuffer) -> MENUINFO:
     (cb, fMask, dwStyle, cyMax, hbrBack, dwContextHelpID, dwMenuData) = struct.unpack(
         _menuinfo_fmt, s
     )
-    assert cb == len(s)
+    assert cb == struct.calcsize(_menuinfo_fmt)
     if fMask & win32con.MIM_STYLE == 0:
         dwStyle = None
     if fMask & win32con.MIM_MAXHEIGHT == 0:
@@ -350,13 +387,10 @@ def UnpackMENUINFO(s):
         dwContextHelpID = None
     if fMask & win32con.MIM_MENUDATA == 0:
         dwMenuData = None
-    return _MakeResult(
-        "MENUINFO dwStyle cyMax hbrBack dwContextHelpID dwMenuData",
-        (dwStyle, cyMax, hbrBack, dwContextHelpID, dwMenuData),
-    )
+    return MENUINFO(dwStyle, cyMax, hbrBack, dwContextHelpID, dwMenuData)
 
 
-def EmptyMENUINFO(mask=None):
+def EmptyMENUINFO(mask=None) -> array.array[int]:
     if mask is None:
         mask = (
             win32con.MIM_STYLE
@@ -406,14 +440,16 @@ def _GetMaskAndVal(val, default, mask, flag):
         return mask, val
 
 
-def PackTVINSERTSTRUCT(parent, insertAfter, tvitem):
+def PackTVINSERTSTRUCT(parent, insertAfter, tvitem) -> tuple[bytes, list]:
     tvitem_buf, extra = PackTVITEM(*tvitem)
     tvitem_buf = tvitem_buf.tobytes()
     format = f"PP{len(tvitem_buf)}s"
     return struct.pack(format, parent, insertAfter, tvitem_buf), extra
 
 
-def PackTVITEM(hitem, state, stateMask, text, image, selimage, citems, param):
+def PackTVITEM(
+    hitem, state, stateMask, text, image, selimage, citems, param
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     mask = 0
     mask, hitem = _GetMaskAndVal(hitem, 0, mask, commctrl.TVIF_HANDLE)
@@ -449,7 +485,9 @@ def PackTVITEM(hitem, state, stateMask, text, image, selimage, citems, param):
 
 
 # Make a new buffer suitable for querying hitem's attributes.
-def EmptyTVITEM(hitem, mask=None, text_buf_size=512):
+def EmptyTVITEM(
+    hitem, mask=None, text_buf_size: int = 512
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     if mask is None:
         mask = (
@@ -473,7 +511,18 @@ def EmptyTVITEM(hitem, mask=None, text_buf_size=512):
     return array.array("b", buf), extra
 
 
-def UnpackTVITEM(buffer):
+class TVITEM(NamedTuple):
+    item_hItem: Incomplete
+    item_state: Incomplete | None
+    item_stateMask: Incomplete | None
+    text: Incomplete | None
+    item_image: Incomplete | None
+    item_selimage: Incomplete | None
+    item_cChildren: Incomplete | None
+    item_param: Incomplete | None
+
+
+def UnpackTVITEM(buffer: ReadableBuffer) -> TVITEM:
     (
         item_mask,
         item_hItem,
@@ -506,24 +555,29 @@ def UnpackTVITEM(buffer):
         text = win32gui.PyGetString(item_textptr)
     else:
         text = None
-    return _MakeResult(
-        "TVITEM item_hItem item_state item_stateMask "
-        "text item_image item_selimage item_cChildren item_param",
-        (
-            item_hItem,
-            item_state,
-            item_stateMask,
-            text,
-            item_image,
-            item_selimage,
-            item_cChildren,
-            item_param,
-        ),
+    return TVITEM(
+        item_hItem,
+        item_state,
+        item_stateMask,
+        text,
+        item_image,
+        item_selimage,
+        item_cChildren,
+        item_param,
     )
 
 
+class TVNOTIFY(NamedTuple):
+    hwndFrom: Incomplete
+    id: Incomplete
+    code: Incomplete
+    action: Incomplete
+    item_old: TVITEM
+    item_new: TVITEM
+
+
 # Unpack the lparm from a "TVNOTIFY" message
-def UnpackTVNOTIFY(lparam):
+def UnpackTVNOTIFY(lparam: int) -> TVNOTIFY:
     item_size = struct.calcsize(_tvitem_fmt)
     format = _nmhdr_fmt + _nmhdr_align_padding
     if is64bit:
@@ -535,19 +589,23 @@ def UnpackTVNOTIFY(lparam):
     hwndFrom, id, code, action, buf_old, buf_new = struct.unpack(format, buf)
     item_old = UnpackTVITEM(buf_old)
     item_new = UnpackTVITEM(buf_new)
-    return _MakeResult(
-        "TVNOTIFY hwndFrom id code action item_old item_new",
-        (hwndFrom, id, code, action, item_old, item_new),
-    )
+    return TVNOTIFY(hwndFrom, id, code, action, item_old, item_new)
 
 
-def UnpackTVDISPINFO(lparam):
+class TVDISPINFO(NamedTuple):
+    hwndFrom: Incomplete
+    id: Incomplete
+    code: Incomplete
+    item: TVITEM
+
+
+def UnpackTVDISPINFO(lparam: int) -> TVDISPINFO:
     item_size = struct.calcsize(_tvitem_fmt)
     format = f"PPi{item_size}s"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
     hwndFrom, id, code, buf_item = struct.unpack(format, buf)
     item = UnpackTVITEM(buf_item)
-    return _MakeResult("TVDISPINFO hwndFrom id code item", (hwndFrom, id, code, item))
+    return TVDISPINFO(hwndFrom, id, code, item)
 
 
 #
@@ -564,7 +622,7 @@ def PackLVITEM(
     image=None,
     param=None,
     indent=None,
-):
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     mask = 0
     # _GetMaskAndVal adds quite a bit of overhead to this function.
@@ -617,7 +675,18 @@ def PackLVITEM(
     return array.array("b", buf), extra
 
 
-def UnpackLVITEM(buffer):
+class LVITEM(NamedTuple):
+    item_item: Incomplete
+    item_subItem: Incomplete
+    item_state: Incomplete | None
+    item_stateMask: Incomplete | None
+    text: Incomplete | None
+    item_image: Incomplete | None
+    item_param: Incomplete | None
+    item_indent: Incomplete | None
+
+
+def UnpackLVITEM(buffer: ReadableBuffer) -> LVITEM:
     (
         item_mask,
         item_item,
@@ -646,33 +715,49 @@ def UnpackLVITEM(buffer):
         text = win32gui.PyGetString(item_textptr)
     else:
         text = None
-    return _MakeResult(
-        "LVITEM item_item item_subItem item_state "
-        "item_stateMask text item_image item_param item_indent",
-        (
-            item_item,
-            item_subItem,
-            item_state,
-            item_stateMask,
-            text,
-            item_image,
-            item_param,
-            item_indent,
-        ),
+    return LVITEM(
+        item_item,
+        item_subItem,
+        item_state,
+        item_stateMask,
+        text,
+        item_image,
+        item_param,
+        item_indent,
     )
 
 
+class LVDISPINFO(NamedTuple):
+    hwndFrom: Incomplete
+    id: Incomplete
+    code: Incomplete
+    item: LVITEM
+
+
 # Unpack an "LVNOTIFY" message
-def UnpackLVDISPINFO(lparam):
+def UnpackLVDISPINFO(lparam: int) -> LVDISPINFO:
     item_size = struct.calcsize(_lvitem_fmt)
     format = f"{_nmhdr_fmt}{_nmhdr_align_padding}{item_size}s"
     buf = win32gui.PyGetMemory(lparam, struct.calcsize(format))
     hwndFrom, id, code, buf_item = struct.unpack(format, buf)
     item = UnpackLVITEM(buf_item)
-    return _MakeResult("LVDISPINFO hwndFrom id code item", (hwndFrom, id, code, item))
+    return LVDISPINFO(hwndFrom, id, code, item)
 
 
-def UnpackLVNOTIFY(lparam):
+class LVNOTIFY(NamedTuple):
+    hwndFrom: Incomplete
+    id: Incomplete
+    code: Incomplete
+    item: Incomplete
+    subitem: Incomplete
+    newstate: Incomplete
+    oldstate: Incomplete
+    changed: Incomplete
+    pt: tuple
+    lparam: Incomplete
+
+
+def UnpackLVNOTIFY(lparam: int) -> LVNOTIFY:
     format = f"{_nmhdr_fmt}{_nmhdr_align_padding}7i"
     if is64bit:
         format += "xxxx"  # point needs padding.
@@ -691,26 +776,24 @@ def UnpackLVNOTIFY(lparam):
         pt_y,
         lparam,
     ) = struct.unpack(format, buf)
-    return _MakeResult(
-        "UnpackLVNOTIFY hwndFrom id code item subitem "
-        "newstate oldstate changed pt lparam",
-        (
-            hwndFrom,
-            id,
-            code,
-            item,
-            subitem,
-            newstate,
-            oldstate,
-            changed,
-            (pt_x, pt_y),
-            lparam,
-        ),
+    return LVNOTIFY(
+        hwndFrom,
+        id,
+        code,
+        item,
+        subitem,
+        newstate,
+        oldstate,
+        changed,
+        (pt_x, pt_y),
+        lparam,
     )
 
 
 # Make a new buffer suitable for querying an items attributes.
-def EmptyLVITEM(item, subitem, mask=None, text_buf_size=512):
+def EmptyLVITEM(
+    item, subitem, mask=None, text_buf_size: int = 512
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     if mask is None:
         mask = (
@@ -746,7 +829,14 @@ def EmptyLVITEM(item, subitem, mask=None, text_buf_size=512):
 _lvcolumn_fmt = "iiiPiiii"
 
 
-def PackLVCOLUMN(fmt=None, cx=None, text=None, subItem=None, image=None, order=None):
+def PackLVCOLUMN(
+    fmt=None,
+    cx=None,
+    text=None,
+    subItem=None,
+    image=None,
+    order=None,
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     mask = 0
     mask, fmt = _GetMaskAndVal(fmt, 0, mask, commctrl.LVCF_FMT)
@@ -768,7 +858,16 @@ def PackLVCOLUMN(fmt=None, cx=None, text=None, subItem=None, image=None, order=N
     return array.array("b", buf), extra
 
 
-def UnpackLVCOLUMN(lparam):
+class LVCOLUMN(NamedTuple):
+    fmt: Incomplete | None
+    cx: Incomplete | None
+    text: Incomplete | None
+    subItem: Incomplete | None
+    image: Incomplete | None
+    order: Incomplete | None
+
+
+def UnpackLVCOLUMN(lparam: ReadableBuffer) -> LVCOLUMN:
     mask, fmt, cx, text_addr, text_size, subItem, image, order = struct.unpack(
         _lvcolumn_fmt, lparam
     )
@@ -789,14 +888,11 @@ def UnpackLVCOLUMN(lparam):
         text = win32gui.PyGetString(text_addr)
     else:
         text = None
-    return _MakeResult(
-        "LVCOLUMN fmt cx text subItem image order",
-        (fmt, cx, text, subItem, image, order),
-    )
+    return LVCOLUMN(fmt, cx, text, subItem, image, order)
 
 
 # Make a new buffer suitable for querying an items attributes.
-def EmptyLVCOLUMN(mask=None, text_buf_size=512):
+def EmptyLVCOLUMN(mask=None, text_buf_size: int = 512) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     if mask is None:
         mask = (
@@ -818,23 +914,34 @@ def EmptyLVCOLUMN(mask=None, text_buf_size=512):
 
 
 # List view hit-test.
-def PackLVHITTEST(pt):
+def PackLVHITTEST(pt) -> tuple[array.array[int], None]:
     format = "iiiii"
     buf = struct.pack(format, pt[0], pt[1], 0, 0, 0)
     return array.array("b", buf), None
 
 
-def UnpackLVHITTEST(buf):
+class LVHITTEST(NamedTuple):
+    pt: tuple
+    flags: Incomplete
+    item: Incomplete
+    subitem: Incomplete
+
+
+def UnpackLVHITTEST(buf: ReadableBuffer) -> LVHITTEST:
     format = "iiiii"
     x, y, flags, item, subitem = struct.unpack(format, buf)
-    return _MakeResult(
-        "LVHITTEST pt flags item subitem", ((x, y), flags, item, subitem)
-    )
+    return LVHITTEST((x, y), flags, item, subitem)
 
 
 def PackHDITEM(
-    cxy=None, text=None, hbm=None, fmt=None, param=None, image=None, order=None
-):
+    cxy=None,
+    text=None,
+    hbm=None,
+    fmt=None,
+    param=None,
+    image=None,
+    order=None,
+) -> tuple[array.array[int], list]:
     extra = []  # objects we must keep references to
     mask = 0
     mask, cxy = _GetMaskAndVal(cxy, 0, mask, commctrl.HDI_HEIGHT)
@@ -865,7 +972,9 @@ def PackHDITEM(
 
 # Generic function for packing a DEV_BROADCAST_* structure - generally used
 # by the other PackDEV_BROADCAST_* functions in this module.
-def PackDEV_BROADCAST(devicetype, rest_fmt, rest_data, extra_data=b""):
+def PackDEV_BROADCAST(
+    devicetype, rest_fmt, rest_data, extra_data: bytes = b""
+) -> bytes:
     # It seems a requirement is 4 byte alignment, even for the 'BYTE data[1]'
     # field (eg, that would make DEV_BROADCAST_HANDLE 41 bytes, but we must
     # be 44.
@@ -878,11 +987,11 @@ def PackDEV_BROADCAST(devicetype, rest_fmt, rest_data, extra_data=b""):
 
 def PackDEV_BROADCAST_HANDLE(
     handle,
-    hdevnotify=0,
+    hdevnotify: int = 0,
     guid=b"\0" * 16,
-    name_offset=0,
+    name_offset: int = 0,
     data=b"\0",
-):
+) -> bytes:
     return PackDEV_BROADCAST(
         win32con.DBT_DEVTYP_HANDLE,
         "PP16sl",
@@ -891,19 +1000,19 @@ def PackDEV_BROADCAST_HANDLE(
     )
 
 
-def PackDEV_BROADCAST_VOLUME(unitmask, flags):
+def PackDEV_BROADCAST_VOLUME(unitmask, flags) -> bytes:
     return PackDEV_BROADCAST(win32con.DBT_DEVTYP_VOLUME, "II", (unitmask, flags))
 
 
-def PackDEV_BROADCAST_DEVICEINTERFACE(classguid, name=""):
+def PackDEV_BROADCAST_DEVICEINTERFACE(classguid, name: str = "") -> bytes:
     if not isinstance(name, str):
         raise TypeError("Must provide unicode for the name")
-    name = name.encode("utf-16le")
+    name_bytes = name.encode("utf-16le")
 
     # 16 bytes for the IID followed by \0 term'd string.
-    rest_fmt = f"16s{len(name)}s"
+    rest_fmt = f"16s{len(name_bytes)}s"
     # bytes(memoryview(iid)) hoops necessary to get the raw IID bytes.
-    rest_data = (bytes(memoryview(pywintypes.IID(classguid))), name)
+    rest_data = (bytes(memoryview(pywintypes.IID(classguid))), name_bytes)
     return PackDEV_BROADCAST(win32con.DBT_DEVTYP_DEVICEINTERFACE, rest_fmt, rest_data)
 
 
@@ -918,7 +1027,7 @@ class DEV_BROADCAST_INFO:
 
 
 # Support for unpacking the 'lparam'
-def UnpackDEV_BROADCAST(lparam):
+def UnpackDEV_BROADCAST(lparam: int) -> DEV_BROADCAST_INFO | None:
     if lparam == 0:
         return None
     hdr_format = "iii"
@@ -930,7 +1039,8 @@ def UnpackDEV_BROADCAST(lparam):
     # calcsize('iiiP') != calcsize('iii')+calcsize('P')
     buf = win32gui.PyGetMemory(lparam, size)
 
-    extra = x = {}
+    x: dict[str, Incomplete] = {}
+    extra = x
     if devtype == win32con.DBT_DEVTYP_HANDLE:
         # 2 handles, a GUID, a LONG and possibly an array following...
         fmt = hdr_format + "PP16sl"

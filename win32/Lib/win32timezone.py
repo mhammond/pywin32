@@ -303,7 +303,7 @@ class _SimpleStruct:
     def field_names(self) -> list[str]:
         return [f[0] for f in self._fields_]
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not hasattr(other, "_fields_"):
             return False
         if self._fields_ != other._fields_:
@@ -453,7 +453,7 @@ class TimeZoneDefinition(DYNAMIC_TIME_ZONE_INFORMATION):
         return value
 
     @classmethod
-    def current(cls):
+    def current(cls) -> tuple[int, Self]:
         """Windows Platform SDK GetTimeZoneInformation"""
         code, tzi = win32api.GetTimeZoneInformation(True)
         return code, cls(*tzi)

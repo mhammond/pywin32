@@ -84,7 +84,7 @@ def FindPerformanceAttributesByName(
     counter=None,
     format=win32pdh.PDH_FMT_LONG,
     machine=None,
-    bRefresh=0,
+    bRefresh: bool = False,
 ):
     """Find performance attributes by (case insensitive) instance name.
 
@@ -100,7 +100,7 @@ def FindPerformanceAttributesByName(
     instanceName = instanceName.lower()
     items, instances = win32pdh.EnumObjectItems(None, None, object, -1)
     # Track multiple instances.
-    instance_dict = {}
+    instance_dict: dict[str, int] = {}
     for instance in instances:
         try:
             instance_dict[instance] += 1
@@ -125,7 +125,7 @@ def ShowAllProcesses() -> None:
         None, None, object, win32pdh.PERF_DETAIL_WIZARD
     )
     # Need to track multiple instances of the same name.
-    instance_dict = {}
+    instance_dict: dict[str, int] = {}
     for instance in instances:
         try:
             instance_dict[instance] += 1
@@ -187,7 +187,7 @@ def BrowseCallBackDemo(counters) -> int:
 
 def browse(
     callback=BrowseCallBackDemo,
-    title="Python Browser",
+    title: str = "Python Browser",
     level=win32pdh.PERF_DETAIL_WIZARD,
 ) -> None:
     win32pdh.BrowseCounters(None, 0, callback, level, title, ReturnMultiple=True)

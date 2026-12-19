@@ -82,9 +82,9 @@ class DialogDef:
     def __init__(self, n, i) -> None:
         self.name = n
         self.id = i
-        self.styles = []
-        self.stylesEx = []
-        self.controls = []
+        self.styles: list[str] = []
+        self.stylesEx: list[str] = []
+        self.controls: list[ControlDef] = []
         # print("dialog def for ", self.name, self.id)
 
     def createDialogTemplate(self):
@@ -105,7 +105,7 @@ class DialogDef:
 
 
 class ControlDef:
-    id = ""
+    id: str | int = ""
     controlType = ""
     subType = ""
     idNum = 0
@@ -118,13 +118,13 @@ class ControlDef:
     h = 0
 
     def __init__(self) -> None:
-        self.styles = []
-        self.stylesEx = []
+        self.styles: list[str] = []
+        self.stylesEx: list[str] = []
 
     def toString(self):
         s = (
             "<Control id:"
-            + self.id
+            + str(self.id)
             + " controlType:"
             + self.controlType
             + " subType:"
@@ -188,9 +188,9 @@ class RCParser:
         self.ungot = False
         self.ids = {"IDC_STATIC": -1}
         self.names = {-1: "IDC_STATIC"}
-        self.bitmaps = {}
-        self.stringTable = {}
-        self.icons = {}
+        self.bitmaps: dict[str, str] = {}
+        self.stringTable: dict[str, StringDef] = {}
+        self.icons: dict[str, str] = {}
 
     def debug(self, *args) -> None:
         if self.debugEnabled:
@@ -274,8 +274,8 @@ class RCParser:
             else:
                 if token == "define":
                     n = lex.get_token()
-                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode
-                    self.ids[n] = i
+                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode python/typeshed#17203
+                    self.ids[n] = i  # type: ignore[index] # get_token only returns None in POSIX mode python/typeshed#17203
                     if i in self.names:
                         # Dupe ID really isn't a problem - most consumers
                         # want to go from name->id, and this is OK.
@@ -285,7 +285,7 @@ class RCParser:
                         # if not n.startswith("_APS_"):
                         #     print("Duplicate id", i, "for", n, "is", self.names[i])
                     else:
-                        self.names[i] = n
+                        self.names[i] = n  # type: ignore[assignment] # get_token only returns None in POSIX mode python/typeshed#17203
                     if self.next_id <= i:
                         self.next_id = i + 1
 
@@ -523,8 +523,8 @@ class RCParser:
                 self.getToken()
             # Control IDs may be "names" or literal ints
             if self.token == "-" or self.token.isdigit():
-                control.id = self.currentNumberToken()
-                control.idNum = control.id
+                control.idNum = self.currentNumberToken()
+                control.id = control.idNum
             else:
                 # name of an ID
                 control.id = self.token

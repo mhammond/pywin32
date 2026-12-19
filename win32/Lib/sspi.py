@@ -14,8 +14,13 @@ functions directly.
 
 # Based on Roger Upole's sspi demos.
 # $Id$
+from typing import TYPE_CHECKING
+
 import sspicon
 import win32security
+
+if TYPE_CHECKING:
+    from _typeshed import MaybeNone
 
 error = win32security.error  # Re-exported alias
 
@@ -26,7 +31,8 @@ class _BaseAuth:
 
     def reset(self):
         """Reset everything to an unauthorized state"""
-        self.ctxt: win32security.PyCtxtHandleType | None = None
+        self.ctxt: win32security.PyCtxtHandleType | MaybeNone = None
+        """`None` until `authorize` is first called"""
         self.authenticated = False
         self.initiator_name = None
         self.service_name = None
@@ -122,7 +128,7 @@ class _BaseAuth:
         r = buffer[1].Buffer
         return r, not (pfQOP == sspicon.SECQOP_WRAP_NO_ENCRYPT)
 
-    def wrap(self, msg, encrypt=False):
+    def wrap(self, msg, encrypt: bool = False):
         """
         GSSAPI's wrap with SSPI.
         https://learn.microsoft.com/en-us/windows/win32/secauthn/sspi-kerberos-interoperability-with-gssapi

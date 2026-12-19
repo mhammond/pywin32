@@ -1,5 +1,9 @@
 """Event Log Utilities - helper for win32evtlog.pyd"""
 
+from __future__ import annotations
+
+from collections.abc import Iterable
+
 import win32api
 import win32con
 import win32evtlog
@@ -12,10 +16,10 @@ langid = win32api.MAKELANGID(win32con.LANG_NEUTRAL, win32con.SUBLANG_NEUTRAL)
 def AddSourceToRegistry(
     appName,
     msgDLL=None,
-    eventLogType="Application",
+    eventLogType: str = "Application",
     eventLogFlags=None,
     categoryDLL=None,
-    categoryCount=0,
+    categoryCount: int = 0,
 ) -> None:
     """Add a source of messages to the event log.
 
@@ -89,7 +93,7 @@ def AddSourceToRegistry(
     win32api.RegCloseKey(hkey)
 
 
-def RemoveSourceFromRegistry(appName, eventLogType="Application") -> None:
+def RemoveSourceFromRegistry(appName, eventLogType: str = "Application") -> None:
     """Removes a source of messages from the event log."""
     # Delete our key
     try:
@@ -103,12 +107,12 @@ def RemoveSourceFromRegistry(appName, eventLogType="Application") -> None:
 
 
 def ReportEvent(
-    appName,
-    eventID,
-    eventCategory=0,
-    eventType=win32evtlog.EVENTLOG_ERROR_TYPE,
-    strings=None,
-    data=None,
+    appName: str,
+    eventID: int,
+    eventCategory: int = 0,
+    eventType: int = win32evtlog.EVENTLOG_ERROR_TYPE,
+    strings: Iterable[str] | None = None,
+    data: bytes | None = None,
     sid=None,
 ) -> None:
     """Report an event for a previously added event source."""
@@ -129,7 +133,7 @@ def ReportEvent(
     win32evtlog.DeregisterEventSource(hAppLog)
 
 
-def FormatMessage(eventLogRecord, logType="Application"):
+def FormatMessage(eventLogRecord, logType: str = "Application"):
     """Given a tuple from ReadEventLog, and optionally where the event
     record came from, load the message, and process message inserts.
 
@@ -199,7 +203,10 @@ def SafeFormatMessage(eventLogRecord, logType=None):
 
 
 def FeedEventLogRecords(
-    feeder, machineName=None, logName="Application", readFlags=None
+    feeder,
+    machineName=None,
+    logName: str = "Application",
+    readFlags=None,
 ) -> None:
     if readFlags is None:
         readFlags = (
