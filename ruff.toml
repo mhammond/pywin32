@@ -33,6 +33,7 @@ select = [
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
+  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
   "FA", # flake8-future-annotations
   "F404", # late-future-import
   "PYI", # flake8-pyi
@@ -50,6 +51,8 @@ select = [
   # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
 ]
 extend-ignore = [
+  # Private functions don't need explicit return annotations, only the public API does
+  "ANN202", # missing-return-type-private-function
   # Docstring stylistic rules we don't care about
   "D205", # missing-blank-line-after-summary
   "D209", # new-line-after-last-paragraph
@@ -78,8 +81,14 @@ extend-ignore = [
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
 "win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
-# Sometimes a .format is still more readable for very long lines
-"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
+"!adodbapi/**" = [
+  #  Sometimes a .format is still more readable for very long lines
+  "UP032", # str-format
+  #  TODO: Remove as the rest of the repo gets its public return types annotated
+  "ANN2", # missing-return-annotation-for-class-method
+]
+# Private modules don't need explicitly return annotations, only the public API does
+"**/test/**" = ["ANN2"]
 # S101 only applies to test suites.
 "!adodbapi/test/**" = ["S101"]
 # Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
