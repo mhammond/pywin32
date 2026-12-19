@@ -273,7 +273,7 @@ class Connection:
         connection_maker: Callable[
             [], CDispatch | DispatchBaseClass
         ] = make_COM_connecter,
-    ):
+    ) -> None:
         if verbose > 9:
             print(f"{kwargs=}")
         try:
