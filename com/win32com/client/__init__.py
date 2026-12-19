@@ -1,15 +1,17 @@
-# This module exists to create the "best" dispatch object for a given
-# object.  If "makepy" support for a given object is detected, it is
-# used, otherwise a dynamic dispatch object.
+"""This module exists to create the "best" dispatch object for a given
+object.  If "makepy" support for a given object is detected, it is
+used, otherwise a dynamic dispatch object.
 
-# Note that if the unknown dispatch object then returns a known
-# dispatch object, the known class will be used.  This contrasts
-# with dynamic.Dispatch behaviour, where dynamic objects are always used.
+Note that if the unknown dispatch object then returns a known
+dispatch object, the known class will be used.  This contrasts
+with dynamic.Dispatch behaviour, where dynamic objects are always used.
+"""
+
 from __future__ import annotations
 
 import sys
 from itertools import chain
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, ClassVar, overload
 
 import pythoncom
 import pywintypes
@@ -23,6 +25,19 @@ if TYPE_CHECKING:
 
     # A COM result converted to Python, where any `PyIDispatch` is wrapped by `Dispatch`
     _GoodObject: TypeAlias = MaybeNone
+
+    # Literals written by build.MakeDefaultArgRepr. Dates are written as a utctimetuple.
+    # bool        -> VT_BOOL
+    # int         -> integer VTs, VT_ERROR, VT_HRESULT
+    # float       -> VT_R4, VT_R8
+    # str         -> VT_BSTR, fallback conversions, and everything from double-quoted propMapPut path
+    # None        -> VT_NULL, VT_EMPTY, NULL dispatch/unknown/array
+    # 9 int tuple -> VT_DATE, via utctimetuple()
+    # Left out on purpose:
+    # Decimal (VT_CY, VT_DECIMAL): repr is Decimal('1.5'), and generated modules never import Decimal (genpy.py:1084-1088), so module fails with NameError.
+    # Non-null COM objects: repr like <PyIDispatch at ...> is not valid Python.
+    # pywintypes.Time: Time branch at build.py:706 looks dead. PyWinDateTimeType subclasses datetime (PyTime.cpp:435), so earlier datetime branch catches it.
+    _PropDefaultArg: TypeAlias = "bool | int | float | str | tuple[int, int, int, int, int, int, int, int, int] | None"
 
 _PyIDispatchType = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
 
@@ -532,16 +547,23 @@ def register_record_class(cls):
 class DispatchBaseClass:
     # Declared without values so attribute lookups don't go through `__getattr__`.
 
-    Properties_: DispatchBaseClass
+    # A collection wrapper in practice (iterable and callable), but `DispatchBaseClass` itself isn't.
+    Properties_: _GoodObject
     CLSID: PyIID  # Set by makepy generated subclasses
-    _prop_map_get_: dict[
-        str,
-        tuple[int, int, tuple[int, int], tuple[tuple[int, int], ...], str, str | None],
+    _prop_map_get_: ClassVar[
+        dict[
+            str,
+            tuple[
+                int, int, tuple[int, int], tuple[tuple[int, int], ...], str, str | None
+            ],
+        ]
     ]
     """`(dispid, wFlags, retType, argTypes, user, resultCLSID)`
 
     See `genpy.MakeMapLineEntry`"""
-    _prop_map_put_: dict[str, tuple[tuple[int, int, int, int], tuple[object, ...]]]
+    _prop_map_put_: ClassVar[
+        dict[str, tuple[tuple[int, int, int, int], tuple[_PropDefaultArg, ...]]]
+    ]
     """`((dispid, LCID, wFlags, 0), default args)`"""
     _oleobj_: PyIDispatch  # Set through `__dict__` in `__init__` to avoid `__setattr__`
 
@@ -607,13 +629,13 @@ class DispatchBaseClass:
             resultCLSID,
         )
 
-    def __getattr__(self, attr):
+    def __getattr__(self, attr: str):
         args = self._prop_map_get_.get(attr)
         if args is None:
             raise AttributeError(f"'{self!r}' object has no attribute '{attr}'")
         return self._ApplyTypes_(*args)
 
-    def __setattr__(self, attr, value):
+    def __setattr__(self, attr: str, value):
         if attr in self.__dict__:
             self.__dict__[attr] = value
             return
