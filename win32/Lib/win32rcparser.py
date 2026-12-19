@@ -635,7 +635,9 @@ def GenerateFrozenResource(
         out.write("\t\tself.idNum = idNum\n")
         out.write("\t\tself.value = value\n")
         out.write("\tdef __repr__(self):\n")
-        out.write('\t\treturn f"StringDef({self.id!r}, {self.idNum!r}, {self.value!r})"\n')
+        out.write(
+            '\t\treturn f"StringDef({self.id!r}, {self.idNum!r}, {self.value!r})"\n'
+        )
 
         out.write("class FakeParser:\n")
 
