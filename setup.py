@@ -124,7 +124,7 @@ class WinExt(Extension):
         implib_name=None,
         delay_load_libraries="",
     ):
-        include_dirs = ["com/win32com/src/include", "win32/src"] + include_dirs
+        include_dirs = ["com/win32com/src/include", "win32/src", *include_dirs]
         libraries = libraries.split()
         self.delay_load_libraries = delay_load_libraries.split()
         libraries.extend(self.delay_load_libraries)
@@ -475,7 +475,7 @@ class my_build_ext(build_ext):
         os.environ["LIB"] = os.pathsep.join(self.compiler.library_dirs)
         os.chdir(scintilla_path)
         try:
-            cmd = [nmake, "/nologo", "/f", makefile] + makeargs
+            cmd = [nmake, "/nologo", "/f", makefile, *makeargs]
             self.compiler.spawn(cmd)
         finally:
             os.chdir(cwd)
@@ -805,7 +805,7 @@ class my_build_ext(build_ext):
             fqsource = os.path.abspath(source)
             fqtarget = os.path.abspath(target)
             rebuild = self.force or (
-                ext and newer_group(ext.swig_deps + [fqsource], fqtarget)
+                ext and newer_group([*ext.swig_deps, fqsource], fqtarget)
             )
 
             logging.debug("should swig %s->%s=%s", source, target, rebuild)
@@ -957,7 +957,7 @@ class MyCygwinCompiler(BaseCygwinCompiler):
         return objects
 
     # Work around missing .mc support in CygwinCompiler+MinGW32Compiler pypa/distutils#405
-    src_extensions = (BaseCygwinCompiler.src_extensions or []) + [".mc"]
+    src_extensions = [*(BaseCygwinCompiler.src_extensions or []), ".mc"]
 
     def _compile(
         self,
@@ -2101,7 +2101,7 @@ def expand_modules(module_dir: str | os.PathLike[str]):
 # will 'do the right thing' in terms of installing License.txt into
 # 'Lib/site-packages/pythonwin/License.txt'.  We exploit this to
 # get 'com/win32com/whatever' installed to 'win32com/whatever'
-def convert_data_files(files: Iterable[str]):
+def convert_data_files(files: Iterable[str]) -> list[tuple[str, tuple[str]]]:
     ret: list[tuple[str, tuple[str]]] = []
     for file in files:
         file = os.path.normpath(file)
@@ -2124,8 +2124,8 @@ def convert_data_files(files: Iterable[str]):
     return ret
 
 
-def convert_optional_data_files(files):
-    ret = []
+def convert_optional_data_files(files) -> list[tuple[str, tuple[str]]]:
+    ret: list[tuple[str, tuple[str]]] = []
     for file in files:
         try:
             temp = convert_data_files([file])
