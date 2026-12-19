@@ -33,7 +33,7 @@ class SimpleExtension:
         """
         raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
-    def TerminateExtension(self, status) -> None:
+    def TerminateExtension(self, status: int) -> None:
         """Called by the ISAPI framework as the extension terminates."""
         pass
 
@@ -66,6 +66,6 @@ class SimpleFilter:
         """
         raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
-    def TerminateFilter(self, status) -> None:
+    def TerminateFilter(self, status: int) -> None:
         """Called by the ISAPI framework as the filter terminates."""
         pass

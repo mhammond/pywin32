@@ -1,12 +1,13 @@
 """An ISAPI extension base class implemented using a thread-pool."""
 
 # $Id$
+from __future__ import annotations
 
 import sys
 import threading
 import time
 import traceback
-from typing import Literal, NoReturn
+from typing import Final, Literal, NoReturn
 
 import isapi.simple
 from isapi import ExtensionError, isapicon
@@ -20,12 +21,12 @@ from win32file import (
 )
 from win32security import SetThreadToken
 
-ISAPI_REQUEST = 1
-ISAPI_SHUTDOWN = 2
+ISAPI_REQUEST: Final = 1
+ISAPI_SHUTDOWN: Final = 2
 
 
 class WorkerThread(threading.Thread):
-    def __init__(self, extension, io_req_port) -> None:
+    def __init__(self, extension: ThreadPoolExtension, io_req_port: int) -> None:
         self.running = False
         self.io_req_port = io_req_port
         self.extension = extension

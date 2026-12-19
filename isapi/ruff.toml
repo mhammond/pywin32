@@ -1,6 +1,8 @@
 extend = "../ruff.toml"
 [lint]
 extend-select = [
+  "ANN002", # missing-type-args
+  "ANN003", # missing-type-kwargs
   "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
 ]
 extend-ignore = [
@@ -11,5 +13,5 @@ extend-ignore = [
 ]
 
 [lint.per-file-ignores]
-# Only public API functions need explicit return annotations
-"**/{test,samples}/**" = ["ANN2"]
+# Only public API functions need explicit annotations
+"**/{test,samples}/**" = ["ANN"]
