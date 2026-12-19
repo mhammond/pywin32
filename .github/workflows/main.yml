@@ -123,7 +123,10 @@ jobs:
       - name: Install test dependencies
         run: "pip install --only-binary=:all: numpy"
 
-      - name: Run tests
+      - name: Run pywin32 tests
+        # The Visual Studio developer environment, for this step only, provides `midl`
+        # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
+        #
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
         run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
