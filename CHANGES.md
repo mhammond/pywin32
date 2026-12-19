@@ -31,6 +31,8 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
+* All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
 * `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
 * Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
@@ -62,8 +64,7 @@ Coming in build 313, as yet unreleased
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS`
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_W`
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_A`
-* Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0
-](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
+* Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
 
 Build 312, released 2026/06/04
@@ -472,9 +473,9 @@ Build 300, released 2020-11-14
   (ie, not when normal params were passed) For example:
 
   ```python
-      arg1 = VARIANT(pythoncom.VT_R4 | pythoncom.VT_BYREF, 2.0)
-      arg2 = VARIANT(pythoncom.VT_BOOL | pythoncom.VT_BYREF, True)
-      object.SomeFunction(arg1, arg2)
+  arg1 = VARIANT(pythoncom.VT_R4 | pythoncom.VT_BYREF, 2.0)
+  arg2 = VARIANT(pythoncom.VT_BOOL | pythoncom.VT_BYREF, True)
+  object.SomeFunction(arg1, arg2)
   ```
 
   after this call, `arg1.value` was actually the value for `arg2`, and
