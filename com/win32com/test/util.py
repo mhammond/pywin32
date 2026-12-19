@@ -141,12 +141,12 @@ def ExecuteShellCommand(
             raise Failed("traceback in program output")
         return output
     except Failed as why:
-        print(f"Failed to exec command '{cmd}'")
+        print(f"Failed to exec command {cmd!r}")
         print("Failed as", why)
         print("** start of program output **")
         print(output)
         print("** end of program output **")
-        testcase.fail(f"Executing '{cmd}' failed as {why}")
+        testcase.fail(f"Executing '{cmd!r}' failed as {why}")
 
 
 def assertRaisesCOM_HRESULT(testcase, hresult, func, *args, **kw):
