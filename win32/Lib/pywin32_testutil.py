@@ -36,7 +36,7 @@ class LeakTestCase(unittest.TestCase):
     ignore this.
     """
 
-    def __init__(self, real_test):
+    def __init__(self, real_test: unittest.TestCase):
         unittest.TestCase.__init__(self)
         self.real_test = real_test
         self.num_test_cases = 1
