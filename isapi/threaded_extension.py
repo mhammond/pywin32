@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 import traceback
-from typing import Final, Literal, NoReturn
+from typing import TYPE_CHECKING, Final, Literal
 
 import isapi.simple
 from isapi import ExtensionError, isapicon
@@ -20,6 +20,9 @@ from win32file import (
     PostQueuedCompletionStatus,
 )
 from win32security import SetThreadToken
+
+if TYPE_CHECKING:
+    from _typeshed import Unused
 
 ISAPI_REQUEST: Final = 1
 ISAPI_SHUTDOWN: Final = 2
@@ -91,7 +94,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             worker.start()
             self.workers.append(worker)
 
-    def HttpExtensionProc(self, control_block) -> Literal[3]:
+    def HttpExtensionProc(self, control_block, /) -> Literal[3]:
         overlapped = OVERLAPPED()
         overlapped.object = control_block
         PostQueuedCompletionStatus(self.io_req_port, 0, ISAPI_REQUEST, overlapped)
@@ -133,7 +136,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             # reset the security context
             SetThreadToken(None, None)  # pyright: ignore[reportArgumentType]
 
-    def Dispatch(self, ecb) -> NoReturn:
+    def Dispatch(self, ecb) -> Unused:
         """Overridden by the sub-class to handle connection requests.
 
         This class creates a thread-pool using a Windows completion port,
@@ -144,6 +147,8 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         The sub-class can set a max_workers attribute (default is 20).  Note
         that this generally does *not* mean 20 threads will all be concurrently
         running, via the magic of Windows completion ports.
+
+        The return value is ignored.
 
         There is no default implementation - sub-classes must implement this.
         """

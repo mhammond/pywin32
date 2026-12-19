@@ -26,7 +26,7 @@ class SimpleExtension:
             vi.ExtensionDesc = self.__doc__
 
     @abstractmethod
-    def HttpExtensionProc(self, control_block) -> int:
+    def HttpExtensionProc(self, control_block, /) -> int:
         """Called by the ISAPI framework for each extension request.
 
         sub-classes must provide an implementation for this method.

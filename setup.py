@@ -46,7 +46,10 @@ if TYPE_CHECKING:
     from setuptools._distutils import ccompiler
     from setuptools._distutils._msvccompiler import MSVCCompiler
     from setuptools._distutils.command.install_data import install_data
-    from setuptools._distutils.compilers.C.cygwin import Compiler as CygwinCompiler, MinGW32Compiler
+    from setuptools._distutils.compilers.C.cygwin import (
+        Compiler as CygwinCompiler,
+        MinGW32Compiler,
+    )
     from setuptools._distutils.compilers.C.errors import CompileError
     from setuptools._distutils.errors import DistutilsExecError
 
