@@ -67,7 +67,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
     worker_shutdown_wait = 15000  # 15 seconds for workers to quit...
 
     def __init__(self) -> None:
-        self.workers = []
+        self.workers: list[WorkerThread] = []
         # extensible dispatch map, for sub-classes that need to post their
         # own requests to the completion port.
         # Each of these functions is called with the result of
@@ -81,7 +81,8 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         # As per Q192800, the CompletionPort should be created with the number
         # of processors, even if the number of worker threads is much larger.
         # Passing 0 means the system picks the number.
-        self.io_req_port = CreateIoCompletionPort(-1, None, 0, 0)
+        # TODO: types-pywin32 doesn't accept None for existing
+        self.io_req_port = CreateIoCompletionPort(-1, None, 0, 0)  # pyright: ignore[reportArgumentType]
         # start up the workers
         self.workers = []
         for i in range(self.max_workers):
@@ -120,7 +121,8 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         control_block = overlapped.object
         # setup the correct user for this request
         hRequestToken = control_block.GetImpersonationToken()
-        SetThreadToken(None, hRequestToken)
+        # TODO: types-pywin32 doesn't accept None for either parameter of SetThreadToken
+        SetThreadToken(None, hRequestToken)  # pyright: ignore[reportArgumentType]
         try:
             try:
                 self.Dispatch(control_block)
@@ -128,7 +130,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
                 self.HandleDispatchError(control_block)
         finally:
             # reset the security context
-            SetThreadToken(None, None)
+            SetThreadToken(None, None)  # pyright: ignore[reportArgumentType]
 
     def Dispatch(self, ecb) -> NoReturn:
         """Overridden by the sub-class to handle connection requests.

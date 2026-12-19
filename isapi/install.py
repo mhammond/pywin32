@@ -67,7 +67,7 @@ class FilterParameters:
 
 
 class VirtualDirParameters:
-    Name = None  # Must be provided.
+    Name: str = None  # type: ignore[assignment] # Must be provided.
     Description = None  # defaults to Name
     AppProtection = _DEFAULT_PROTECTION
     Headers = _DEFAULT_HEADERS
@@ -98,8 +98,8 @@ class VirtualDirParameters:
 
 
 class ScriptMapParams:
-    Extension = None
-    Module = None
+    Extension: str | None = None
+    Module: str | None = None
     Flags = 5
     Verbs = ""
     # Params that control if/how AddExtensionFile is called.
@@ -118,8 +118,7 @@ class ScriptMapParams:
         # IIS gets upset if there is a trailing verb comma, but no verbs
         if self.Verbs:
             items.append(self.Verbs)
-        items = [str(item) for item in items]
-        return ",".join(items)
+        return ",".join([str(item) for item in items])
 
 
 class ISAPIParameters:
@@ -193,7 +192,7 @@ def LocateWebServerPath(description) -> str:
             for attr in ("Name", "ServerComment")
         ]
         if description in site_attributes:
-            return site.AdsPath
+            return site.AdsPath  # type: ignore[no-any-return]
     msg = f"No web sites match the description '{description}'"
     raise ItemNotFound(msg)
 
@@ -237,7 +236,7 @@ def FindWebServer(options, server_desc) -> str:
 
     # get the server (if server_desc is None, the default site is acquired)
     server = GetWebServer(server_desc)
-    return server.adsPath
+    return server.adsPath  # type: ignore[no-any-return]
 
 
 def split_path(path: str) -> list[str]:

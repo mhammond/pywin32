@@ -10,14 +10,11 @@ must ensure each of the required methods are implemented.
 
 from __future__ import annotations
 
-from typing import NoReturn
+from abc import abstractmethod
 
 
 class SimpleExtension:
     """Base class for a simple ISAPI extension"""
-
-    def __init__(self) -> None:
-        pass
 
     def GetExtensionVersion(self, vi) -> None:
         """Called by the ISAPI framework to get the extension version
@@ -28,7 +25,8 @@ class SimpleExtension:
         if vi is not None:
             vi.ExtensionDesc = self.__doc__
 
-    def HttpExtensionProc(self, control_block) -> NoReturn:
+    @abstractmethod
+    def HttpExtensionProc(self, control_block) -> int:
         """Called by the ISAPI framework for each extension request.
 
         sub-classes must provide an implementation for this method.
@@ -45,9 +43,6 @@ class SimpleFilter:
 
     filter_flags: int | None = None
 
-    def __init__(self) -> None:
-        pass
-
     def GetFilterVersion(self, fv) -> None:
         """Called by the ISAPI framework to get the extension version
 
@@ -63,7 +58,8 @@ class SimpleFilter:
             fv.Flags = self.filter_flags
             fv.FilterDesc = self.__doc__
 
-    def HttpFilterProc(self, fc) -> NoReturn:
+    @abstractmethod
+    def HttpFilterProc(self, fc) -> int | None:
         """Called by the ISAPI framework for each filter request.
 
         sub-classes must provide an implementation for this method.

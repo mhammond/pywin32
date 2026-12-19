@@ -32,10 +32,11 @@
 # This sample is very small - it avoid most error handling, etc.  It is for
 # demonstration purposes only.
 
+from __future__ import annotations
+
 import sys
-import urllib.error
-import urllib.parse
 import urllib.request
+from typing import Literal
 
 from isapi import isapicon, threaded_extension
 from isapi.simple import SimpleFilter
@@ -87,7 +88,7 @@ class Filter(SimpleFilter):
 
     filter_flags = isapicon.SF_NOTIFY_PREPROC_HEADERS | isapicon.SF_NOTIFY_ORDER_DEFAULT
 
-    def HttpFilterProc(self, fc):
+    def HttpFilterProc(self, fc) -> Literal[134217730, 134217731] | None:
         # print("Filter Dispatch")
         nt = fc.NotificationType
         if nt != isapicon.SF_NOTIFY_PREPROC_HEADERS:
@@ -127,6 +128,8 @@ class Filter(SimpleFilter):
             # p = r"E:\src\pyisapi\webroot\PyTest\formTest.htm"
             # print("New path is", p)
             # urlmap.PhysicalPath = p
+
+        return None
 
 
 # The entry points for the ISAPI extension.
