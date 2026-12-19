@@ -253,3 +253,7 @@ def testmain(*args, **kw):
         new_kw["testLoader"] = TestLoader()
     program_class = new_kw.get("testProgram", TestProgram)
     program_class(*args, **new_kw)
+
+
+# Keep pytest from collecting this as a test in every module that imports it
+testmain.__test__ = False

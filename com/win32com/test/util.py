@@ -284,3 +284,7 @@ class ShellTestCase(unittest.TestCase):
 def testmain(*args, **kw):
     pywin32_testutil.testmain(*args, **kw)
     CheckClean()
+
+
+# Keep pytest from collecting this as a test in every module that imports it
+testmain.__test__ = False

@@ -1,7 +1,7 @@
 # Test IShellItem and related interfaces
 import unittest
 
-from win32com.shell import knownfolders, shell, shellcon
+from win32com.shell import shell, shellcon
 
 
 class TestShellItem(unittest.TestCase):
@@ -46,7 +46,7 @@ class TestShellItem(unittest.TestCase):
 
     def test_create_in_known_folder(self):
         item = shell.SHCreateItemInKnownFolder(
-            knownfolders.FOLDERID_Desktop, 0, None, shell.IID_IShellItem
+            shellcon.FOLDERID_Desktop, 0, None, shell.IID_IShellItem
         )
         # this will do for now :)
 
