@@ -360,11 +360,12 @@ jobs:
       - *add-msbuild
       - *register-pycomtest
 
-      # The ignored paths are in PowerShell arrays because those can contain comments
+      # Temporary smoke test to differentiate pytest failures vs parallel threads failure
       - name: Run pytest
+        # The ignored paths are in PowerShell arrays because those can contain comments
         run: |
           $ignores = @(
-            # 21 failed, 14 passed in 181.29s (0:03:01)
+            # adodbapi threading tests run in adodbapi_test.yaml which setups database servers
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
             # COM server, not a test. Makes later files import win32com from the source tree
             '--ignore=com/win32com/servers/test_pycomtest.py'
