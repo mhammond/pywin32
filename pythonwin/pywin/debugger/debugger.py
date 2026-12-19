@@ -122,7 +122,7 @@ class HierStackRoot(HierListItem["Debugger"]):
         self.last_stack = []
 
     # def __del__(self):
-    #     print("HierStackRoot dieing")
+    #     print("HierStackRoot dying")
     def GetSubList(self):
         debugger = self.myobject
         # print(self.debugger.stack, self.debugger.curframe)
@@ -595,7 +595,7 @@ class Debugger(debugger_parent):
 
     def close(self, frameShutdown=0):
         # abortClose indicates if we have total shutdown
-        # (ie, main window is dieing)
+        # (ie, main window is dying)
         if self.pumping:
             # Can stop pump here, as it only posts a message, and
             # returns immediately.

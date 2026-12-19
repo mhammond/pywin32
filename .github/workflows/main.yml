@@ -9,9 +9,10 @@ on:
       - main
 
 concurrency:
-  # Cancel previous runs for the same PR
-  # Don't cancel successive pushes to main
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  # Cancel previous runs for the same PR, and for successive pushes to main.
+  # Ideally every push to main would be checked, but with matrices this large,
+  # merging two PRs back to back greatly slows down the checks of other PRs.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -56,7 +57,7 @@ jobs:
   test:
     name: Build and test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: &timeout-minutes 25
+    timeout-minutes: &timeout-minutes 30
     strategy:
       fail-fast: false
       matrix:
@@ -120,10 +121,22 @@ jobs:
         # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
         run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
 
-      - name: Run tests
+      # Optional dependencies some tests use. Wheels only to avoid accidental slow sdist
+      - name: Install test dependencies
+        run: "pip install --only-binary=:all: numpy"
+
+      - name: Run pywin32 tests
+        # The Visual Studio developer environment, for this step only, provides `midl`
+        # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
+        #
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
+          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
+          #
+          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
@@ -172,12 +185,10 @@ jobs:
         run: python .github\workflows\download-arm64-libs.py ./arm64libs
 
       - name: Build wheels
-        if: ${{ !contains(matrix.python-version, 't') }}
         run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          if: ${{ !contains(matrix.python-version, 't') }}
           name: artifacts-${{ matrix.python-version }}-arm64
           path: dist/*.whl
           if-no-files-found: error

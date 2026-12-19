@@ -2,11 +2,11 @@
 # Originally submitted with bug:
 # [ 753154 ] memory leak wrapping object having _typelib_guid_ attribute
 # but modified by mhammond for use as part of the test suite.
-import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pythoncom
-import win32com
 import winerror
 from win32com.server.util import wrap
 
@@ -41,23 +41,21 @@ class CPippo:
 
 
 def BuildTypelib():
-    from setuptools.modified import newer
-
-    this_dir = os.path.dirname(__file__)
-    idl = os.path.abspath(os.path.join(this_dir, "pippo.idl"))
-    tlb = os.path.splitext(idl)[0] + ".tlb"
-    if newer(idl, tlb):
+    this_dir = Path(__file__).absolute().parent
+    idl = this_dir / "pippo.idl"
+    tlb = idl.with_suffix(".tlb")
+    if not tlb.is_file() or idl.stat().st_mtime > tlb.stat().st_mtime:
         print(f"Compiling {idl}")
-        rc = os.system(f'midl "{idl}"')
-        assert not rc, "Compiling MIDL failed!"
+        # midl writes to the current directory by default
+        subprocess.run(["midl", "/out", this_dir, idl], check=True)
         # Can't work out how to prevent MIDL from generating the stubs.
         # just nuke them
         for fname in "dlldata.c pippo_i.c pippo_p.c pippo.h".split():
-            os.remove(os.path.join(this_dir, fname))
+            (this_dir / fname).unlink()
 
     print(f"Registering {tlb}")
-    tli = pythoncom.LoadTypeLib(tlb)
-    pythoncom.RegisterTypeLib(tli, tlb)
+    tli = pythoncom.LoadTypeLib(str(tlb))
+    pythoncom.RegisterTypeLib(tli, str(tlb))
 
 
 def UnregisterTypelib():

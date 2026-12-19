@@ -31,7 +31,7 @@ class PyGClientSecurity : public PyGatewayBase, public IClientSecurity {
     // IClientSecurity
     STDMETHOD(QueryBlanket)
     (IUnknown *pProxy, DWORD *pAuthnSvc, DWORD *pAuthzSvc, OLECHAR **pServerPrincName, DWORD *pAuthnLevel,
-     DWORD *pImpLevel, void **pAuthInfo, DWORD *pCapabilites);
+     DWORD *pImpLevel, void **pAuthInfo, DWORD *pCapabilities);
 
     STDMETHOD(SetBlanket)
     (IUnknown *pProxy, DWORD dwAuthnSvc, DWORD dwAuthzSvc, OLECHAR *pServerPrincName, DWORD dwAuthnLevel,

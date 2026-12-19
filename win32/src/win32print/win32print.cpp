@@ -1903,7 +1903,7 @@ static PyObject *PyDeviceCapabilities(PyObject *self, PyObject *args)
             bufsize = result * 2 * sizeof(LONG);
             buf = (LPTSTR)malloc(bufsize);
             if (buf == NULL) {
-                PyErr_Format(PyExc_MemoryError, "DeviceCapabilites: Unable to allocate %d bytes", bufsize);
+                PyErr_Format(PyExc_MemoryError, "DeviceCapabilities: Unable to allocate %d bytes", bufsize);
                 break;
             }
             result = DeviceCapabilities(device, port, capability, buf, pdevmode);
@@ -1936,7 +1936,7 @@ static PyObject *PyDeviceCapabilities(PyObject *self, PyObject *args)
             bufsize = result * retsize;
             buf = (LPTSTR)malloc(bufsize);
             if (buf == NULL) {
-                PyErr_Format(PyExc_MemoryError, "DeviceCapabilites: Unable to allocate %d bytes", bufsize);
+                PyErr_Format(PyExc_MemoryError, "DeviceCapabilities: Unable to allocate %d bytes", bufsize);
                 break;
             }
             result = DeviceCapabilities(device, port, capability, buf, pdevmode);
@@ -1966,7 +1966,7 @@ static PyObject *PyDeviceCapabilities(PyObject *self, PyObject *args)
             bufsize = result * retsize;
             buf = (LPTSTR)malloc(bufsize);
             if (buf == NULL) {
-                PyErr_Format(PyExc_MemoryError, "DeviceCapabilites: Unable to allocate %d bytes", bufsize);
+                PyErr_Format(PyExc_MemoryError, "DeviceCapabilities: Unable to allocate %d bytes", bufsize);
                 break;
             }
             result = DeviceCapabilities(device, port, capability, buf, pdevmode);
@@ -2009,7 +2009,7 @@ static PyObject *PyDeviceCapabilities(PyObject *self, PyObject *args)
             bufsize = result * retsize * sizeof(TCHAR);
             buf = (LPTSTR)malloc(bufsize);
             if (buf == NULL) {
-                PyErr_Format(PyExc_MemoryError, "DeviceCapabilites: Unable to allocate %d bytes", bufsize);
+                PyErr_Format(PyExc_MemoryError, "DeviceCapabilities: Unable to allocate %d bytes", bufsize);
                 break;
             }
             result = DeviceCapabilities(device, port, capability, buf, pdevmode);
@@ -2049,7 +2049,7 @@ static PyObject *PyDeviceCapabilities(PyObject *self, PyObject *args)
             bufsize = result * retsize;
             buf = (LPTSTR)malloc(bufsize);
             if (buf == NULL) {
-                PyErr_Format(PyExc_MemoryError, "DeviceCapabilites: Unable to allocate %d bytes", bufsize);
+                PyErr_Format(PyExc_MemoryError, "DeviceCapabilities: Unable to allocate %d bytes", bufsize);
                 break;
             }
             result = DeviceCapabilities(device, port, capability, buf, pdevmode);
