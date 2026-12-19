@@ -24,6 +24,7 @@ Details
 """
 
 import sys
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import pythoncom
 import pywintypes
@@ -33,8 +34,19 @@ import win32ui
 from pywin.tools import browser
 from win32com.client import util
 
+# Representing the full set of HLICOM subclasses generics
+# would also require statically exposing many types from pythoncom.
+# So make the type parameter optional and using `__init__` inference for now,
+# and consider relying on typeshed's `pywin32-stubs` later.
+if TYPE_CHECKING:
+    from typing_extensions import TypeVar as _TypeVar
 
-class HLIRoot(browser.HLIPythonObject):
+    _HLICOMT = _TypeVar("_HLICOMT", default=Any)
+else:
+    _HLICOMT = TypeVar("_HLICOMT")
+
+
+class HLIRoot(browser.HLIPythonObject[None]):
     def __init__(self, title):
         super().__init__(name=title)
 
@@ -51,7 +63,7 @@ class HLIRoot(browser.HLIPythonObject):
         return self.name < other.name
 
 
-class HLICOM(browser.HLIPythonObject):
+class HLICOM(browser.HLIPythonObject[_HLICOMT]):
     def GetText(self):
         return self.name
 

@@ -12,7 +12,6 @@ import traceback
 
 import __main__
 import pywin.framework.app
-import pywin.scintilla.control
 import pywin.scintilla.formatter
 import pywin.scintilla.IDLEenvironment  # Injects fast_readline into the IDLE auto-indent extension
 import win32api
@@ -158,7 +157,7 @@ class InteractiveFormatter(FormatterParent):
             ch = chNext
             chNext = cdoc[i + 1 : i + 2].decode("latin-1")
 
-            # 			trace("ch=%r, i=%d, next=%r, state=%s" % (ch, i, chNext, state))
+            # trace(f"{ch=}, {i=}, {chNext=}, {state=}")
             if state == STYLE_INTERACTIVE_EOL:
                 if ch not in "\r\n":
                     self.ColorSeg(startSeg, i - 1, state)
@@ -827,9 +826,9 @@ class CDockedInteractivePython(CInteractivePython):
         try:
             frame = win32ui.GetMainFrame()
             if frame.closing:
-                return 0  # Dieing!
+                return 0  # Dying!
         except (win32ui.error, AttributeError):
-            return 0  # The app is dieing!
+            return 0  # The app is dying!
         try:
             cb = frame.GetControlBar(ID_DOCKED_INTERACTIVE_CONTROLBAR)
             return not cb.IsWindowVisible()

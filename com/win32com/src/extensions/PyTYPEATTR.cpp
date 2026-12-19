@@ -97,7 +97,7 @@ PyTypeObject PyTYPEATTR::Type = {
     {"wMinorVerNum", T_INT, OFF(wMinorVerNum)},  // @prop int|wMinorVerNum|Minor version number.
     {"tdescAlias", T_OBJECT, OFF(obDescAlias)},  // @prop <o TYPEDESC>|tdescAlias|If TypeKind == pythoncom.TKIND_ALIAS,
                                                  // specifies the type for which this type is an alias.
-    {"idldescType", T_OBJECT, OFF(obIDLDesc)},   // @prop <o IDLDESC>|idldeskType|IDL attributes of the described type.
+    {"idldescType", T_OBJECT, OFF(obIDLDesc)},   // @prop <o IDLDESC>|idldescType|IDL attributes of the described type.
     {NULL}};
 
 PyTYPEATTR::PyTYPEATTR()

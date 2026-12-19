@@ -13,19 +13,12 @@ import os
 import platform
 import random
 import sys
-from pathlib import Path
 
 import setuptestframework
 import tryconnection
 
-__version__ = "2.6.2.B00"
-version = f"{Path(__file__).name} v{__version__}"
-
-print("\nPython", sys.version)
-
 if "--help" in sys.argv:
-    print(
-        """Valid command-line switches are:
+    print("""Valid command-line switches are:
     --package - create a temporary test package
     --all - run all possible tests
     --time - do time format test
@@ -40,8 +33,7 @@ if "--help" in sys.argv:
     ADODBAPI_MSSQL_HOST, _DATABASE, _USER, _PASSWORD, _PROVIDER  (empty _USER = Windows security)
     ADODBAPI_MYSQL_HOST, _PORT, _DATABASE, _USER, _PASSWORD, _DRIVER
     ADODBAPI_PG_HOST, _PORT, _DATABASE, _USER, _PASSWORD, _DRIVER
-    """
-    )
+    """)
     exit()
 
 # create a random name for temporary table names
@@ -60,17 +52,12 @@ if pth not in sys.path:
     #  look here _first_ to find modules
     sys.path.insert(1, pth)
 
-# function to clean up the temporary folder -- calling program must run this function before exit.
-cleanup = setuptestframework.getcleanupfunction()
-
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
 from adodbapi import is64bit
 
-node = platform.node()
-print(f"node={node}, is64bit.os()={is64bit.os()}, is64bit.Python()={is64bit.Python()}")
 # show versions
+print(f"{sys.version=}, {platform.node()=}, {is64bit.os()=}, {is64bit.Python()=}")
 print(adodbapi.version)
-print(version)
 
 verbose: int | bool = False
 for a in sys.argv:
@@ -110,9 +97,9 @@ def env(name: str, default: str) -> str:
 SQL_HOST_NODE = env("MSSQL_HOST", "testsql.2txt.us,1430")
 
 if doAccessTest:
-    c = {
+    c: dict[str, str | list[str] | None] = {
         "mdb": setuptestframework.makemdb(testfolder, mdb_name),
-        # macro definition for keyword "provider"  using macro "is64bit" -- see documentation
+        # macro definition for keyword "provider" using macro "is64bit" -- see documentation
         # is64bit will return true for 64 bit versions of Python, so the macro will select the ACE provider
         "macro_is64bit": [
             "provider",
@@ -144,7 +131,9 @@ if doSqlServerTest:
         "provider": env("MSSQL_PROVIDER", "MSOLEDBSQL") + "; MARS Connection=True",
     }
     connStr = "Provider=%(provider)s; Initial Catalog=%(database)s; Data Source=%(host)s; %(security)s;"
-    print("    ...Testing MS-SQL login to {}...".format(c["host"]))
+    print(
+        "    ...Testing MS-SQL login to {}...".format(c.get("host", "local SQLEXPRESS"))
+    )
     (
         doSqlServerTest,
         connStrSQLServer,
@@ -178,9 +167,9 @@ if doPostgresTest:
     _databasename = env("PG_DATABASE", "adotest")
     _username = env("PG_USER", "adotestuser")
     _password = env("PG_PASSWORD", "12345678")
+    _pg_driver = env("PG_DRIVER", "")
     # note nonstandard port
     kws = {"timeout": 4, "port": env("PG_PORT", "5430")}
-    _pg_driver = env("PG_DRIVER", "")
     if _pg_driver:
         kws["prov_drv"] = f"Provider=MSDASQL;Driver={{{_pg_driver}}}"
     else:
@@ -213,7 +202,7 @@ if strict:
     missing = [k for k, wanted in requested.items() if wanted and not connected[k]]
     if missing:
         print("*** --strict: could not connect to requested engine(s):", missing)
-        cleanup(testfolder, mdb_name)
+        setuptestframework.cleanup(testfolder, mdb_name)
         sys.exit(1)
 
 if not (doAccessTest or doSqlServerTest or doMySqlTest or doPostgresTest):

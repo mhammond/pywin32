@@ -5277,14 +5277,14 @@ int SetBkColor(
 	COLORREF col);			// @pyparm int|color||
 
 // @pyswig <o PyRECT>|DrawEdge|Draws edge(s) of a rectangle
-// @rdesc BF_ADJUST flag causes input rectange to be shrunk by size of border.. Rectangle is always returned.
+// @rdesc BF_ADJUST flag causes input rectangle to be shrunk by size of border.. Rectangle is always returned.
 BOOLAPI DrawEdge(
-	/* ??? This function can change the input rectange if BF_ADJUST is in Flags.
-		Need to send it back as output also. ??? */
-	HDC hdc,		// @pyparm <o PyHANDLE>|hdc||Handle to a device context
-	RECT *BOTH,		// @pyparm <o PyRECT>|rc||Rectangle whose edge(s) will be drawn
-	UINT edge,		// @pyparm int|edge||Combination of win32con.BDR_* flags, or one of win32con.EDGE_* flags
-	UINT Flags);	// @pyparm int|Flags||Combination of win32con.BF_* flags
+    /* ??? This function can change the input rectangle if BF_ADJUST is in Flags.
+        Need to send it back as output also. ??? */
+    HDC hdc,      // @pyparm <o PyHANDLE>|hdc||Handle to a device context
+    RECT *BOTH,   // @pyparm <o PyRECT>|rc||Rectangle whose edge(s) will be drawn
+    UINT edge,    // @pyparm int|edge||Combination of win32con.BDR_* flags, or one of win32con.EDGE_* flags
+    UINT Flags);  // @pyparm int|Flags||Combination of win32con.BF_* flags
 
 // @pyswig |FillRect|Fills a rectangular area with specified brush
 int FillRect(
