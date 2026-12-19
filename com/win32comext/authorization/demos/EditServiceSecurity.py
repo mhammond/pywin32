@@ -104,7 +104,7 @@ class ServiceSecurity(win32com.server.policy.DesignatedWrapPolicy):
         """
         ## input flags: SI_ADVANCED,SI_EDIT_AUDITS,SI_EDIT_PROPERTIES indicating which property sheet is requesting the rights
         if (objecttype is not None) and (objecttype != IID_NULL):
-            ## Not relevent for services
+            ## Not relevant for services
             raise NotImplementedError("Object type is not supported")
 
         ## ???? for some reason, the DACL for a service will not retain ACCESS_SYSTEM_SECURITY in an ACE ????

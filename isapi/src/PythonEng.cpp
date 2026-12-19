@@ -24,7 +24,7 @@
  */
 
 // NOTE: This code used to host the thread-pool used by dispatch to Python
-// Some of the methods etc made alot more sense then.
+// Some of the methods etc made a lot more sense then.
 
 #include "StdAfx.h"
 #include "Utils.h"

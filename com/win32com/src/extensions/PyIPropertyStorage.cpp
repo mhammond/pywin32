@@ -863,7 +863,7 @@ PyObject *PyIPropertyStorage::SetClass(PyObject *self, PyObject *args)
     return Py_None;
 }
 
-// @pymethod tuple|PyIPropertyStorage|Stat|Returns various infomation about the property set
+// @pymethod tuple|PyIPropertyStorage|Stat|Returns various information about the property set
 // @rdesc Returns a tuple representing a STATPROPSETSTG struct.
 PyObject *PyIPropertyStorage::Stat(PyObject *self, PyObject *args)
 {
@@ -905,7 +905,7 @@ static struct PyMethodDef PyIPropertyStorage_methods[] = {
     {"SetTimes", PyIPropertyStorage::SetTimes,
      1},  // @pymeth SetTimes|Sets the creation, last access, and modification time
     {"SetClass", PyIPropertyStorage::SetClass, 1},  // @pymeth SetClass|Sets the GUID for the property set
-    {"Stat", PyIPropertyStorage::Stat, 1},          // @pymeth Stat|Returns various infomation about the property set
+    {"Stat", PyIPropertyStorage::Stat, 1},          // @pymeth Stat|Returns various information about the property set
     {NULL}};
 
 PyComEnumProviderTypeObject PyIPropertyStorage::type("PyIPropertyStorage", &PyIUnknown::type,

@@ -81,7 +81,6 @@ WIN32COM_SOURCE = \
 	  $(GENDIR)\PyIMsgStore.d \
 	  $(GENDIR)\PyIProfAdmin.d \
 	  $(GENDIR)\PyIProfSect.d \
-	  $(GENDIR)\exchange.d \
 	  $(ADSI_DIR)\src\*.cpp \
 	  $(GENDIR)\adsi.d \
 	  $(GENDIR)\PyIADsContainer.d \
@@ -225,10 +224,6 @@ $(GENDIR)\PyIProfAdmin.d: $(MAPI_DIR)/src/$(*B).i
 
 $(GENDIR)\PyIProfSect.d: $(MAPI_DIR)/src/$(*B).i
 	$(PYTHON) makedfromi.py -o$*.d -p PyIMAPIProp $(MAPI_DIR)/src/$(*B).i
-
-# Exchange stuff.
-$(GENDIR)\exchange.d: $(MAPI_DIR)/src/$(*B).i
-	$(PYTHON) makedfromi.py -o$*.d $(MAPI_DIR)/src/$(*B).i
 
 # ADSI
 $(GENDIR)\adsi.d: $(ADSI_DIR)/src/$(*B).i

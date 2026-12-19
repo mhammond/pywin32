@@ -153,14 +153,14 @@ Then follow the [Build](/build_env.md#build) instructions for the build itself (
 ## Release process
 
 The following steps are performed when making a new release - this is mainly
-to form a checklist so @mhammond doesn't forget what to do :)
+to form a checklist so @mhammond doesn't forget what to do 😄
 
 Since build 307 the release process is based on the artifacts created by Github actions.
 
 * Ensure CHANGES.md has everything worth noting. Update the header to reflect
   the about-to-be released build and date, commit it.
 
-* Update setup.py with the new build number. Update CHANGES.md to have a new heading
+* Update `version` in `pyproject.toml` with the new build number. Update CHANGES.md to have a new heading
   section for the next unreleased version. (ie, a new, empty "Coming in build XXX, as yet unreleased"
   section)
 
@@ -172,7 +172,7 @@ Since build 307 the release process is based on the artifacts created by Github 
 
 * Create a new git tag for the release.
 
-* Update setup.py with the new build number + ".1" (eg, 123.1), to ensure
+* Update `version` in `pyproject.toml` with the new build number + ".1" (eg, 123.1), to ensure
   future test builds aren't mistaken for the real release.
 
 * Make sure everything is pushed to GitHub, including the tag (ie,
@@ -182,37 +182,6 @@ Since build 307 the release process is based on the artifacts created by Github 
 
 <details>
 <summary>
-
-### Older Manual Release Process
-
-</summary>
-
-This is the old process used when a local dev environment was used to create
-the builds. Build 306 was the last released with this process.
-
-* Ensure CHANGES.md has everything worth noting. Update the header to reflect
-  the about-to-be released build and date, commit it.
-
-* Update setup.py with the new build number.
-
-* Execute `make_all.bat`, wait forever, test the artifacts.
-
-* Upload .whl artifacts to pypi - we do this before pushing the tag because they might be
-  rejected for an invalid `README.md`. Done via `py -3.? -m twine upload dist/*XXX*.whl`.
-
-* Commit setup.py (so the new build number is in the repo), create a new git tag
-
-* Upload the .exe installers to GitHub.
-
-* Update setup.py with the new build number + ".1" (eg, 123.1), to ensure
-  future test builds aren't mistaken for the real release.
-
-* Make sure everything is pushed to GitHub, including the tag (ie,
-  `git push --tags`)
-
-* Send mail to python-win32
-
-</details>
 
 ## Versioning
 

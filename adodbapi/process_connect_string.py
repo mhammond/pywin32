@@ -1,5 +1,7 @@
 """A clumsy attempt at a macro language to let the programmer execute code on the server (ex: determine 64bit)"""
 
+from __future__ import annotations
+
 # This module is purposefully using lazy-imports, keep it as such
 TYPE_CHECKING = False
 
@@ -80,7 +82,7 @@ def macro_call(macro_name, args, kwargs):
 
 
 def process(
-    args, kwargs: "MutableMapping[str, object]", expand_macros=False
+    args, kwargs: MutableMapping[str, object], expand_macros=False
 ):  # --> connection string with keyword arguments processed.
     """attempts to inject arguments into a connection string using Python "%" operator for strings
 

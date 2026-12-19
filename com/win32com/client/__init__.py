@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import sys
 from itertools import chain
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, overload
 
 import pythoncom
 import pywintypes
@@ -19,24 +19,25 @@ import pywintypes
 from . import dynamic, gencache
 
 if TYPE_CHECKING:
+    from _typeshed import MaybeNone
+    from _win32typing import PyIDispatch, PyIID
     from typing_extensions import TypeAlias
 
-_PropMapGet: TypeAlias = "dict[str, tuple[int, int, tuple[int, int], tuple[tuple[int, int], ...], str, str | None]]"
-# Literals written by build.MakeDefaultArgRepr. Dates are written as a utctimetuple.
-# bool        -> VT_BOOL
-# int         -> integer VTs, VT_ERROR, VT_HRESULT
-# float       -> VT_R4, VT_R8
-# str         -> VT_BSTR, fallback conversions, and everything from double-quoted propMapPut path
-# None        -> VT_NULL, VT_EMPTY, NULL dispatch/unknown/array
-# 9 int tuple -> VT_DATE, via utctimetuple()
-# Left out on purpose:
-# Decimal (VT_CY, VT_DECIMAL): repr is Decimal('1.5'), and generated modules never import Decimal (genpy.py:1084-1088), so module fails with NameError.
-# Non-null COM objects: repr like <PyIDispatch at ...> is not valid Python.
-# pywintypes.Time: Time branch at build.py:706 looks dead. PyWinDateTimeType subclasses datetime (PyTime.cpp:435), so earlier datetime branch catches it.
-_PropDefaultArg: TypeAlias = "bool | int | float | str | tuple[int, int, int, int, int, int, int, int, int] | None"
-_PropMapPut: TypeAlias = (
-    "dict[str, tuple[tuple[int, int, int, int], tuple[_PropDefaultArg, ...]]]"
-)
+    # A COM result converted to Python, where any `PyIDispatch` is wrapped by `Dispatch`
+    _GoodObject: TypeAlias = MaybeNone
+
+    # Literals written by build.MakeDefaultArgRepr. Dates are written as a utctimetuple.
+    # bool        -> VT_BOOL
+    # int         -> integer VTs, VT_ERROR, VT_HRESULT
+    # float       -> VT_R4, VT_R8
+    # str         -> VT_BSTR, fallback conversions, and everything from double-quoted propMapPut path
+    # None        -> VT_NULL, VT_EMPTY, NULL dispatch/unknown/array
+    # 9 int tuple -> VT_DATE, via utctimetuple()
+    # Left out on purpose:
+    # Decimal (VT_CY, VT_DECIMAL): repr is Decimal('1.5'), and generated modules never import Decimal (genpy.py:1084-1088), so module fails with NameError.
+    # Non-null COM objects: repr like <PyIDispatch at ...> is not valid Python.
+    # pywintypes.Time: Time branch at build.py:706 looks dead. PyWinDateTimeType subclasses datetime (PyTime.cpp:435), so earlier datetime branch catches it.
+    _PropDefaultArg: TypeAlias = "bool | int | float | str | tuple[int, int, int, int, int, int, int, int, int] | None"
 
 _PyIDispatchType = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
 
@@ -544,9 +545,26 @@ def register_record_class(cls):
 # The base of all makepy generated classes
 ############################################
 class DispatchBaseClass:
-    # _prop_map_*_ are set in generated subclasses by gen_py
-    _prop_map_get_: ClassVar[_PropMapGet]
-    _prop_map_put_: ClassVar[_PropMapPut]
+    # Declared without values so attribute lookups don't go through `__getattr__`.
+
+    Properties_: DispatchBaseClass
+    CLSID: PyIID  # Set by makepy generated subclasses
+    _prop_map_get_: ClassVar[
+        dict[
+            str,
+            tuple[
+                int, int, tuple[int, int], tuple[tuple[int, int], ...], str, str | None
+            ],
+        ]
+    ]
+    """`(dispid, wFlags, retType, argTypes, user, resultCLSID)`
+
+    See `genpy.MakeMapLineEntry`"""
+    _prop_map_put_: ClassVar[
+        dict[str, tuple[tuple[int, int, int, int], tuple[_PropDefaultArg, ...]]]
+    ]
+    """`((dispid, LCID, wFlags, 0), default args)`"""
+    _oleobj_: PyIDispatch  # Set through `__dict__` in `__init__` to avoid `__setattr__`
 
     def __init__(self, oobj=None):
         if oobj is None:
@@ -626,21 +644,66 @@ class DispatchBaseClass:
             raise AttributeError(f"'{self!r}' object has no attribute '{attr}'")
         self._oleobj_.Invoke(*(args + (value,) + defArgs))
 
-    def _get_good_single_object_(self, obj, obUserName=None, resultCLSID=None):
+    @overload
+    def _get_good_single_object_(
+        self, obj: None, obUserName=None, resultCLSID=None
+    ) -> None: ...
+    @overload
+    def _get_good_single_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject: ...
+    def _get_good_single_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject | None:
         return _get_good_single_object_(obj, obUserName, resultCLSID)
 
-    def _get_good_object_(self, obj, obUserName=None, resultCLSID=None):
+    @overload
+    def _get_good_object_(
+        self, obj: None, obUserName=None, resultCLSID=None
+    ) -> None: ...
+    @overload
+    def _get_good_object_(
+        self, obj: tuple[object, ...], obUserName=None, resultCLSID=None
+    ) -> tuple[_GoodObject, ...]: ...
+    @overload
+    def _get_good_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> _GoodObject: ...
+    def _get_good_object_(
+        self, obj: object, obUserName=None, resultCLSID=None
+    ) -> tuple[_GoodObject, ...] | _GoodObject | None:
         return _get_good_object_(obj, obUserName, resultCLSID)
 
 
 # XXX - These should be consolidated with dynamic.py versions.
-def _get_good_single_object_(obj, obUserName=None, resultCLSID=None):
+# `Dispatch` never returns `None`, so `None` only comes out when `None` goes in.
+@overload
+def _get_good_single_object_(obj: None, obUserName=None, resultCLSID=None) -> None: ...
+@overload
+def _get_good_single_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject: ...
+def _get_good_single_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject | None:
     if isinstance(obj, _PyIDispatchType):
         return Dispatch(obj, obUserName, resultCLSID)
     return obj
 
 
-def _get_good_object_(obj, obUserName=None, resultCLSID=None):
+@overload
+def _get_good_object_(obj: None, obUserName=None, resultCLSID=None) -> None: ...
+@overload
+def _get_good_object_(
+    obj: tuple[object, ...], obUserName=None, resultCLSID=None
+) -> tuple[_GoodObject, ...]: ...
+@overload
+def _get_good_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> _GoodObject: ...
+def _get_good_object_(
+    obj: object, obUserName=None, resultCLSID=None
+) -> tuple[_GoodObject, ...] | _GoodObject | None:
     if obj is None:
         return None
     elif isinstance(obj, tuple):
