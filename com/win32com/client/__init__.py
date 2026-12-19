@@ -547,7 +547,8 @@ def register_record_class(cls):
 class DispatchBaseClass:
     # Declared without values so attribute lookups don't go through `__getattr__`.
 
-    Properties_: DispatchBaseClass
+    # A collection wrapper in practice (iterable and callable), but `DispatchBaseClass` itself isn't.
+    Properties_: _GoodObject
     CLSID: PyIID  # Set by makepy generated subclasses
     _prop_map_get_: ClassVar[
         dict[

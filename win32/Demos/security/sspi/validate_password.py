@@ -37,5 +37,4 @@ if __name__ == "__main__":
         validate(sys.argv[1], password, domain)
         print("Validated OK")
     except win32security.error as details:
-        hr, func, msg = details
-        print("Validation failed: %s (%d)" % (msg, hr))
+        print(f"Validation failed: {details.strerror} ({details.winerror})")

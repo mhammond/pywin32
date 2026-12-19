@@ -33,7 +33,8 @@ def Callback(hras, msg, state, error, exterror):
 
 def ShowConnections():
     print("All phone-book entries:")
-    for (name,) in win32ras.EnumEntries():
+    # TODO: Remove once pyright bundles python/typeshed#16227
+    for name in win32ras.EnumEntries():  # pyright: ignore[reportGeneralTypeIssues]
         print(" ", name)
     print("Current Connections:")
     for con in win32ras.EnumConnections():

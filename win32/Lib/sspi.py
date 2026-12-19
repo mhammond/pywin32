@@ -172,7 +172,8 @@ class _BaseAuth:
             # The SSP doesn't provide these attributes.
             pass
         else:
-            self.initiator_name, self.service_name = names
+            # TODO: Remove once pyright bundles python/typeshed#17246
+            self.initiator_name, self.service_name = names  # pyright: ignore[reportGeneralTypeIssues]
 
 
 class ClientAuth(_BaseAuth):

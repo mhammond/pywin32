@@ -26,7 +26,6 @@
   "reportConstantRedefinition": "error",
   // TODO: For now this allows us to at least put pyright in place by massively reducing checked code
   // it also reduces issues with the shipped types-pywin32 from typeshed
-  "reportGeneralTypeIssues": "none",
   "reportArgumentType": "none",
   "reportAttributeAccessIssue": "none",
   // FIXE: These all need to be fixed first and turned back to error
@@ -90,13 +89,11 @@
       ],
       // Relaxed globally
       // TODO: Remove as they're resolved globally
-      "reportGeneralTypeIssues": "error",
       "reportArgumentType": "error",
       "reportAttributeAccessIssue": "error",
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",
@@ -119,13 +116,11 @@
       ],
       // Relaxed globally
       // TODO: Remove as they're resolved globally
-      "reportGeneralTypeIssues": "error",
       "reportArgumentType": "error",
       "reportAttributeAccessIssue": "error",
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",
@@ -141,13 +136,11 @@
       "root": "adodbapi",
       // Relaxed globally
       // TODO: Remove as they're resolved globally
-      "reportGeneralTypeIssues": "error",
       "reportArgumentType": "error",
       "reportAttributeAccessIssue": "error",
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",

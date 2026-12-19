@@ -244,11 +244,11 @@ def TestCollections(vbtest):
     _DoTestCollection(vbtest, "EnumerableCollectionProperty", [1, "Two", "3"])
 
 
-def _DoTestArray(vbtest, data, expected_exception=None):
+def _DoTestArray(vbtest, data, expected_exception):
     try:
         vbtest.ArrayProperty = data
         assert expected_exception is None, f"Expected '{expected_exception}'"
-    except expected_exception:
+    except expected_exception or ():
         return
     got = vbtest.ArrayProperty
     assert got == data, (
@@ -374,7 +374,7 @@ def TestStructs(vbtest):
     sub = s.sub_val
     sub.int_val = 22
     assert sub.int_val == 22, (
-        f"The sub-struct value didn't persist!",
+        "The sub-struct value didn't persist!",
         str(sub.int_val),
     )
     assert s.sub_val.int_val == 22, (
