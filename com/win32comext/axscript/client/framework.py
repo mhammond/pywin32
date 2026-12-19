@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import sys
 from collections.abc import Callable
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 import pythoncom  # Need simple connection point support
 import win32api
@@ -23,6 +23,9 @@ from win32com.axscript import axscript
 from win32com.server.exception import COMException, IsCOMServerException
 
 from . import error  # axscript.client.error
+
+if TYPE_CHECKING:
+    from _typeshed import Incomplete
 
 
 def RemoveCR(text):
@@ -193,9 +196,9 @@ class EventSink:
         self.connection = None
         self.coDispatch = coDispatch
         self.myScriptItem = myItem
-        self.myInvokeMethod: Callable[[Any, Any, Any, Any, Any], Any] = (
-            myItem.GetEngine().ProcessScriptItemEvent
-        )  # Incomplete type
+        self.myInvokeMethod: Callable[
+            [Incomplete, Incomplete, Incomplete, Incomplete, Incomplete], Incomplete
+        ] = myItem.GetEngine().ProcessScriptItemEvent
         self.iid = None
 
     def Reset(self):
@@ -416,10 +419,10 @@ class ScriptItem:
         try:
             rc = self.subItems[keyName]
             # No changes allowed to existing flags.
-            if not rc.flags is None and not flags is None and rc.flags != flags:
+            if rc.flags is not None and flags is not None and rc.flags != flags:
                 raise COMException(scode=winerror.E_INVALIDARG)
             # Existing item must not have a dispatch.
-            if not rc.dispatch is None and not dispatch is None:
+            if rc.dispatch is not None and dispatch is not None:
                 raise COMException(scode=winerror.E_INVALIDARG)
             rc.flags = flags  # Setup the real flags.
             rc.dispatch = dispatch
