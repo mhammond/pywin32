@@ -32,7 +32,7 @@ stateStrings = {
 }
 
 
-def TestCallback(hras, msg, state, error, exterror):
+def TestCallback(hras, msg, state, error, exterror) -> None:
     print("Callback called with ", hras, msg, stateStrings[state], error, exterror)
 
 

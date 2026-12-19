@@ -79,7 +79,7 @@ class DialogDef:
     h = 0
     template = None
 
-    def __init__(self, n, i):
+    def __init__(self, n, i) -> None:
         self.name = n
         self.id = i
         self.styles = []
@@ -117,7 +117,7 @@ class ControlDef:
     w = 0
     h = 0
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.styles = []
         self.stylesEx = []
 
@@ -168,12 +168,12 @@ class ControlDef:
 
 
 class StringDef:
-    def __init__(self, id, idNum, value):
+    def __init__(self, id, idNum, value) -> None:
         self.id = id
         self.idNum = idNum
         self.value = value
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"StringDef({self.id!r}, {self.idNum!r}, {self.value!r})"
 
 
@@ -184,7 +184,7 @@ class RCParser:
     debugEnabled = False
     token = ""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.ungot = False
         self.ids = {"IDC_STATIC": -1}
         self.names = {-1: "IDC_STATIC"}
@@ -192,7 +192,7 @@ class RCParser:
         self.stringTable = {}
         self.icons = {}
 
-    def debug(self, *args):
+    def debug(self, *args) -> None:
         if self.debugEnabled:
             print(args)
 
@@ -207,7 +207,7 @@ class RCParser:
             self.token = None
         return self.token
 
-    def ungetToken(self):
+    def ungetToken(self) -> None:
         self.ungot = True
 
     def getCheckToken(self, expected):
@@ -259,7 +259,7 @@ class RCParser:
             self.parse()
             self.getToken()
 
-    def open(self, rcstream):
+    def open(self, rcstream) -> None:
         self.lex = shlex.shlex(rcstream)
         self.lex.commenters = "//#"
 
@@ -289,7 +289,7 @@ class RCParser:
                     if self.next_id <= i:
                         self.next_id = i + 1
 
-    def parse(self):
+    def parse(self) -> None:
         noid_parsers = {
             "STRINGTABLE": self.parse_stringtable,
         }
@@ -355,7 +355,7 @@ class RCParser:
             self.names[id] = id_name
         return id
 
-    def lang(self):
+    def lang(self) -> None:
         while (
             self.token[0:4] == "LANG"
             or self.token[0:7] == "SUBLANG"
@@ -363,7 +363,7 @@ class RCParser:
         ):
             self.getToken()
 
-    def parse_textinclude(self, res_id):
+    def parse_textinclude(self, res_id) -> None:
         while self.getToken() != "BEGIN":
             pass
         while 1:
@@ -371,7 +371,7 @@ class RCParser:
                 break
             s = self.getToken()
 
-    def parse_stringtable(self):
+    def parse_stringtable(self) -> None:
         while self.getToken() != "BEGIN":
             pass
         while 1:
@@ -389,14 +389,14 @@ class RCParser:
     def parse_icon(self, name):
         return self.parse_bitmap_or_icon(name, self.icons)
 
-    def parse_bitmap_or_icon(self, name, dic):
+    def parse_bitmap_or_icon(self, name, dic) -> None:
         self.getToken()
         while not self.token.startswith('"'):
             self.getToken()
         bmf = self.token[1:-1]  # quotes
         dic[name] = bmf
 
-    def parse_dialog(self, name):
+    def parse_dialog(self, name) -> None:
         dlg = DialogDef(name, self.addId(name))
         assert len(dlg.controls) == 0
         self._dialogs[name] = dlg
@@ -432,10 +432,10 @@ class RCParser:
                 break
         self.dialogs[name] = dlg.createDialogTemplate()
 
-    def dialogStyle(self, dlg):
+    def dialogStyle(self, dlg) -> None:
         dlg.style, dlg.styles = self.styles([], win32con.DS_SETFONT)
 
-    def dialogExStyle(self, dlg):
+    def dialogExStyle(self, dlg) -> None:
         self.getToken()
         dlg.styleEx, dlg.stylesEx = self.styles([], 0)
 
@@ -476,7 +476,7 @@ class RCParser:
 
         return style, list
 
-    def dialogCaption(self, dlg):
+    def dialogCaption(self, dlg) -> None:
         if "CAPTION" == self.token:
             self.getToken()
         self.token = self.token[1:-1]
@@ -484,7 +484,7 @@ class RCParser:
         dlg.caption = self.token
         self.getToken()
 
-    def dialogFont(self, dlg):
+    def dialogFont(self, dlg) -> None:
         if "FONT" == self.token:
             self.getToken()
         dlg.fontSize = int(self.token)
@@ -495,7 +495,7 @@ class RCParser:
         while "BEGIN" != self.token:
             self.getToken()
 
-    def controls(self, dlg):
+    def controls(self, dlg) -> None:
         if self.token == "BEGIN":
             self.getToken()
         # All controls look vaguely like:

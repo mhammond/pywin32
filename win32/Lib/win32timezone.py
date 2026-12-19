@@ -908,7 +908,7 @@ class TimeZoneInfo(datetime.tzinfo):
 
 
 class _RegKeyDict(dict[str, str]):
-    def __init__(self, key: winreg._KeyType):
+    def __init__(self, key: winreg._KeyType) -> None:
         dict.__init__(self)
         self.key = key
         self.__load_values()

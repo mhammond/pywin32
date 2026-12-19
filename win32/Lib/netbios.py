@@ -221,7 +221,7 @@ class NCBStruct:
         for (format, name), val in zip(self._items, items):
             self.__dict__[name] = val
 
-    def __setattr__(self, attr, val):
+    def __setattr__(self, attr, val) -> None:
         if attr not in self.__dict__ and attr[0] != "_":
             for format, attr_name in self._items:
                 if attr == attr_name:

@@ -40,7 +40,7 @@ def GetRegistryDefaultValue(subkey, rootkey=None):
     return win32api.RegQueryValue(rootkey, subkey)
 
 
-def SetRegistryDefaultValue(subKey, value, rootkey=None):
+def SetRegistryDefaultValue(subKey, value, rootkey=None) -> None:
     """A helper to set the default value for a key in the registry"""
     if rootkey is None:
         rootkey = GetRootKey()
@@ -54,11 +54,11 @@ def SetRegistryDefaultValue(subKey, value, rootkey=None):
     win32api.RegSetValue(rootkey, subKey, typeId, value)
 
 
-def GetAppPathsKey():
+def GetAppPathsKey() -> str:
     return "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
 
 
-def RegisterPythonExe(exeFullPath, exeAlias=None, exeAppPath=None):
+def RegisterPythonExe(exeFullPath, exeAlias=None, exeAppPath=None) -> None:
     """Register a .exe file that uses Python.
 
     Registers the .exe with the OS.  This allows the specified .exe to
@@ -89,7 +89,7 @@ def GetRegisteredExe(exeAlias):
     return win32api.RegQueryValue(GetRootKey(), GetAppPathsKey() + "\\" + exeAlias)
 
 
-def UnregisterPythonExe(exeAlias):
+def UnregisterPythonExe(exeAlias) -> None:
     """Unregister a .exe file that uses Python."""
     try:
         win32api.RegDeleteKey(GetRootKey(), GetAppPathsKey() + "\\" + exeAlias)
@@ -101,7 +101,7 @@ def UnregisterPythonExe(exeAlias):
         return
 
 
-def RegisterNamedPath(name, path):
+def RegisterNamedPath(name, path) -> None:
     """Register a named path - ie, a named PythonPath entry."""
     keyStr = BuildDefaultPythonKey() + "\\PythonPath"
     if name:
@@ -109,7 +109,7 @@ def RegisterNamedPath(name, path):
     win32api.RegSetValue(GetRootKey(), keyStr, win32con.REG_SZ, path)
 
 
-def UnregisterNamedPath(name):
+def UnregisterNamedPath(name) -> None:
     """Unregister a named path - ie, a named PythonPath entry."""
     keyStr = BuildDefaultPythonKey() + "\\PythonPath\\" + name
     try:
@@ -137,7 +137,7 @@ def GetRegisteredNamedPath(name):
         return None
 
 
-def RegisterModule(modName, modPath):
+def RegisterModule(modName, modPath) -> None:
     """Register an explicit module in the registry.  This forces the Python import
     mechanism to locate this module directly, without a sys.path search.  Thus
     a registered module need not appear in sys.path at all.
@@ -155,7 +155,7 @@ def RegisterModule(modName, modPath):
     )
 
 
-def UnregisterModule(modName):
+def UnregisterModule(modName) -> None:
     """Unregister an explicit module in the registry.
 
     modName -- The name of the module, as used by import.
@@ -186,7 +186,7 @@ def GetRegisteredHelpFile(helpDesc):
     return None
 
 
-def RegisterHelpFile(helpFile, helpPath, helpDesc=None, bCheckFile=1):
+def RegisterHelpFile(helpFile, helpPath, helpDesc=None, bCheckFile=1) -> None:
     """Register a help file in the registry.
 
       Note that this used to support writing to the Windows Help
@@ -211,7 +211,7 @@ def RegisterHelpFile(helpFile, helpPath, helpDesc=None, bCheckFile=1):
     )
 
 
-def UnregisterHelpFile(helpFile, helpDesc=None):
+def UnregisterHelpFile(helpFile, helpDesc=None) -> None:
     """Unregister a help file in the registry.
 
     helpFile -- the base name of the help file.
@@ -248,7 +248,7 @@ def UnregisterHelpFile(helpFile, helpDesc=None):
             raise
 
 
-def RegisterCoreDLL(coredllName=None):
+def RegisterCoreDLL(coredllName=None) -> None:
     """Registers the core DLL in the registry.
 
     If no params are passed, the name of the Python DLL used in
@@ -274,7 +274,7 @@ def RegisterCoreDLL(coredllName=None):
     )
 
 
-def RegisterFileExtensions(defPyIcon, defPycIcon, runCommand):
+def RegisterFileExtensions(defPyIcon, defPycIcon, runCommand) -> None:
     """Register the core Python file extensions.
 
     defPyIcon -- The default icon to use for .py files, in 'fname,offset' format.
@@ -341,7 +341,7 @@ def RegisterFileExtensions(defPyIcon, defPycIcon, runCommand):
     )
 
 
-def RegisterShellCommand(shellCommand, exeCommand, shellUserCommand=None):
+def RegisterShellCommand(shellCommand, exeCommand, shellUserCommand=None) -> None:
     # Last param for "Open" - for a .py file to be executed by the command line
     # or shell execute (eg, just entering "foo.py"), the Command must be "Open",
     # but you may associate a different name for the right-click menu.
@@ -363,7 +363,7 @@ def RegisterShellCommand(shellCommand, exeCommand, shellUserCommand=None):
     )
 
 
-def RegisterDDECommand(shellCommand, ddeApp, ddeTopic, ddeCommand):
+def RegisterDDECommand(shellCommand, ddeApp, ddeTopic, ddeCommand) -> None:
     base = "%s\\Shell" % RegistryIDPyFile
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,

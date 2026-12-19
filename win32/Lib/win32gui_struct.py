@@ -909,11 +909,11 @@ def PackDEV_BROADCAST_DEVICEINTERFACE(classguid, name=""):
 
 # An object returned by UnpackDEV_BROADCAST.
 class DEV_BROADCAST_INFO:
-    def __init__(self, devicetype, **kw):
+    def __init__(self, devicetype, **kw) -> None:
         self.devicetype = devicetype
         self.__dict__.update(kw)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "DEV_BROADCAST_INFO:" + str(self.__dict__)
 
 

@@ -119,7 +119,7 @@ def FindPerformanceAttributesByName(
     return ret
 
 
-def ShowAllProcesses():
+def ShowAllProcesses() -> None:
     object = find_pdh_counter_localized_name("Process")
     items, instances = win32pdh.EnumObjectItems(
         None, None, object, win32pdh.PERF_DETAIL_WIZARD
@@ -162,7 +162,7 @@ def ShowAllProcesses():
 # XXX - look at why!?
 # Some counters on Vista require elevation, and callback would previously
 # clear exceptions without printing them.
-def BrowseCallBackDemo(counters):
+def BrowseCallBackDemo(counters) -> int:
     ## BrowseCounters can now return multiple counter paths
     for counter in counters:
         (
@@ -189,7 +189,7 @@ def browse(
     callback=BrowseCallBackDemo,
     title="Python Browser",
     level=win32pdh.PERF_DETAIL_WIZARD,
-):
+) -> None:
     win32pdh.BrowseCounters(None, 0, callback, level, title, ReturnMultiple=True)
 
 

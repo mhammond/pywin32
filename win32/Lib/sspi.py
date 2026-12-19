@@ -21,7 +21,7 @@ error = win32security.error  # Re-exported alias
 
 
 class _BaseAuth:
-    def __init__(self):
+    def __init__(self) -> None:
         self.reset()
 
     def reset(self):
@@ -184,7 +184,7 @@ class ClientAuth(_BaseAuth):
         targetspn=None,  # Target security context provider name.
         scflags=None,  # security context flags
         datarep=sspicon.SECURITY_NETWORK_DREP,
-    ):
+    ) -> None:
         if scflags is None:
             scflags = (
                 sspicon.ISC_REQ_INTEGRITY
@@ -260,7 +260,7 @@ class ServerAuth(_BaseAuth):
 
     def __init__(
         self, pkg_name, spn=None, scflags=None, datarep=sspicon.SECURITY_NETWORK_DREP
-    ):
+    ) -> None:
         self.spn = spn
         self.datarep = datarep
 

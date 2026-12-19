@@ -16,7 +16,7 @@ def AddSourceToRegistry(
     eventLogFlags=None,
     categoryDLL=None,
     categoryCount=0,
-):
+) -> None:
     """Add a source of messages to the event log.
 
     Allows Python program to register a custom source of messages in the
@@ -90,7 +90,7 @@ def AddSourceToRegistry(
     win32api.RegCloseKey(hkey)
 
 
-def RemoveSourceFromRegistry(appName, eventLogType="Application"):
+def RemoveSourceFromRegistry(appName, eventLogType="Application") -> None:
     """Removes a source of messages from the event log."""
 
     # Delete our key
@@ -112,7 +112,7 @@ def ReportEvent(
     strings=None,
     data=None,
     sid=None,
-):
+) -> None:
     """Report an event for a previously added event source."""
     # Get a handle to the Application event log
     hAppLog = win32evtlog.RegisterEventSource(None, appName)
@@ -206,7 +206,7 @@ def SafeFormatMessage(eventLogRecord, logType=None):
 
 def FeedEventLogRecords(
     feeder, machineName=None, logName="Application", readFlags=None
-):
+) -> None:
     if readFlags is None:
         readFlags = (
             win32evtlog.EVENTLOG_BACKWARDS_READ | win32evtlog.EVENTLOG_SEQUENTIAL_READ

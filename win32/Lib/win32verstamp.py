@@ -22,13 +22,13 @@ null_byte = b"\0"
 #
 # Set VS_FF_PRERELEASE and DEBUG if Debug
 #
-def file_flags(debug):
+def file_flags(debug) -> int:
     if debug:
         return 3  # VS_FF_DEBUG | VS_FF_PRERELEASE
     return 0
 
 
-def file_type(is_dll):
+def file_type(is_dll) -> int:
     if is_dll:
         return 2  # VFT_DLL
     return 1  # VFT_APP
@@ -122,7 +122,7 @@ def VS_VERSION_INFO(maj, min, sub, build, sdata, vdata, debug=0, is_dll=1):
     return addlen(result)
 
 
-def stamp(pathname, options):
+def stamp(pathname, options) -> None:
     # For some reason, the API functions report success if the file is open
     # but doesn't work!  Try and open the file for writing, just to see if it is
     # likely the stamp will work!

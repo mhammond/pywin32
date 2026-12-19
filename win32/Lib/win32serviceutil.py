@@ -140,7 +140,7 @@ def LocateSpecificServiceExe(serviceName):
         hkey.Close()
 
 
-def InstallPerfmonForService(serviceName, iniName, dllName=None):
+def InstallPerfmonForService(serviceName, iniName, dllName=None) -> None:
     # If no DLL name, look it up in the INI file name
     if not dllName:  # May be empty string!
         dllName = win32api.GetProfileVal("Python", "dll", "", iniName)
@@ -223,7 +223,7 @@ def InstallService(
     exeArgs=None,
     description=None,
     delayedstart=None,
-):
+) -> None:
     # Handle the default arguments.
     if startType is None:
         startType = win32service.SERVICE_DEMAND_START
@@ -293,7 +293,7 @@ def ChangeServiceConfig(
     exeArgs=None,
     description=None,
     delayedstart=None,
-):
+) -> None:
     # Before doing anything, remove any perfmon counters.
     try:
         import perfmon
@@ -358,7 +358,7 @@ def ChangeServiceConfig(
         InstallPerfmonForService(serviceName, perfMonIni, perfMonDll)
 
 
-def InstallPythonClassString(pythonClassString, serviceName):
+def InstallPythonClassString(pythonClassString, serviceName) -> None:
     # Now setup our Python specific entries.
     if pythonClassString:
         key = win32api.RegCreateKey(
@@ -372,7 +372,7 @@ def InstallPythonClassString(pythonClassString, serviceName):
 
 
 # Utility functions for Services, to allow persistant properties.
-def SetServiceCustomOption(serviceName, option, value):
+def SetServiceCustomOption(serviceName, option, value) -> None:
     try:
         serviceName = serviceName._svc_name_
     except AttributeError:
@@ -410,7 +410,7 @@ def GetServiceCustomOption(serviceName, option, defaultValue=None):
         win32api.RegCloseKey(key)
 
 
-def RemoveService(serviceName):
+def RemoveService(serviceName) -> None:
     try:
         import perfmon
 
@@ -482,7 +482,7 @@ def __ResolveDeps(findName, dict):
     return retList
 
 
-def WaitForServiceStatus(serviceName, status, waitSecs, machine=None):
+def WaitForServiceStatus(serviceName, status, waitSecs, machine=None) -> None:
     """Waits for the service to return the specified status.  You
     should have already requested the service to enter that state"""
     for i in range(waitSecs * 4):
@@ -517,7 +517,7 @@ def __StopServiceWithTimeout(hs, waitSecs=30):
         )
 
 
-def StopServiceWithDeps(serviceName, machine=None, waitSecs=30):
+def StopServiceWithDeps(serviceName, machine=None, waitSecs=30) -> None:
     # Stop a service recursively looking for dependant services
     hscm = win32service.OpenSCManager(machine, None, win32service.SC_MANAGER_ALL_ACCESS)
     try:
@@ -545,7 +545,7 @@ def StopService(serviceName, machine=None):
     return ControlService(serviceName, win32service.SERVICE_CONTROL_STOP, machine)
 
 
-def StartService(serviceName, args=None, machine=None):
+def StartService(serviceName, args=None, machine=None) -> None:
     hscm = win32service.OpenSCManager(machine, None, win32service.SC_MANAGER_ALL_ACCESS)
     try:
         hs = SmartOpenService(hscm, serviceName, win32service.SERVICE_ALL_ACCESS)
@@ -557,7 +557,7 @@ def StartService(serviceName, args=None, machine=None):
         win32service.CloseServiceHandle(hscm)
 
 
-def RestartService(serviceName, args=None, waitSeconds=30, machine=None):
+def RestartService(serviceName, args=None, waitSeconds=30, machine=None) -> None:
     "Stop the service, and then start it again (with some tolerance for allowing it to stop.)"
     try:
         StopService(serviceName, machine)
@@ -587,7 +587,7 @@ def _DebugCtrlHandler(evt):
     return False
 
 
-def DebugService(cls, argv=[]):
+def DebugService(cls, argv=[]) -> None:
     # Run a service in "debug" mode.  Re-implements what pythonservice.exe
     # does when it sees a "-debug" param.
     # Currently only used by "frozen" (ie, py2exe) programs (but later may
@@ -650,7 +650,7 @@ def QueryServiceStatus(serviceName, machine=None):
     return status
 
 
-def usage():
+def usage() -> None:
     try:
         fname = os.path.split(sys.argv[0])[1]
     except:
@@ -974,7 +974,7 @@ class ServiceFramework:
     """Defaults to no arguments"""
     _svc_description_: ClassVar[str | None] = None
 
-    def __init__(self, args):
+    def __init__(self, args) -> None:
         import servicemanager
 
         self.ssh = servicemanager.RegisterServiceCtrlHandler(
@@ -998,7 +998,7 @@ class ServiceFramework:
 
     def ReportServiceStatus(
         self, serviceStatus, waitHint=5000, win32ExitCode=0, svcExitCode=0
-    ):
+    ) -> None:
         if self.ssh is None:  # Debugging!
             return
         if serviceStatus == win32service.SERVICE_START_PENDING:
@@ -1027,11 +1027,11 @@ class ServiceFramework:
         )
         win32service.SetServiceStatus(self.ssh, status)
 
-    def SvcInterrogate(self):
+    def SvcInterrogate(self) -> None:
         # Assume we are running, and everyone is happy.
         self.ReportServiceStatus(win32service.SERVICE_RUNNING)
 
-    def SvcOther(self, control):
+    def SvcOther(self, control) -> None:
         try:
             print("Unknown control status - %d" % control)
         except OSError:
@@ -1061,7 +1061,7 @@ class ServiceFramework:
         else:
             return self.SvcOtherEx(control, event_type, data)
 
-    def SvcRun(self):
+    def SvcRun(self) -> None:
         # This is the entry point the C framework calls when the Service is
         # started. Your Service class should implement SvcDoRun().
         # Or you can override this method for more control over the Service

@@ -150,7 +150,7 @@ class BaseQuery:
     which watch processes which might be closed while watching.)
     """
 
-    def __init__(self, paths=None):
+    def __init__(self, paths=None) -> None:
         """
         The PDH Query object is initialised with a single, optional
         list argument, that must be properly formatted PDH Counter
@@ -174,7 +174,7 @@ class BaseQuery:
 
     def addcounterbybrowsing(
         self, flags=win32pdh.PERF_DETAIL_WIZARD, windowtitle="Python Browser"
-    ):
+    ) -> None:
         """
         Adds possibly multiple paths to the paths attribute of the query,
         does this by calling the standard counter browsing dialogue.  Within
@@ -189,7 +189,7 @@ class BaseQuery:
         """
         win32pdh.BrowseCounters(None, 0, self.paths.append, flags, windowtitle)
 
-    def rawaddcounter(self, object, counter, instance=None, inum=-1, machine=None):
+    def rawaddcounter(self, object, counter, instance=None, inum=-1, machine=None) -> None:
         """
         Adds a single counter path, without catching any exceptions.
 
@@ -200,7 +200,7 @@ class BaseQuery:
         )
         self.paths.append(path)
 
-    def addcounter(self, object, counter, instance=None, inum=-1, machine=None):
+    def addcounter(self, object, counter, instance=None, inum=-1, machine=None) -> int:
         """
         Adds a single counter path to the paths attribute.  Normally
         this will be called by a child class' speciality functions,
@@ -221,7 +221,7 @@ class BaseQuery:
         else:
             return -1
 
-    def open(self):
+    def open(self) -> int:
         """
         Build the base query object for this wrapper,
         then add all of the counters required for the query.
@@ -253,7 +253,7 @@ class BaseQuery:
                 raise QueryError(self)
         return 1  # already open
 
-    def killbase(self, base=None):
+    def killbase(self, base=None) -> None:
         """
         ### This is not a public method
         Mission critical function to kill the win32pdh objects held
@@ -280,7 +280,7 @@ class BaseQuery:
         del counters
         del base
 
-    def close(self):
+    def close(self) -> None:
         """
         Makes certain that the underlying query object has been closed,
         and that all counters have been removed from it.  This is
@@ -353,7 +353,7 @@ class Query(BaseQuery):
     obvious ones).
     """
 
-    def __init__(self, *args, **namedargs):
+    def __init__(self, *args, **namedargs) -> None:
         """
         The PDH Query object is initialised with a single, optional
         list argument, that must be properly formatted PDH Counter
@@ -369,7 +369,7 @@ class Query(BaseQuery):
         self.volatilecounters = []
         BaseQuery.__init__(*(self,) + args, **namedargs)
 
-    def addperfcounter(self, object, counter, machine=None):
+    def addperfcounter(self, object, counter, machine=None) -> None:
         """
         A "Performance Counter" is a stable, known, common counter,
         such as Memory, or Processor.  The use of addperfcounter by
@@ -395,7 +395,7 @@ class Query(BaseQuery):
         objtype="Process",
         volatile=1,
         format=win32pdh.PDH_FMT_LONG,
-    ):
+    ) -> None:
         """
         The purpose of using an instcounter is to track particular
         instances of a counter object (e.g. a single processor, a single
@@ -455,7 +455,7 @@ class Query(BaseQuery):
             )
         return paths  # should also return the number of elements for naming purposes
 
-    def open(self, *args, **namedargs):
+    def open(self, *args, **namedargs) -> None:
         """
         Explicitly open a query:
         When you are needing to make multiple calls to the same query,
@@ -479,7 +479,7 @@ class Query(BaseQuery):
             except win32api.error:
                 pass  # again, what to do with a malformed path???
 
-    def collectdatafor(self, totalperiod, period=1):
+    def collectdatafor(self, totalperiod, period=1) -> None:
         """
         Non-threaded collection of performance data:
         This method allows you to specify the total period for which you would
@@ -501,7 +501,7 @@ class Query(BaseQuery):
         finally:
             self.close()
 
-    def collectdatawhile(self, period=1):
+    def collectdatawhile(self, period=1) -> None:
         """
         Threaded collection of performance data:
         This method sets up a simple semaphore system for signalling
@@ -526,14 +526,14 @@ class Query(BaseQuery):
         self.collectdatawhile_active = 1
         _thread.start_new_thread(self.collectdatawhile_slave, (period,))
 
-    def collectdatawhile_stop(self):
+    def collectdatawhile_stop(self) -> None:
         """
         Signals the collectdatawhile slave thread to stop collecting data
         on the next logging iteration.
         """
         self.collectdatawhile_active = 0
 
-    def collectdatawhile_slave(self, period):
+    def collectdatawhile_slave(self, period) -> None:
         """
         ### Not a public function
         Does the threaded work of collecting the data and storing it
@@ -561,10 +561,10 @@ class Query(BaseQuery):
 
 
 class QueryError(Exception):
-    def __init__(self, query: BaseQuery):
+    def __init__(self, query: BaseQuery) -> None:
         self.query = query
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<Query Error in {self.query!r}>"
 
     __str__ = __repr__

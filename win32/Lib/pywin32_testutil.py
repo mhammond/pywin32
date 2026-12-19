@@ -8,7 +8,7 @@ import site
 import sys
 import unittest
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import pywintypes
 import winerror
@@ -36,7 +36,7 @@ class LeakTestCase(unittest.TestCase):
     ignore this.
     """
 
-    def __init__(self, real_test: unittest.TestCase):
+    def __init__(self, real_test: unittest.TestCase) -> None:
         unittest.TestCase.__init__(self)
         self.real_test = real_test
         self.num_test_cases = 1
@@ -68,7 +68,7 @@ class LeakTestCase(unittest.TestCase):
             exc = AssertionError(msg)
             result.addFailure(self.real_test, (exc.__class__, exc, None))
 
-    def runTest(self):
+    def runTest(self) -> NoReturn:
         raise NotImplementedError("not used")
 
     def _do_leak_tests(self, result=None):
@@ -240,14 +240,14 @@ class TestRunner(unittest.TextTestRunner):
 # TestProgram subclass necessary just to get our TestRunner hooked up,
 # which is necessary to get our TestResult hooked up *sob*
 class TestProgram(unittest.TestProgram):
-    def runTests(self):
+    def runTests(self) -> None:
         # clobber existing runner - *sob* - it shouldn't be this hard
         self.testRunner = TestRunner(verbosity=self.verbosity)
         unittest.TestProgram.runTests(self)
 
 
 # A convenient entry-point - if used, 'SKIPPED' exceptions will be suppressed.
-def testmain(*args, **kw):
+def testmain(*args, **kw) -> None:
     new_kw = kw.copy()
     if "testLoader" not in new_kw:
         new_kw["testLoader"] = TestLoader()
