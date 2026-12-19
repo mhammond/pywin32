@@ -32,7 +32,7 @@ error = win32pdh.error  # Re-exported alias
 counter_english_map: dict[str, int] = {}
 
 
-def find_pdh_counter_localized_name(english_name, machine_name=None):
+def find_pdh_counter_localized_name(english_name, machine_name=None) -> str:
     if not counter_english_map:
         import win32api
         import win32con

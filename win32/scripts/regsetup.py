@@ -579,7 +579,8 @@ if __name__ == "__main__":
                     raise error("-c option must provide at least one additional path")
                 import regutil
 
-                currentPaths = regutil.GetRegisteredNamedPath(None).split(";")
+                currentPath = regutil.GetRegisteredNamedPath(None)
+                currentPaths = currentPath.split(";") if currentPath else []
                 oldLen = len(currentPaths)
                 for newPath in searchPaths:
                     if newPath not in currentPaths:

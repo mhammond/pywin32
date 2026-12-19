@@ -47,7 +47,7 @@ class LeakTestCase(unittest.TestCase):
     def countTestCases(self):
         return self.num_test_cases
 
-    def __call__(self, result=None):
+    def __call__(self, result=None) -> None:
         # For the COM suite's sake, always ensure we don't leak gateways/interfaces
         gc.collect()
         ni = _GetInterfaceCount()

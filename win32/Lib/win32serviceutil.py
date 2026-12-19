@@ -28,7 +28,7 @@ error = RuntimeError  # Re-exported alias
 # * If you pass a param and it exists as a file, you'll get the abs path back
 # * Otherwise we'll use the param instead of 'pythonservice.exe', and we will
 #   look for it.
-def LocatePythonServiceExe(exe=None):
+def LocatePythonServiceExe(exe=None) -> str:
     if not exe and hasattr(sys, "frozen"):
         # If py2exe etc calls this with no exe, default is current exe,
         # and all setup is their problem :)
@@ -126,7 +126,7 @@ def SmartOpenService(hscm, name, access):
     return win32service.OpenService(hscm, name, access)
 
 
-def LocateSpecificServiceExe(serviceName):
+def LocateSpecificServiceExe(serviceName) -> str:
     # Return the .exe name of any service.
     hkey = win32api.RegOpenKey(
         win32con.HKEY_LOCAL_MACHINE,
@@ -619,7 +619,7 @@ def DebugService(cls, argv=[]) -> None:
         g_debugService = None
 
 
-def GetServiceClassString(cls, argv=None):
+def GetServiceClassString(cls, argv=None) -> str:
     if argv is None:
         argv = sys.argv
     import pickle
@@ -640,7 +640,7 @@ def GetServiceClassString(cls, argv=None):
         except win32api.error:
             raise error(f"Could not resolve the path name '{argv[0]}' to a full path")
         modName = os.path.splitext(fname)[0]
-    return modName + "." + cls.__name__
+    return f"{modName}.{cls.__name__}"
 
 
 def QueryServiceStatus(serviceName, machine=None):
@@ -690,7 +690,7 @@ def HandleCommandLine(
     argv: Sequence[str] | None = None,
     customInstallOptions: str = "",
     customOptionHandler=None,
-):
+) -> int:
     """Utility function allowing services to process the command line.
 
     Allows standard commands such as 'start', 'stop', 'debug', 'install' etc.
@@ -985,7 +985,7 @@ class ServiceFramework:
         servicemanager.SetEventSourceName(self._svc_name_)
         self.checkPoint = 0
 
-    def GetAcceptedControls(self):
+    def GetAcceptedControls(self) -> int:
         # Setup the service controls we accept based on our attributes. Note
         # that if you need to handle controls via SvcOther[Ex](), you must
         # override this.
@@ -1033,39 +1033,44 @@ class ServiceFramework:
         )
         win32service.SetServiceStatus(self.ssh, status)
 
-    def SvcInterrogate(self) -> None:
+    def SvcInterrogate(self) -> int | None:
         # Assume we are running, and everyone is happy.
         self.ReportServiceStatus(win32service.SERVICE_RUNNING)
+        return None
 
-    def SvcOther(self, control) -> None:
+    def SvcOther(self, control) -> int | None:
         try:
             print(f"Unknown control status - {control}")
         except OSError:
             # services may not have a valid stdout!
             pass
+        return None
 
-    def ServiceCtrlHandler(self, control):
+    def ServiceCtrlHandler(self, control) -> int | None:
         return self.ServiceCtrlHandlerEx(control, 0, None)
 
     # The 'Ex' functions, which take additional params
-    def SvcOtherEx(self, control, event_type, data):
+    def SvcOtherEx(self, control, event_type, data) -> int | None:
         # The default here is to call self.SvcOther as that is the old behaviour.
         # If you want to take advantage of the extra data, override this method
         return self.SvcOther(control)
 
-    def ServiceCtrlHandlerEx(self, control, event_type, data):
+    def ServiceCtrlHandlerEx(self, control, event_type, data) -> int | None:
+        """The result is returned to Windows as an error code, `None` meaning `NO_ERROR`"""
+        result: int | None
         if control == win32service.SERVICE_CONTROL_STOP:
-            return self.SvcStop()
+            result = self.SvcStop()
         elif control == win32service.SERVICE_CONTROL_PAUSE:
-            return self.SvcPause()
+            result = self.SvcPause()
         elif control == win32service.SERVICE_CONTROL_CONTINUE:
-            return self.SvcContinue()
+            result = self.SvcContinue()
         elif control == win32service.SERVICE_CONTROL_INTERROGATE:
-            return self.SvcInterrogate()
+            result = self.SvcInterrogate()
         elif control == win32service.SERVICE_CONTROL_SHUTDOWN:
-            return self.SvcShutdown()
+            result = self.SvcShutdown()
         else:
-            return self.SvcOtherEx(control, event_type, data)
+            result = self.SvcOtherEx(control, event_type, data)
+        return result
 
     def SvcRun(self) -> None:
         # This is the entry point the C framework calls when the Service is

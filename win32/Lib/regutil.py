@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import win32api
 import win32con
@@ -18,7 +18,7 @@ RegistryIDPyFile = "Python.File"  # The registry "file type" of a .py file
 RegistryIDPycFile = "Python.CompiledFile"  # The registry "file type" of a .pyc file
 
 
-def BuildDefaultPythonKey():
+def BuildDefaultPythonKey() -> str:
     """Builds a string containing the path to the current registry key.
 
     The Python registry key contains the Python version.  This function
@@ -28,18 +28,18 @@ def BuildDefaultPythonKey():
     return "Software\\Python\\PythonCore\\" + sys.winver
 
 
-def GetRootKey():
+def GetRootKey() -> Literal[-2147483647, -2147483646]:
     """Retrieves the Registry root in use by Python."""
     keyname = BuildDefaultPythonKey()
     try:
         k = win32api.RegOpenKey(win32con.HKEY_CURRENT_USER, keyname)
         k.close()
-        return win32con.HKEY_CURRENT_USER
+        return win32con.HKEY_CURRENT_USER  # type: ignore[return-value]
     except win32api.error:
-        return win32con.HKEY_LOCAL_MACHINE
+        return win32con.HKEY_LOCAL_MACHINE  # type: ignore[return-value]
 
 
-def GetRegistryDefaultValue(subkey, rootkey=None):
+def GetRegistryDefaultValue(subkey, rootkey=None) -> str:
     """A helper to return the default value for a key in the registry."""
     if rootkey is None:
         rootkey = GetRootKey()
@@ -90,9 +90,9 @@ def RegisterPythonExe(exeFullPath, exeAlias=None, exeAppPath=None) -> None:
     )
 
 
-def GetRegisteredExe(exeAlias):
+def GetRegisteredExe(exeAlias) -> str:
     """Get a registered .exe"""
-    return win32api.RegQueryValue(GetRootKey(), GetAppPathsKey() + "\\" + exeAlias)
+    return GetRegistryDefaultValue(GetAppPathsKey() + "\\" + exeAlias)
 
 
 def UnregisterPythonExe(exeAlias) -> None:
@@ -128,13 +128,13 @@ def UnregisterNamedPath(name) -> None:
         return
 
 
-def GetRegisteredNamedPath(name):
+def GetRegisteredNamedPath(name) -> str | None:
     """Get a registered named path, or None if it doesn't exist."""
     keyStr = BuildDefaultPythonKey() + "\\PythonPath"
     if name:
         keyStr += "\\" + name
     try:
-        return win32api.RegQueryValue(GetRootKey(), keyStr)
+        return GetRegistryDefaultValue(keyStr)
     except win32api.error as exc:
         import winerror
 
@@ -177,7 +177,7 @@ def UnregisterModule(modName) -> None:
             raise
 
 
-def GetRegisteredHelpFile(helpDesc):
+def GetRegisteredHelpFile(helpDesc) -> str | None:
     """Given a description, return the registered entry."""
     try:
         return GetRegistryDefaultValue(BuildDefaultPythonKey() + "\\Help\\" + helpDesc)

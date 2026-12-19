@@ -153,7 +153,7 @@ class BaseQuery:
     which watch processes which might be closed while watching.)
     """
 
-    def __init__(self, paths=None) -> None:
+    def __init__(self, paths: list[str] | None = None) -> None:
         """
         The PDH Query object is initialised with a single, optional
         list argument, that must be properly formatted PDH Counter
@@ -172,7 +172,7 @@ class BaseQuery:
         else:
             self.paths = []
         self._base = None
-        self.active = 0
+        self.active = False
         self.curpaths: list[str] = []
 
     def addcounterbybrowsing(
@@ -217,7 +217,7 @@ class BaseQuery:
         instance=None,
         inum: int = -1,
         machine=None,
-    ) -> int:
+    ) -> Literal[-1, 0]:
         """
         Adds a single counter path to the paths attribute.  Normally
         this will be called by a child class' speciality functions,
@@ -238,7 +238,7 @@ class BaseQuery:
         else:
             return -1
 
-    def open(self) -> bool | Literal[0, 1] | None:
+    def open(self) -> Literal[0, 1] | None:
         """
         Build the base query object for this wrapper,
         then add all of the counters required for the query.
@@ -258,14 +258,14 @@ class BaseQuery:
                         self.counters.append(0)
                         pass
                 self._base = base
-                self.active = 1
+                self.active = True
                 return 0  # open succeeded
             except:  # if we encounter any errors, kill the Query
                 try:
                     self.killbase(base)
                 except NameError:  # failed in creating query
                     pass
-                self.active = 0
+                self.active = False
                 self.curpaths = []
                 raise QueryError(self)
         return 1  # already open
@@ -284,7 +284,7 @@ class BaseQuery:
         self.counters = []
         # we don't kill the curpaths for convenience, this allows the
         # user to close a query and still access the last paths
-        self.active = 0
+        self.active = False
         # Now call the delete functions on all of the objects
         try:
             map(win32pdh.RemoveCounter, counters)
@@ -351,7 +351,7 @@ class BaseQuery:
             return [-1] * len(self.counters)
 
     # pickle functions
-    def __getinitargs__(self):
+    def __getinitargs__(self) -> tuple[list[str]]:
         """Not a public method"""
         return (self.paths,)
 
@@ -563,13 +563,13 @@ class Query(BaseQuery):
             self.close()
 
     # pickle functions
-    def __getinitargs__(self):
+    def __getinitargs__(self) -> tuple[list[str]]:
         return (self.paths,)
 
-    def __getstate__(self):
+    def __getstate__(self) -> list[tuple[str, str, str | None, str, int]]:
         return self.volatilecounters
 
-    def __setstate__(self, volatilecounters):
+    def __setstate__(self, volatilecounters) -> None:
         self.volatilecounters = volatilecounters
 
 

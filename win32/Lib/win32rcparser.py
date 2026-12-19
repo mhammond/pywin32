@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 __author__ = "Adam Walker"
 __version__ = "0.11"
 
-_controlMap = {
+_controlMap: dict[str, int | str] = {
     "DEFPUSHBUTTON": 0x80,
     "PUSHBUTTON": 0x80,
     "Button": 0x80,
@@ -77,7 +77,7 @@ class DialogDef:
     y = 0
     w = 0
     h = 0
-    template = None
+    template: list[list[str | int | None | tuple[str | int, ...]]] | None = None
 
     def __init__(self, n, i) -> None:
         self.name = n
@@ -87,7 +87,9 @@ class DialogDef:
         self.controls: list[ControlDef] = []
         # print("dialog def for ", self.name, self.id)
 
-    def createDialogTemplate(self):
+    def createDialogTemplate(
+        self,
+    ) -> list[list[str | int | None | tuple[str | int, ...]]]:
         t = None
         self.template = [
             [
@@ -121,7 +123,7 @@ class ControlDef:
         self.styles: list[str] = []
         self.stylesEx: list[str] = []
 
-    def toString(self):
+    def toString(self) -> str:
         s = (
             "<Control id:"
             + str(self.id)
@@ -149,13 +151,13 @@ class ControlDef:
         )
         return s
 
-    def createDialogTemplate(self):
+    def createDialogTemplate(self) -> list[str | int | None | tuple[str | int, ...]]:
         ct = self.controlType
         if "CONTROL" == ct:
             ct = self.subType
         if ct in _controlMap:
             ct = _controlMap[ct]
-        t = [
+        t: list[str | int | None | tuple[str | int, ...]] = [
             ct,
             self.label,
             self.idNum,
@@ -210,17 +212,17 @@ class RCParser:
     def ungetToken(self) -> None:
         self.ungot = True
 
-    def getCheckToken(self, expected):
+    def getCheckToken(self, expected: str) -> str:
         tok = self.getToken()
         assert tok == expected, f"Expected token '{expected}', but got token '{tok}'!"
-        return tok
+        return expected
 
-    def getCommaToken(self):
+    def getCommaToken(self) -> str:
         return self.getCheckToken(",")
 
     # Return the *current* token as a number, only consuming a token
     # if it is the negative-sign.
-    def currentNumberToken(self):
+    def currentNumberToken(self) -> int:
         mult = 1
         if self.token == "-":
             mult = -1
@@ -229,7 +231,7 @@ class RCParser:
 
     # Return the *current* token as a string literal (ie, self.token will be a
     # quote.  consumes all tokens until the end of the string
-    def currentQuotedString(self):
+    def currentQuotedString(self) -> str:
         # Handle quoted strings - pity shlex doesn't handle it.
         assert self.token.startswith('"'), self.token
         bits = [self.token]
@@ -338,14 +340,14 @@ class RCParser:
                     self.debug(f"Skipping top-level '{base_token}'")
                     self.ungetToken()
 
-    def addId(self, id_name):
+    def addId(self, id_name) -> int:
         if id_name in self.ids:
             id = self.ids[id_name]
         else:
             # IDOK, IDCANCEL etc are special - if a real resource has this value
             for n in ["IDOK", "IDCANCEL", "IDYES", "IDNO", "IDABORT"]:
                 if id_name == n:
-                    v = getattr(win32con, n)
+                    v: int = getattr(win32con, n)
                     self.ids[n] = v
                     self.names[v] = n
                     return v
@@ -383,10 +385,10 @@ class RCParser:
             sd = StringDef(sid, self.addId(sid), self.currentQuotedString())
             self.stringTable[sid] = sd
 
-    def parse_bitmap(self, name):
+    def parse_bitmap(self, name) -> None:
         return self.parse_bitmap_or_icon(name, self.bitmaps)
 
-    def parse_icon(self, name):
+    def parse_icon(self, name) -> None:
         return self.parse_bitmap_or_icon(name, self.icons)
 
     def parse_bitmap_or_icon(self, name, dic) -> None:
@@ -439,7 +441,7 @@ class RCParser:
         self.getToken()
         dlg.styleEx, dlg.stylesEx = self.styles([], 0)
 
-    def styles(self, defaults, defaultStyle):
+    def styles(self, defaults, defaultStyle) -> tuple[int, list[str]]:
         list = defaults
         style = defaultStyle
 

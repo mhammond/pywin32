@@ -213,7 +213,7 @@ class ClientAuth(_BaseAuth):
         )
         _BaseAuth.__init__(self)
 
-    def authorize(self, sec_buffer_in):
+    def authorize(self, sec_buffer_in) -> tuple[int, win32security.PySecBufferDescType]:
         """Perform *one* step of the client authentication process. Pass None for the first round"""
         if sec_buffer_in is not None and not isinstance(
             sec_buffer_in, win32security.PySecBufferDescType
@@ -290,7 +290,7 @@ class ServerAuth(_BaseAuth):
         )
         _BaseAuth.__init__(self)
 
-    def authorize(self, sec_buffer_in):
+    def authorize(self, sec_buffer_in) -> tuple[int, win32security.PySecBufferDescType]:
         """Perform *one* step of the server authentication process."""
         if sec_buffer_in is not None and not isinstance(
             sec_buffer_in, win32security.PySecBufferDescType

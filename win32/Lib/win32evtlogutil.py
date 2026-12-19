@@ -133,7 +133,7 @@ def ReportEvent(
     win32evtlog.DeregisterEventSource(hAppLog)
 
 
-def FormatMessage(eventLogRecord, logType: str = "Application"):
+def FormatMessage(eventLogRecord, logType: str = "Application") -> str:
     """Given a tuple from ReadEventLog, and optionally where the event
     record came from, load the message, and process message inserts.
 
@@ -181,7 +181,7 @@ def FormatMessage(eventLogRecord, logType: str = "Application"):
     return data or ""  # Don't want "None" ever being returned.
 
 
-def SafeFormatMessage(eventLogRecord, logType=None):
+def SafeFormatMessage(eventLogRecord, logType=None) -> str:
     """As for FormatMessage, except returns an error message if
     the message can not be processed.
     """
