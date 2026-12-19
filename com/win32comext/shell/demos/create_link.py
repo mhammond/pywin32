@@ -26,8 +26,9 @@ class PyShortcut:
         self._base.QueryInterface(pythoncom.IID_IPersistFile).Save(filename, 0)
 
     def __getattr__(self, name):
-        if name != "_base":
-            return getattr(self._base, name)
+        if name == "_base":
+            raise AttributeError(name)
+        return getattr(self._base, name)
 
 
 if __name__ == "__main__":

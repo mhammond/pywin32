@@ -23,8 +23,9 @@ class InternetShortcut:
         self._base.QueryInterface(pythoncom.IID_IPersistFile).Save(filename, 1)
 
     def __getattr__(self, name):
-        if name != "_base":
-            return getattr(self._base, name)
+        if name == "_base":
+            raise AttributeError(name)
+        return getattr(self._base, name)
 
 
 temp_dir = win32api.GetTempPath()
