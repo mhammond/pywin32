@@ -83,7 +83,7 @@ PyObject *ReturnAPIError(const char *fn)
 static HHOOK hhook = 0;
 LRESULT CALLBACK CallWndProc(int nCode, WPARAM wParam, LPARAM lParam)
 {
-    // hooking seems to slow down the system alot - go for speed
+    // hooking seems to slow down the system a lot - go for speed
     // (but still gotta follow the rules!)
     if (nCode == HC_ACTION && !bInFatalShutdown) {  // I can process it.
         CWPSTRUCT *cwp = (CWPSTRUCT *)lParam;
