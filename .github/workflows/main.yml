@@ -325,3 +325,65 @@ jobs:
           version: PATH
           annotate: errors
         if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
+
+  pytest:
+    runs-on: windows-latest
+    timeout-minutes: *timeout-minutes
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.15t"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          activate-environment: true
+      - run: uv pip install .
+      - run: uv pip install pytest
+      # The "1 failed" issues below seem to be caused by "from pywin32_testutil import testmain"
+      # adodbapi/test/test_adodbapi_dbapi20.py -- 21 failed, 14 passed in 181.29s (0:03:01)
+      # com/win32com/servers/test_pycomtest.py -- Error during collection
+      # com/win32comext/taskscheduler -- Errors during collection
+      # pythonwin/pywin/test/test_exe.py -- 1 failed in 20.15s
+      # pythonwin/pywin/test/test_pywin.py -- collected 10 but hangs
+      # win32/test/test_security.py -- 1 failed, 4 passed, 10 skipped in 0.43s
+      # win32/test/test_sspi.py -- 1 failed, 5 passed, 6 skipped in 0.24s
+      # win32/test/test_win32crypt.py -- 1 failed, 2 passed, 3 skipped, 3 warnings in 0.20s
+      # win32/test/test_win32file.py -- 1 failed, 30 passed in 3.54s
+      # win32/test/test_win32inet.py --1 failed, 5 passed, 1 skipped in 1.06s
+      # win32/test/test_win32timezone.py -- Passes pytest but fails with pytest-run-parallel
+      - run: pytest --ignore=adodbapi/test/test_adodbapi_dbapi20.py
+                    --ignore=com/win32com/servers/test_pycomtest.py
+                    --ignore=com/win32comext/taskscheduler
+                    --ignore=pythonwin/pywin/test/test_exe.py
+                    --ignore=pythonwin/pywin/test/test_pywin.py
+                    --ignore=win32/test/test_security.py
+                    --ignore=win32/test/test_sspi.py
+                    --ignore=win32/test/test_win32crypt.py
+                    --ignore=win32/test/test_win32file.py
+                    --ignore=win32/test/test_win32inet.py
+      - run: uv pip install pytest-run-parallel
+      # win32/test/test_clipboard.py -- Passes pytest but fails with pytest-run-parallel
+      # win32/test/test_win32api.py -- Passes pytest but fails with pytest-run-parallel
+      # win32/test/test_win32clipboard.py -- Passes pytest but fails with pytest-run-parallel
+      # win32/test/test_win32cred.py -- Passes pytest but fails with pytest-run-parallel
+      # win32/test/test_win32evtlogutil.py -- Passes pytest but fails with pytest-run-parallel
+      # win32/test/test_win32timezone.py -- Passes pytest but fails with pytest-run-parallel
+      - run: pytest --ignore=adodbapi/test/test_adodbapi_dbapi20.py
+                    --ignore=com/win32com/servers/test_pycomtest.py
+                    --ignore=com/win32comext/taskscheduler
+                    --ignore=pythonwin/pywin/test/test_exe.py
+                    --ignore=pythonwin/pywin/test/test_pywin.py
+                    --ignore=win32/test/test_security.py
+                    --ignore=win32/test/test_sspi.py
+                    --ignore=win32/test/test_win32crypt.py
+                    --ignore=win32/test/test_win32file.py
+                    --ignore=win32/test/test_win32inet.py
+                    --ignore=win32/test/test_clipboard.py
+                    --ignore=win32/test/test_win32api.py
+                    --ignore=win32/test/test_win32clipboard.py
+                    --ignore=win32/test/test_win32cred.py
+                    --ignore=win32/test/test_win32evtlogutil.py
+                    --ignore=win32/test/test_win32timezone.py
+                    --iterations=3 --parallel-threads=auto
