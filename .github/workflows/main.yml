@@ -136,7 +136,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
           call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
           #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+          python win32/scripts/pywin32_testall.py -v
 
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
