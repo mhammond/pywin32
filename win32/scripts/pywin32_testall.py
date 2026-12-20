@@ -68,7 +68,7 @@ def main():
         "-skip-adodbapi",
         default=False,
         action="store_true",
-        help="Skip the adodbapi tests; useful for CI where there's no provider",
+        help="Skip the adodbapi tests, which need database servers and drivers",
     )
 
     args, remains = parser.parse_known_args()
