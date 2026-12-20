@@ -3,7 +3,6 @@ import os
 import sys
 
 import win32api
-import win32com.axscript
 import win32com.axscript.client
 import win32com.test.util
 
@@ -23,7 +22,7 @@ class AXScript(win32com.test.util.TestCase):
         file = win32api.GetFullPathName(
             os.path.join(next(iter(win32com.axscript.__path__)), "test\\testHost.py")
         )
-        cmd = f'{win32api.GetModuleFileName(0)} "{file}"'
+        cmd = f'"{sys.executable}" "{file}"'
         if verbose:
             print("Testing Python Scripting host")
         win32com.test.util.ExecuteShellCommand(cmd, self)
@@ -34,7 +33,7 @@ class AXScript(win32com.test.util.TestCase):
                 next(iter(win32com.axscript.__path__)), "Demos\\Client\\wsh\\test.pys"
             )
         )
-        cmd = 'cscript.exe "%s"' % (file)
+        cmd = f'cscript.exe "{file}"'
         if verbose:
             print("Testing Windows Scripting host with Python script")
         win32com.test.util.ExecuteShellCommand(cmd, self)

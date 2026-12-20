@@ -79,7 +79,7 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
         # them the same way as "real" errors.
         raise pythoncom.com_error(winerror.CO_E_CLASSSTRING, msg, None, -1)
     # so theoretically we are able to register it.
-    cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
+    cmd = [sys.executable, filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
     result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
