@@ -46,8 +46,10 @@ def BuildTypelib():
     tlb = idl.with_suffix(".tlb")
     if not tlb.is_file() or idl.stat().st_mtime > tlb.stat().st_mtime:
         print(f"Compiling {idl}")
+        # The typelib must match this Python's bitness, whichever host architecture midl is for
+        env = "win64" if sys.maxsize > 2**32 else "win32"
         # midl writes to the current directory by default
-        subprocess.run(["midl", "/out", this_dir, idl], check=True)
+        subprocess.run(["midl", "/env", env, "/out", this_dir, idl], check=True)
         # Can't work out how to prevent MIDL from generating the stubs.
         # just nuke them
         for fname in "dlldata.c pippo_i.c pippo_p.c pippo.h".split():
