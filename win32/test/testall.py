@@ -151,7 +151,6 @@ def import_all():
     is_debug = os.path.basename(win32api.__file__).split(".")[0].endswith("_d")
     for name in os.listdir(dir):
         base, ext = os.path.splitext(name)
-        # handle `modname.cp310-win_amd64.pyd` etc
         base = base.split(".")[0]
         if (
             (ext == ".pyd")
