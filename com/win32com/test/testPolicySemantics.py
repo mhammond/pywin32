@@ -1,7 +1,6 @@
 import unittest
 
 import pythoncom
-import win32com.client
 import win32com.server.util
 import win32com.test.util
 import winerror
@@ -88,7 +87,7 @@ def SemanticTest(ob):
 
 class Tester(win32com.test.util.TestCase):
     def setUp(self):
-        debug = 0
+        debug = False
         import win32com.server.dispatcher
 
         if debug:
