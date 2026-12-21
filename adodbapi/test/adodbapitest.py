@@ -1,3 +1,5 @@
+# Tests assume query results are not None, and fail anyway if they are.
+# pyright: reportOptionalSubscript=false, reportOptionalMemberAccess=false
 """\
 Unit tests for adodbapi
 -----------------------
@@ -23,16 +25,22 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 Updates by Vernon Cole
 """
 
-__version__ = "2.6.1.0"
-
+import contextlib
 import copy
 import datetime
 import decimal
+import io
 import random
+import runpy
 import string
 import sys
 import time
 import unittest
+from abc import abstractmethod
+from collections.abc import Callable
+from pathlib import Path
+from typing import Generic, TypeVar
+from unittest import mock
 
 import adodbapitestconfig as config  # run the configuration module. # will set sys.path to find correct version of adodbapi
 import setuptestframework
@@ -55,8 +63,17 @@ class CommonDBTests(unittest.TestCase):
     def getEngine(self):
         return self.engine
 
-    def getConnection(self):
-        raise NotImplementedError  # "This method must be overriden by a subclass"
+    # This must be set by a subclass
+    db: Callable[..., adodbapi.Connection]
+    conn: adodbapi.Connection
+
+    @abstractmethod
+    def getConnection(self) -> adodbapi.Connection:
+        raise NotImplementedError
+
+    @abstractmethod
+    def getAnotherConnection(self, addkeys=None) -> adodbapi.Connection:
+        raise NotImplementedError
 
     def getCursor(self):
         return self.getConnection().cursor()
@@ -66,8 +83,10 @@ class CommonDBTests(unittest.TestCase):
         self.assertEqual(crsr.__class__.__name__, "Cursor")
 
     def testErrorHandlerInherits(self):
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn = self.getConnection()
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
         conn.errorhandler = mycallable
         crsr = conn.cursor()
         self.assertEqual(
@@ -88,9 +107,9 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn = self.getConnection()
         conn.errorhandler = mycallable
         conn.close()
@@ -121,9 +140,9 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         crsr = self.getConnection().cursor()
         crsr.errorhandler = mycallable
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
@@ -140,6 +159,44 @@ class CommonDBTests(unittest.TestCase):
             0,
             "Setting errorhandler to None should bring back the standard error handler",
         )
+
+    # DB-API 2.0's errorhandler receives the argument errorclass is instantiated with,
+    # so the raised error's args[0] must be that plain value, not a wrapped exception.
+    def testErrorValueIsConstructionArgumentConnection(self):
+        conn = self.getConnection()
+        del conn.messages[:]
+        with self.assertRaises(api.NotSupportedError) as cm:
+            conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertIn("not a paramstyle", errorvalue)
+        self.assertEqual(conn.messages, [(api.NotSupportedError, errorvalue)])
+
+    def testErrorValueIsConstructionArgumentCursor(self):
+        crsr = self.getConnection().cursor()
+        del crsr.messages[:]
+        with self.assertRaises(api.DatabaseError) as cm:
+            crsr.execute("SELECT abbtytddrf FROM dasdasd")
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertEqual(crsr.messages, [(type(cm.exception), errorvalue)])
+
+    def testOwnErrorHandlerReceivesConstructionArgument(self):
+        received = []
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            # does not raise anything
+            received.append((connection, cursor, errorclass, errorvalue))
+
+        conn = self.getConnection()
+        conn.errorhandler = mycallable
+        conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
+        self.assertEqual(len(received), 1)
+        connection, cursor, errorclass, errorvalue = received[0]
+        self.assertIs(connection, conn)
+        self.assertIsNone(cursor)
+        self.assertIs(errorclass, api.NotSupportedError)
+        self.assertIsInstance(errorvalue, str)
 
     def testUserDefinedConversions(self):
         try:
@@ -166,6 +223,7 @@ class CommonDBTests(unittest.TestCase):
             crsr.execute(f"SELECT fldData,fld2 FROM xx_{config.tmp} ORDER BY fldData")
 
             rows = crsr.fetchall()
+            assert isinstance(rows, api.SQLrows)  # noqa: S101 # For type-checking purposes
             row = rows[0]
             self.assertEqual(row[0], "gabbagabba")
             row = rows[1]
@@ -355,9 +413,8 @@ class CommonDBTests(unittest.TestCase):
         if self.getEngine() not in {"ACCESS", "PostgreSQL"}:
             # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
             # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
-            self.helpTestDataType(
-                "bit", "NUMBER", True, allowedReturnValues=[1, True]
-            )  # Does not work correctly with access
+            # Does not work correctly with access
+            self.helpTestDataType("bit", "NUMBER", True, allowedReturnValues=[1, True])
         if self.getEngine() in {"MSSQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "bigint",
@@ -611,6 +668,7 @@ class CommonDBTests(unittest.TestCase):
                 [fldId],
             )
             rec = crsr.fetchone()
+            assert isinstance(rec, api.SQLrow)  # noqa: S101 # For type-checking purposes
             # check that stepping through an emulated row works
             for j in range(len(inParam)):
                 self.assertEqual(rec[j], inParam[j])
@@ -624,10 +682,16 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(rec["fldTwo"], inParam[0])
             self.assertEqual(rec.fldThree, inParam[1])
             self.assertEqual(rec.fldFour, inParam[2])
+            # unknown column names must raise, not return None
+            with self.assertRaises(KeyError):
+                rec["no_such_column"]
+            with self.assertRaises(AttributeError):
+                rec.no_such_column
         # test array operation
         # note that the fields vv        vv     vv    are out of order
         crsr.execute(f"select fldThree,fldFour,fldTwo from xx_{config.tmp}")
         recs = crsr.fetchall()
+        assert isinstance(recs, api.SQLrows)  # noqa: S101 # For type-checking purposes
         self.assertEqual(recs[1][0], 103)
         self.assertEqual(recs[0][1], 4)
         self.assertEqual(recs[1]["fldFour"], 104)
@@ -1000,9 +1064,10 @@ class CommonDBTests(unittest.TestCase):
                 selectSql
             )  # closing the connection should _not_ have forced rollback
             row = crsr.fetchone()
+            assert isinstance(row, api.SQLrow)  # noqa: S101 # For type-checking purposes
             self.assertEqual(row.s, xs)
             self.assertEqual(row.i, xi)
-            self.assertAlmostEqual(row.f, xf)
+            self.assertAlmostEqual(row.f, xf)  # pyright: ignore[reportCallIssue, reportArgumentType] # Let it fail if None
         self.helpRollbackTblTemp()
 
     def helpDatetimeColumnType(self):
@@ -1097,7 +1162,8 @@ class TestADOwithSQLServer(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1257,7 +1323,8 @@ class TestADOwithAccessDB(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1269,6 +1336,74 @@ class TestADOwithAccessDB(CommonDBTests):
         c = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
         self.assertIsNotNone(c)
         c.close()
+
+    def helpRunDbPrintExample(self):
+        """Run examples/db_print.py on the temp table, return its DispSize column."""
+        example = str(
+            Path(__file__).resolve().parent.parent / "examples" / "db_print.py"
+        )
+        argv = [
+            example,
+            f"filename={config.connStrAccess[1]['mdb']}",
+            f"table_name=xx_{config.tmp}",
+        ]
+        connections = []
+        connect = adodbapi.connect
+
+        def recordingConnect(*args, **kwargs):
+            connections.append(connect(*args, **kwargs))
+            return connections[-1]
+
+        output = io.StringIO()
+        try:
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(adodbapi, "connect", recordingConnect),
+                contextlib.redirect_stdout(output),
+            ):
+                runpy.run_path(example)
+        except Exception:
+            # The example only closes its connection on its last line, and the traceback
+            # keeps it alive, which would lock the table for helpDropTblTempOnNewConnection.
+            for conn in connections:
+                conn.close()
+            raise
+        for line in output.getvalue().splitlines():
+            fields = line.split()
+            if fields and fields[0].lower() == "flddata":
+                return fields[2]
+        self.fail(f"No fldData row in the description table:\n{output.getvalue()}")
+
+    def helpDropTblTempOnNewConnection(self):
+        conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        try:
+            with conn.cursor() as crsr:
+                crsr.execute(f"DROP TABLE xx_{config.tmp}")
+            conn.commit()
+        finally:
+            conn.close()
+
+    def testDbPrintExample(self):
+        # The example opens its own connection to the database,
+        # so ours commits and closes first, leaving nothing unflushed or locked.
+        self.helpForceDropOnTblTemp()
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"CREATE TABLE xx_{config.tmp} (fldData INTEGER)")
+        self.conn.commit()
+        self.conn.close()
+        self.addCleanup(self.helpDropTblTempOnNewConnection)
+
+        # display_size is None for an empty result set
+        self.assertEqual(self.helpRunDbPrintExample(), "None")
+
+        self.conn = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (1)")
+        self.conn.commit()
+        self.conn.close()
+
+        # and the column's actual size once there is a current record
+        self.assertTrue(self.helpRunDbPrintExample().isdigit())
 
 
 class TestADOwithMySql(CommonDBTests):
@@ -1289,7 +1424,8 @@ class TestADOwithMySql(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1353,7 +1489,8 @@ class TestADOwithPostgres(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1396,7 +1533,13 @@ class TestADOwithPostgres(CommonDBTests):
     #         pass
 
 
-class TimeConverterInterfaceTest(unittest.TestCase):
+_TimeConverterT = TypeVar("_TimeConverterT", bound=api.TimeConverter)
+
+
+class TimeConverterInterfaceTest(unittest.TestCase, Generic[_TimeConverterT]):
+    # Must be set by subclasses
+    tc: _TimeConverterT
+
     def testIDate(self):
         self.assertTrue(self.tc.Date(1990, 2, 2))
 
@@ -1439,7 +1582,7 @@ class TimeConverterInterfaceTest(unittest.TestCase):
         self.assertEqual(str(iso[:10]), "2003-05-02")
 
 
-class TestPythonTimeConverter(TimeConverterInterfaceTest):
+class TestPythonTimeConverter(TimeConverterInterfaceTest[api.pythonTimeConverter]):
     def setUp(self):
         self.tc = api.pythonTimeConverter()
 
@@ -1488,7 +1631,9 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest):
         self.assertLess(obj, t2)
 
 
-class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
+class TestPythonDateTimeConverter(
+    TimeConverterInterfaceTest[api.pythonDateTimeConverter]
+):
     def setUp(self):
         self.tc = api.pythonDateTimeConverter()
 
@@ -1584,7 +1729,7 @@ suite = unittest.TestSuite(suites)
 if __name__ == "__main__":
     mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        print(str(__doc__).split("\n")[0], "version", __version__)
+        print(str(__doc__).split("\n")[0], "version", adodbapi.__version__)
         print("Default Date Converter is", adodbapi.dateconverter)
         results = [unittest.TextTestRunner().run(mysuite)]
 
