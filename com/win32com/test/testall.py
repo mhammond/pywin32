@@ -153,6 +153,7 @@ unittest_modules = [
         ".testAccess:test",
         ".testExplorer:TestAll",
         ".testExchange:test",
+        ".testPersist:test",
     ],
 ]
 

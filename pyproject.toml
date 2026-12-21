@@ -76,16 +76,19 @@ pywin32_testall = "win32.scripts.pywin32_testall:main"
 include-package-data = false
 
 [dependency-groups]
-checkers = [ # Keep these in sync with .pre-commit-config.yaml
-  "clang-format ==18.1.8",
-  "ruff ==0.14.14",
+checkers = [ # Also used by .pre-commit-config.yaml
+  "clang-format ==18.1.*",
+  "ruff ==0.17.*",
 ]
 type-checkers = [
+  # Typed libs
   "setuptools >=83.0.0; python_version >= '3.10'", # setuptools/_distutils vendor is py.typed
   "types-setuptools",
   "PyOpenGL",
+  "pytest",
+  # Checkers
   "numpy >=1.20", # First py.typed version
-  "mypy ==1.16.*; python_version >='3.9'",
+  "mypy ==1.16.*",
   "pyright ==1.1.401",
 ]
 dev = [

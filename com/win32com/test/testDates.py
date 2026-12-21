@@ -17,7 +17,7 @@ class Tester:
         return d
 
 
-def test_ob():
+def make_ob():
     return win32com.client.Dispatch(win32com.server.util.wrap(Tester()))
 
 
@@ -25,7 +25,7 @@ class TestCase(win32com.test.util.TestCase):
     def check(self, d, expected=None):
         if not issubclass(pywintypes.TimeType, datetime):
             self.skipTest("this is testing pywintypes and datetime")
-        got = test_ob().TestDate(d)
+        got = make_ob().TestDate(d)
         self.assertEqual(got, expected or d)
 
     def testUTC(self):
