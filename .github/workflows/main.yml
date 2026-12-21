@@ -216,28 +216,19 @@ jobs:
       - name: "Smoketest: Import win32api before pywintypes"
         run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
 
-      # Compilation and registration of the PyCOMTest server dll
-      - name: Add msbuild to PATH
-        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
-
-      - name: Build and register the PyCOMTest server dll
-        # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
-        run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
+      # com/win32com/test/testArrays.py needs its server dll
+      - *add-msbuild
+      - *register-pycomtest
 
       # No "Install test dependencies" step: numpy publishes no PyPy 3.12 wheels.
 
       - name: Run tests
         # The Visual Studio developer environment, for this step only, provides `midl`
         # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
-        #
+        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        shell: cmd
-        run: |
-          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
-          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
-          #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        run: python win32/scripts/pywin32_testall.py -v
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Upload artifacts even if tests fail, so a failure can be reproduced from the built wheel
