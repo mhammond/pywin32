@@ -12,7 +12,7 @@ class Tester:
         pass
 
 
-def test_ob():
+def make_ob():
     return win32com.client.Dispatch(win32com.server.util.wrap(Tester()))
 
 
@@ -28,7 +28,7 @@ class BadConversions:
 
 class TestCase(win32com.test.util.TestCase):
     def test_float(self):
-        self.assertRaises(TestException, test_ob().TestValue, BadConversions())
+        self.assertRaises(TestException, make_ob().TestValue, BadConversions())
 
 
 if __name__ == "__main__":
