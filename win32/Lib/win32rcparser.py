@@ -276,8 +276,8 @@ class RCParser:
             else:
                 if token == "define":
                     n = lex.get_token()
-                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode python/typeshed#17203
-                    self.ids[n] = i  # type: ignore[index] # get_token only returns None in POSIX mode python/typeshed#17203
+                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode # python/typeshed#17203
+                    self.ids[n] = i  # type: ignore[index] # get_token only returns None in POSIX mode # python/typeshed#17203
                     if i in self.names:
                         # Dupe ID really isn't a problem - most consumers
                         # want to go from name->id, and this is OK.
@@ -287,7 +287,7 @@ class RCParser:
                         # if not n.startswith("_APS_"):
                         #     print("Duplicate id", i, "for", n, "is", self.names[i])
                     else:
-                        self.names[i] = n  # type: ignore[assignment] # get_token only returns None in POSIX mode python/typeshed#17203
+                        self.names[i] = n  # type: ignore[assignment] # get_token only returns None in POSIX mode # python/typeshed#17203
                     if self.next_id <= i:
                         self.next_id = i + 1
 
