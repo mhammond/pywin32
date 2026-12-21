@@ -155,7 +155,7 @@ def RegisterModule(modName, modPath) -> None:
         print(f"Warning: Registering non-existant module {modPath}")
     win32api.RegSetValue(
         GetRootKey(),
-        BuildDefaultPythonKey() + f"\\Modules\\{modName}",
+        f"{BuildDefaultPythonKey()}\\Modules\\{modName}",
         win32con.REG_SZ,
         modPath,
     )
@@ -168,7 +168,7 @@ def UnregisterModule(modName) -> None:
     """
     try:
         win32api.RegDeleteKey(
-            GetRootKey(), BuildDefaultPythonKey() + f"\\Modules\\{modName}"
+            GetRootKey(), f"{BuildDefaultPythonKey()}\\Modules\\{modName}"
         )
     except win32api.error as exc:
         import winerror
@@ -213,7 +213,7 @@ def RegisterHelpFile(
     # Now register with Python itself.
     win32api.RegSetValue(
         GetRootKey(),
-        BuildDefaultPythonKey() + f"\\Help\\{helpDesc}",
+        f"{BuildDefaultPythonKey()}\\Help\\{helpDesc}",
         win32con.REG_SZ,
         fullHelpFile,
     )
@@ -247,7 +247,7 @@ def UnregisterHelpFile(helpFile, helpDesc=None) -> None:
         helpDesc = helpFile
     try:
         win32api.RegDeleteKey(
-            GetRootKey(), BuildDefaultPythonKey() + f"\\Help\\{helpDesc}"
+            GetRootKey(), f"{BuildDefaultPythonKey()}\\Help\\{helpDesc}"
         )
     except win32api.error as exc:
         import winerror
@@ -358,14 +358,14 @@ def RegisterShellCommand(shellCommand, exeCommand, shellUserCommand=None) -> Non
     if shellUserCommand:
         win32api.RegSetValue(
             win32con.HKEY_CLASSES_ROOT,
-            base + f"\\{shellCommand}",
+            f"{base}\\{shellCommand}",
             win32con.REG_SZ,
             shellUserCommand,
         )
 
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + f"\\{shellCommand}\\Command",
+        f"{base}\\{shellCommand}\\Command",
         win32con.REG_SZ,
         exeCommand,
     )
@@ -375,19 +375,19 @@ def RegisterDDECommand(shellCommand, ddeApp, ddeTopic, ddeCommand) -> None:
     base = f"{RegistryIDPyFile}\\Shell"
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + f"\\{shellCommand}\\ddeexec",
+        f"{base}\\{shellCommand}\\ddeexec",
         win32con.REG_SZ,
         ddeCommand,
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + f"\\{shellCommand}\\ddeexec\\Application",
+        f"{base}\\{shellCommand}\\ddeexec\\Application",
         win32con.REG_SZ,
         ddeApp,
     )
     win32api.RegSetValue(
         win32con.HKEY_CLASSES_ROOT,
-        base + f"\\{shellCommand}\\ddeexec\\Topic",
+        f"{base}\\{shellCommand}\\ddeexec\\Topic",
         win32con.REG_SZ,
         ddeTopic,
     )
