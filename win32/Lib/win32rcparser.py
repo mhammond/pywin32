@@ -274,7 +274,7 @@ class RCParser:
             else:
                 if token == "define":
                     n = lex.get_token()
-                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode
+                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode # python/typeshed#17203
                     self.ids[n] = i
                     if i in self.names:
                         # Dupe ID really isn't a problem - most consumers
