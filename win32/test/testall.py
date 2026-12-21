@@ -146,7 +146,7 @@ def get_demo_tests():
     return ret
 
 
-def import_all():
+def test_import_all():
     # Some hacks for import order - dde depends on win32ui
     try:
         import win32ui
@@ -168,7 +168,8 @@ def import_all():
             and is_debug == base.endswith("_d")
         ):
             try:
-                __import__(base)
+                # Debug builds are still imported without the suffix
+                __import__(base.removesuffix("_d"))
             except:
                 print("FAILED to import", name)
                 raise
@@ -184,7 +185,7 @@ def suite():
     me = os.path.abspath(me)
     files = os.listdir(os.path.dirname(me))
     suite = unittest.TestSuite()
-    suite.addTest(unittest.FunctionTestCase(import_all))
+    suite.addTest(unittest.FunctionTestCase(test_import_all))
     for file in files:
         base, ext = os.path.splitext(file)
         if ext == ".py" and os.path.basename(me) != file:
