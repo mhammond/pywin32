@@ -135,7 +135,7 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
           call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
           #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+          python win32/scripts/pywin32_testall.py -v
 
       # Not a redundant second build: only this wheel includes PyWin32.chm, generated above.
       # It reuses the build folder from the install step, so up-to-date extensions aren't recompiled.
