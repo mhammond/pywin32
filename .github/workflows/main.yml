@@ -100,9 +100,8 @@ jobs:
         run: pip install . -v --user
 
       # This needs to happen *after* installing pywin32 since
-      # AutoDuck/py2d.py currently relies on runtime imports for introspection
-      # This isn't included in the wheel (TODO: could we?)
-      # and only serves as a PR test for the docs.yaml workflow
+      # AutoDuck/py2d.py currently relies on runtime imports for introspection.
+      # Not only a PR test for the docs.yaml workflow: the wheel built below includes PyWin32.chm.
       - name: Generate PyWin32.chm help file
         run: python AutoDuck/make.py
 
@@ -138,6 +137,8 @@ jobs:
           #
           python win32/scripts/pywin32_testall.py -v
 
+      # Not a redundant second build: only this wheel includes PyWin32.chm, generated above.
+      # It reuses the build folder from the install step, so up-to-date extensions aren't recompiled.
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
         if: ${{ !contains(matrix.python-version, 't') || (matrix.python-version == '3.15t' && matrix.python-architecture == 'x64') }}
@@ -324,4 +325,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
           version: PATH
           annotate: errors
-        if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
+        # Show issues even if the previous steps failed. But still fail the job
+        if: ${{ !cancelled() }}
