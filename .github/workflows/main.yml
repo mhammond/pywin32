@@ -221,6 +221,7 @@ jobs:
       - *register-pycomtest
 
       # No "Install test dependencies" step: numpy publishes no PyPy 3.12 wheels.
+      # Building from sdist would be too slow and cumbersome for a single 3rd-party support test.
 
       - name: Run tests
         # The Visual Studio developer environment, for this step only, provides `midl`
