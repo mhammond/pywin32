@@ -1242,10 +1242,10 @@ PyObject *MySetServiceObjectSecurity(PyObject *self, PyObject *args)
 	SECURITY_INFORMATION info;
 	SC_HANDLE hsvc;
 	PyObject *obhsvc;
-	// @pyparm <o PySC_HANDLE>|Handle||Service handle
-	// @pyparm int|SecurityInformation||Type of infomation to set, combination of values from SECURITY_INFORMATION enum
-	// @pyparm <o PySECURITY_DESCRIPTOR>|SecurityDescriptor||PySECURITY_DESCRIPTOR containing infomation to set
-	if (!PyArg_ParseTuple(args,"OlO:SetServiceObjectSecurity",&obhsvc, &info, &obSD))
+    // @pyparm <o PySC_HANDLE>|Handle||Service handle
+    // @pyparm int|SecurityInformation||Type of information to set, combination of values from SECURITY_INFORMATION enum
+    // @pyparm <o PySECURITY_DESCRIPTOR>|SecurityDescriptor||PySECURITY_DESCRIPTOR containing information to set
+    if (!PyArg_ParseTuple(args,"OlO:SetServiceObjectSecurity",&obhsvc, &info, &obSD))
 		return NULL;
 	if (!PyWinObject_AsHANDLE(obhsvc, (HANDLE *)&hsvc))
 		return NULL;
@@ -1270,9 +1270,10 @@ PyObject *MyQueryServiceObjectSecurity(PyObject *self, PyObject *args)
 	DWORD err, origbufsize=SECURITY_DESCRIPTOR_MIN_LENGTH, reqdbufsize=0;
 	SC_HANDLE hsvc;
 	PyObject *obhsvc;
-	// @pyparm <o PySC_HANDLE>|Handle||Service handle
-	// @pyparm int|SecurityInformation||Type of infomation to retrieve, combination of values from SECURITY_INFORMATION enum
-	if (!PyArg_ParseTuple(args,"Ol:QueryServiceObjectSecurity",&obhsvc, &info))
+    // @pyparm <o PySC_HANDLE>|Handle||Service handle
+    // @pyparm int|SecurityInformation||Type of information to retrieve, combination of values from SECURITY_INFORMATION
+    // enum
+    if (!PyArg_ParseTuple(args,"Ol:QueryServiceObjectSecurity",&obhsvc, &info))
 		return NULL;
 	if (!PyWinObject_AsHANDLE(obhsvc, (HANDLE *)&hsvc))
 		return NULL;

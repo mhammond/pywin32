@@ -443,7 +443,7 @@ VOID CALLBACK PyRasDialFunc1(HRASCONN hrasconn,      // handle to RAS connection
     char *fnName = "<RAS Callback handler>";
     PyObject *handler = NULL;
     if (obHandleMap) {
-        // NOTE:  As we hold the thread lock, assume noone else can mod this dict.
+        // NOTE:  As we hold the thread lock, assume no one else can mod this dict.
         PyObject *key = PyWinLong_FromVoidPtr(hrasconn);
         if (key == NULL)
             return;

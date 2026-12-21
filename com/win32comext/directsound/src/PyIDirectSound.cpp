@@ -120,7 +120,7 @@ PyObject *PyIDirectSound::CreateSoundBuffer(PyObject *self, PyObject *args)
     if (!PyArg_ParseTuple(args, "O|O:CreateSoundBuffer",
                           &obDSBD,  // @pyparm <o PyDSCBUFFERDESC>|lpDSCBufferDesc||a DSBUFFERDESC structure containing
                                     // values for the sound buffer being created.
-                          &obUnk))  // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))  // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
         return NULL;
 
     if (!PyDSBUFFERDESC_Check(obDSBD)) {

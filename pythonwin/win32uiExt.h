@@ -60,7 +60,7 @@ class CPythonWndFramework : public T {
 
     ~CPythonWndFramework()
     {
-        Python_delete_assoc(this);  // frame dieing - make sure Python knows about it.
+        Python_delete_assoc(this);  // frame dying - make sure Python knows about it.
     }
     virtual BOOL OnCmdMsg(UINT nID, int nCode, void *pExtra, AFX_CMDHANDLERINFO *pHandlerInfo)
     {
