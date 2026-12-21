@@ -179,7 +179,9 @@ PyObject *PyQueryInformationJobObject(PyObject *self, PyObject *args)
 					}
 				pids_allocated=pinfo->NumberOfAssignedProcesses+2;
 				}
-			ret=PyTuple_New(pinfo->NumberOfAssignedProcesses);
+			// NumberOfAssignedProcesses can be larger than the number of pids written
+			// (eg, while a process in the job is exiting), so size the tuple from the list.
+			ret=PyTuple_New(pinfo->NumberOfProcessIdsInList);
 			if (ret==NULL)
 				goto done;;
 			for (tuple_index=0; tuple_index<pinfo->NumberOfProcessIdsInList; tuple_index++){
