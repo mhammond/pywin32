@@ -29,6 +29,7 @@ This module source should run correctly in CPython 3.9 or later.
 from __future__ import annotations
 
 import copy
+import datetime
 import decimal
 import os
 import weakref
@@ -202,7 +203,14 @@ def _configure_parameter(p, value, adotype, settings_known, com_fractional_dates
         else:  # probably a string
             # provide the date as a string in the format 'YYYY-MM-dd'
             s = dateconverter.DateObjectToIsoFormatString(value)
-            if "." in s[19:]:  # has milliseconds
+            if isinstance(value, datetime.time):
+                # A time of day alone. Jet/ACE takes it as a COM date (a fraction of
+                # a day); other providers get the text and let the server convert it.
+                if com_fractional_dates and adotype in api.adoDateTimeTypes:
+                    p.Value = dateconverter.COMDate(value)
+                    return
+                p.Type = adc.adVarWChar
+            elif "." in s[19:]:  # has milliseconds
                 if com_fractional_dates and adotype in api.adoDateTimeTypes:
                     p.Value = dateconverter.COMDate(value)
                     return
