@@ -56,7 +56,7 @@ class FilterParameters:
     AddExtensionFile_CanDelete = True
     AddExtensionFile_Description = None  # defaults to Description.
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object):
         self.__dict__.update(kw)
 
 
@@ -79,11 +79,11 @@ class VirtualDirParameters:
     ScriptMapUpdate = "end"  # can be 'start', 'end', 'replace'
     Server = None
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object):
         self.__dict__.update(kw)
 
     def is_root(self):
-        "This virtual directory is a root directory if parent and name are blank"
+        """This virtual directory is a root directory if parent and name are blank"""
         parent, name = self.split_path()
         return not parent and not name
 
@@ -103,11 +103,11 @@ class ScriptMapParams:
     AddExtensionFile_CanDelete = True
     AddExtensionFile_Description = None  # defaults to Description.
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object):
         self.__dict__.update(kw)
 
     def __str__(self):
-        "Format this parameter suitable for IIS"
+        """Format this parameter suitable for IIS"""
         items = [self.Extension, self.Module, self.Flags]
         # IIS gets upset if there is a trailing verb comma, but no verbs
         if self.Verbs:
@@ -122,7 +122,7 @@ class ISAPIParameters:
     Filters: list[FilterParameters] = []
     VirtualDirs: list[VirtualDirParameters] = []
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object):
         self.__dict__.update(kw)
 
 
@@ -188,7 +188,7 @@ def LocateWebServerPath(description):
         ]
         if description in site_attributes:
             return site.AdsPath
-    msg = "No web sites match the description '%s'" % description
+    msg = f"No web sites match the description '{description}'"
     raise ItemNotFound(msg)
 
 
@@ -256,7 +256,6 @@ def split_path(path):
     >>> split_path('foo/bar')
     ['/foo', 'bar']
     """
-
     if not path.startswith("/"):
         path = "/" + path
     return path.rsplit("/", 1)
@@ -344,7 +343,7 @@ def AssignScriptMaps(script_maps, target, update="replace"):
     try:
         script_map_func = eval(script_map_func)
     except NameError:
-        msg = "Unknown ScriptMapUpdate option '%s'" % update
+        msg = f"Unknown ScriptMapUpdate option '{update}'"
         raise ConfigurationError(msg)
     # use the str method to format the script maps for IIS
     script_maps = [str(s) for s in script_maps]
@@ -354,7 +353,7 @@ def AssignScriptMaps(script_maps, target, update="replace"):
 
 
 def get_unique_items(sequence, reference):
-    "Return items in sequence that can't be found in reference."
+    """Return items in sequence that can't be found in reference."""
     return tuple([item for item in sequence if item not in reference])
 
 
@@ -483,7 +482,7 @@ def _DeleteExtensionFileRecord(module, options):
     try:
         ob = GetObject(_IIS_OBJECT)
         ob.DeleteExtensionFileRecord(module)
-        log(2, "Deleted extension file record for '%s'" % module)
+        log(2, f"Deleted extension file record for '{module}'")
     except (pythoncom.com_error, AttributeError) as details:
         log(2, f"Failed to remove extension file '{module}': {details}")
 
@@ -528,7 +527,7 @@ def CheckLoaderModule(dll_name):
         log(2, f"{dll_name} is up to date.")
 
 
-def _CallHook(ob, hook_name, options, *extra_args):
+def _CallHook(ob, hook_name, options, *extra_args: object):
     func = getattr(ob, hook_name, None)
     if func is not None:
         args = (ob, options) + extra_args
@@ -557,7 +556,7 @@ def RemoveDirectory(params, options):
         rc = _GetWin32ErrorCode(details)
         if rc != winerror.ERROR_PATH_NOT_FOUND:
             raise
-        log(2, "VirtualDirectory '%s' did not exist" % params.Name)
+        log(2, f"VirtualDirectory '{params.Name}' did not exist")
         directory = None
     if directory is not None:
         # Be robust should IIS get upset about unloading.
@@ -577,7 +576,7 @@ def RemoveDirectory(params, options):
 
 
 def RemoveScriptMaps(vd_params, options):
-    "Remove script maps from the already installed virtual directory"
+    """Remove script maps from the already installed virtual directory"""
     parent, name = vd_params.split_path()
     target_dir = GetObject(FindPath(options, vd_params.Server, parent))
     installed_maps = list(target_dir.ScriptMaps)
@@ -660,7 +659,7 @@ def GetLoaderModuleName(mod_name: str, check_module=None):
 
 
 def InstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Install the extension"
+    """Install the extension"""
     if not hasattr(sys, "frozen"):
         conf_module_name = os.path.abspath(conf_module_name)
         if not os.path.isfile(conf_module_name):
@@ -673,7 +672,7 @@ def InstallModule(conf_module_name, params, options, log=lambda *args: None):
 
 
 def UninstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Remove the extension"
+    """Remove the extension"""
     loader_dll = GetLoaderModuleName(conf_module_name, False)
     _PatchParamsModule(params, loader_dll, False)
     Uninstall(params, options)
@@ -688,9 +687,7 @@ standard_arguments = {
 
 def build_usage(handler_map: Mapping[str, object]) -> str:
     arg_names = "|".join(handler_map)
-    lines = [
-        " %-10s: %s" % (arg, handler.__doc__) for arg, handler in handler_map.items()
-    ]
+    lines = [f" {arg:<10}: {handler.__doc__}" for arg, handler in handler_map.items()]
     return f"%prog [options] [{arg_names}]\ncommands:\n" + "\n".join(lines)
 
 
@@ -804,4 +801,4 @@ def HandleCommandLine(
             traceback.print_exc()
         print(f"{details.__class__.__name__}: {details}")
     except KeyError:
-        parser.error("Invalid arg '%s'" % arg)
+        parser.error(f"Invalid arg '{arg}'")

@@ -7,6 +7,8 @@ import threading
 import time
 import traceback
 
+import isapi.simple
+from isapi import ExtensionError, isapicon
 from pywintypes import OVERLAPPED
 from win32event import INFINITE
 from win32file import (
@@ -16,9 +18,6 @@ from win32file import (
     PostQueuedCompletionStatus,
 )
 from win32security import SetThreadToken
-
-import isapi.simple
-from isapi import ExtensionError, isapicon
 
 ISAPI_REQUEST = 1
 ISAPI_SHUTDOWN = 2
@@ -61,7 +60,7 @@ class WorkerThread(threading.Thread):
 # may leverage the CompletionPort to queue their own requests, and implement a
 # fully asynch extension.
 class ThreadPoolExtension(isapi.simple.SimpleExtension):
-    "Base class for an ISAPI extension based around a thread-pool"
+    """Base class for an ISAPI extension based around a thread-pool"""
 
     max_workers = 20
     worker_shutdown_wait = 15000  # 15 seconds for workers to quit...
