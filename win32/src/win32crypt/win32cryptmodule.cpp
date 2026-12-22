@@ -2210,7 +2210,7 @@ static struct PyMethodDef win32crypt_functions[] = {
     {"CertOpenStore", (PyCFunction)PyCertOpenStore, METH_VARARGS | METH_KEYWORDS},
     //@pymeth CertOpenSystemStore|Opens most commonly used Certificate Stores
     {"CertOpenSystemStore", (PyCFunction)PyCertOpenSystemStore, METH_VARARGS | METH_KEYWORDS},
-    //@pymeth CryptFindOIDInfo|Retreives information about an object identifier or alorithm identifier
+    //@pymeth CryptFindOIDInfo|Retrieves information about an object identifier or alorithm identifier
     {"CryptFindOIDInfo", (PyCFunction)PyCryptFindOIDInfo, METH_VARARGS | METH_KEYWORDS},
     // @pymeth CertAlgIdToOID|Converts an integer ALG_ID to it's szOID_ string representation
     {"CertAlgIdToOID", (PyCFunction)PyCertAlgIdToOID, METH_VARARGS | METH_KEYWORDS},

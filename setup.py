@@ -512,7 +512,7 @@ class my_build_ext(build_ext):
             self.spawn(
                 [
                     sys.executable,
-                    Path(__file__).parent / "win32" / "Lib" / "win32verstamp.py",
+                    Path(__file__).parent / "win32" / "lib" / "win32verstamp.py",
                     f"--version={python_version}.{build}.{patch or 0}",
                     "--comments=https://github.com/mhammond/pywin32",
                     f"--original-filename={os.path.basename(filename)}",

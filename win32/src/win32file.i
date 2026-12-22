@@ -1092,22 +1092,19 @@ PyObject *PyWinObject_FromQueuedOVERLAPPED(OVERLAPPED *p)
 		return Py_None;
 	}
 
-	// We know this is a pointer to an OVERLAPPED inside a PyObject
-	// extract it back out.
-	size_t off = offsetof(PyOVERLAPPED, m_overlapped);
-	PyOVERLAPPED *po = (PyOVERLAPPED *)(((LPBYTE)p) - off);
-	// Hope like hell it hasn't already died on us (PostQueuedCompletionStatus
-	// makes it impossible it has died, but other functions do not as they
-	// don't know if the OVERLAPPED will end up in a IOCP)
-	// Also check it is a valid write pointer (we don't write to it, but all
-	// PyObjects are writable, so that extra check is worthwhile)
-	// This is NOT foolproof - screw up reference counting and things may die!
-    if (Py_REFCNT(po)<=0 || Py_TYPE(po)==nullptr || IsBadWritePtr(po, sizeof(PyOVERLAPPED))) {
-		PyErr_SetString(PyExc_RuntimeError, "This overlapped object has lost all its references so was destroyed");
-		return NULL;
-	}
-	// consume reference added when it was posted, if added.
-	if (po->m_overlapped.isArtificialReference)
+    // We know this is a pointer to an OVERLAPPED inside a PyObject. Extract it back out.
+    size_t off = offsetof(PyOVERLAPPED, m_overlapped);
+    PyOVERLAPPED *po = (PyOVERLAPPED *)(((LPBYTE)p) - off);
+    // Check it hasn't already died on us (PostQueuedCompletionStatus makes it impossible it has died,
+    // but other functions do not as they don't know if the OVERLAPPED will end up in a IOCP)
+    // This only looks the pointer up, so it doesn't read the dead object's memory.
+    // An object that dies right after this check, while we are still taking our reference below, is not covered.
+    if (!PyOVERLAPPED::IsLive(po)) {
+        PyErr_SetString(PyExc_RuntimeError, "This overlapped object has lost all its references so was destroyed");
+        return NULL;
+    }
+    // consume reference added when it was posted, if added.
+    if (po->m_overlapped.isArtificialReference)
 		po->m_overlapped.isArtificialReference = FALSE;
 	else
 		// Overlapped we didn't actually queue so no artificial refcount

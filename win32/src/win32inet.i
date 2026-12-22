@@ -938,11 +938,12 @@ PyObject *PyInternetQueryOption(PyObject *self, PyObject *args)
 		// @flagh Option|Returned type
 		// @flag INTERNET_OPTION_CALLBACK|Python callback function
 		// @flag INTERNET_OPTION_CONTEXT_VALUE|Context object
-		case INTERNET_OPTION_SEND_TIMEOUT:	// @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in millseconds
-											// @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_RECEIVE_TIMEOUT:	// @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in millseconds
-												// @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
+        case INTERNET_OPTION_SEND_TIMEOUT:  // @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in milliseconds
+                                            // @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in milliseconds
+        case INTERNET_OPTION_RECEIVE_TIMEOUT:  // @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in milliseconds
+                                               // @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in
+                                               // milliseconds
+        case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
 		case INTERNET_OPTION_CODEPAGE_PATH:	// @flag INTERNET_OPTION_CODEPAGE_PATH|Int - Codepage for URL
 		case INTERNET_OPTION_CODEPAGE_EXTRA:	// @flag INTERNET_OPTION_CODEPAGE_EXTRA|Int - Codepage for path part of URL
 		case INTERNET_OPTION_CONNECT_RETRIES:		// @flag INTERNET_OPTION_CONNECT_RETRIES|Int - Number of time to try to reconnect to host
@@ -1142,11 +1143,12 @@ PyObject *PyInternetSetOption(PyObject *self, PyObject *args)
 		// @flagh Option|Type of input object
 		// @flag INTERNET_OPTION_CALLBACK|Python function called on status change
 		// @flag INTERNET_OPTION_CONTEXT_VALUE|Any Python object to be passed to callback function
-		case INTERNET_OPTION_SEND_TIMEOUT:	// @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in millseconds
-											// @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_RECEIVE_TIMEOUT:	// @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in millseconds
-												// @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in millseconds
-		case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
+        case INTERNET_OPTION_SEND_TIMEOUT:  // @flag INTERNET_OPTION_SEND_TIMEOUT|Int - timeout in milliseconds
+                                            // @flag INTERNET_OPTION_CONTROL_SEND_TIMEOUT|Int - timeout in milliseconds
+        case INTERNET_OPTION_RECEIVE_TIMEOUT:  // @flag INTERNET_OPTION_RECEIVE_TIMEOUT|Int - timeout in milliseconds
+                                               // @flag INTERNET_OPTION_CONTROL_RECEIVE_TIMEOUT|Int - timeout in
+                                               // milliseconds
+        case INTERNET_OPTION_CODEPAGE:		// @flag INTERNET_OPTION_CODEPAGE|Int - Codepage of host part of URL
 		case INTERNET_OPTION_CODEPAGE_PATH:	// @flag INTERNET_OPTION_CODEPAGE_PATH|Codepage for URL
 		case INTERNET_OPTION_CODEPAGE_EXTRA:	// @flag INTERNET_OPTION_CODEPAGE_EXTRA|Int - Codepage for path part of URL
 		case INTERNET_OPTION_CONNECT_RETRIES:		// @flag INTERNET_OPTION_CONNECT_RETRIES|Int - Number of time to try to reconnect to host
