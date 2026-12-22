@@ -31,11 +31,11 @@ Coming in build 313, as yet unreleased
 
 ### isapi
 
-* isapi is now as typed as typeshed's `types-pywin32`, and will be removed from the type-stubs ~6 months after this release (mhammond/pywin32#2862, [@Avasam][Avasam])
+* isapi is now as typed as typeshed's `types-pywin32` (mhammond/pywin32#2862, [@Avasam][Avasam])
 * Fixed `isapi.install.HandleCommandLine` raising `UnboundLocalError` when given an `opt_parser` that has its own usage text, which includes a plain `OptionParser()` (mhammond/pywin32#2862, [@Avasam][Avasam])
-* Fixed a build 312 regression where `isapi.install.HandleCommandLine` raised `TypeError` for `custom_arg_handlers` mappings that don't support `dict | other` (mhammond/pywin32#2862, [@Avasam][Avasam])
 * Fixed `SimpleExtension` and `SimpleFilter` subclasses without a docstring failing to load. Their description is now empty (mhammond/pywin32#2862, [@Avasam][Avasam])
 * Fixed `isapi.install.CheckLoaderModule` logging `bytes` paths as `b'...'` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed a build 312 regression where `isapi.install.HandleCommandLine` raised `TypeError` for `custom_arg_handlers` mappings that don't support `dict | other` (mhammond/pywin32#2862, [@Avasam][Avasam])
 * Fixed a build 312 regression where `isapi.install.GetLoaderModuleName` kept the "w" suffix of frozen executables. `foow.exe` uses `foo.dll` again, like `foo.exe` (mhammond/pywin32#2862, [@Avasam][Avasam])
 * Removed leftover Python 2 support for `bytes` server names in `isapi.install` (from when `sys.argv` was `bytes`). `Server` must be a `str` (mhammond/pywin32#2862, [@Avasam][Avasam])
 
