@@ -196,7 +196,7 @@ as the .chm file, certain MAPI libraries etc, and .exe installers.
   * `pythonwin/pywin/debugger/debugger.py`
   * `pythonwin/pywin/framework/dlgappcore.py`
   * `com/win32com/server/policy.py`
-  * `win32/Lib/regutil.py`
+  * `win32/lib/regutil.py`
   * `win32/scripts/VersionStamp/vssutil.py`
 * Removed the following unused symbols. They were meant to be used as Exceptions, but were accidentally strings (mhammond#2270, mhammond#2269, [@Avasam][Avasam])
   * `pywin.debugger.debugger.error`

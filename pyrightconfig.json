@@ -20,7 +20,7 @@
   // Setting this makes pyright use the repo's code for those modules instead of typeshed or pywin32 in site-packages
   "extraPaths": [
     "com",
-    "win32/Lib",
+    "win32/lib",
     "pythonwin",
   ],
   "reportConstantRedefinition": "error",
