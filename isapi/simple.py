@@ -17,14 +17,14 @@ class SimpleExtension:
     def __init__(self):
         pass
 
-    def GetExtensionVersion(self, vi):
+    def GetExtensionVersion(self, vi) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
         set the extension description."""
         # nod to our reload capability - vi is None when we are reloaded.
         if vi is not None:
-            vi.ExtensionDesc = self.__doc__
+            vi.ExtensionDesc = self.__doc__ or ""
 
     def HttpExtensionProc(self, control_block):
         """Called by the ISAPI framework for each extension request.
@@ -46,7 +46,7 @@ class SimpleFilter:
     def __init__(self):
         pass
 
-    def GetFilterVersion(self, fv):
+    def GetFilterVersion(self, fv) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
@@ -59,7 +59,7 @@ class SimpleFilter:
         # nod to our reload capability - fv is None when we are reloaded.
         if fv is not None:
             fv.Flags = self.filter_flags
-            fv.FilterDesc = self.__doc__
+            fv.FilterDesc = self.__doc__ or ""
 
     def HttpFilterProc(self, fc):
         """Called by the ISAPI framework for each filter request.
