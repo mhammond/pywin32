@@ -1,4 +1,4 @@
-' Test Pyhon.Dictionary using VBScript - this uses
+' Test Python.Dictionary using VBScript - this uses
 ' IDispatchEx, so is an interesting test.
 
 set ob = CreateObject("Python.Dictionary")

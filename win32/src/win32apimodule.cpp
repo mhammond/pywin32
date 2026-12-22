@@ -4873,7 +4873,7 @@ static PyObject *PySetSystemTime(PyObject *self, PyObject *args)
                           &t.wHour,         // @pyparm int|hour||
                           &t.wMinute,       // @pyparm int|minute||
                           &t.wSecond,       // @pyparm int|second||
-                          &t.wMilliseconds  // @pyparm int|millseconds||
+                          &t.wMilliseconds  // @pyparm int|milliseconds||
                           ))
         return NULL;
     PyW32_BEGIN_ALLOW_THREADS;
@@ -6121,7 +6121,7 @@ static struct PyMethodDef win32api_functions[] = {
           // keyboard layout).
     {"GetKeyboardState", PyGetKeyboardState,
      1},  // @pymeth GetKeyboardState|Retrieves the status of the 256 virtual keys on the keyboard.
-    {"GetKeyState", PyGetKeyState, 1},    // @pymeth GetKeyState|Retrives the last known key state for a key.
+    {"GetKeyState", PyGetKeyState, 1},    // @pymeth GetKeyState|Retrieves the last known key state for a key.
     {"GetLastError", PyGetLastError, 1},  // @pymeth GetLastError|Retrieves the last error code known by the system.
     {"GetLastInputInfo", PyGetLastInputInfo,
      METH_NOARGS},                        // @pymeth GetLastInputInfo|Returns time of last input event in tick count

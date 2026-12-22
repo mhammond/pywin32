@@ -419,7 +419,8 @@ DWORD_WAITAPI WaitForInputIdle(
     HANDLE hProcess,	// @pyparm <o PyHANDLE>|hProcess||handle of process to wait for
     DWORD dwMilliseconds 	// @pyparm int|milliseconds||time-out interval in milliseconds
    );
-// @rdesc The return value indicates wether the process is ready or wether it timed out. This value can be one of the following.
+// @rdesc The return value indicates whether the process is ready or whether it timed out. This value can be one of the
+// following.
 // @flagh Value|Meaning
 // @flag 0|The process is ready.
 // @flag WAIT_TIMEOUT|The time-out interval elapsed, and the process is not ready.

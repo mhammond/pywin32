@@ -275,7 +275,7 @@ static PyObject *axcontrol_OleLoadPicturePath(PyObject *, PyObject *args)
     int reserved, clr;
     if (!PyArg_ParseTuple(args, "OOiiO|O",
                           &obPath,  // @pyparm string/unicode|url_or_path||The path or url to the file you want to open.
-                          &obUnk,   // @pyparm <o PyIUknown>|unk||The IUnknown for COM aggregation.
+                          &obUnk,   // @pyparm <o PyIUnknown>|unk||The IUnknown for COM aggregation.
                           &reserved,  // @pyparm int|reserved||reserved
                           &clr,       // @pyparm int|clr||The color you want to reserve to be transparent.
                           &obIIDAPI,  // @pyparm <o PyIID>||iid|The identifier of the interface describing the type of

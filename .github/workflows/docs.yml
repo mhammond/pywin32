@@ -1,7 +1,7 @@
 name: docs
 
 on:
-  # main.yml's test job already generates the help file on every push and pull request.
+  # main.yml's build_and_test job already generates the help file on every push and pull request.
   # This only adds the steps below, so only test them when they or AutoDuck change.
   push:
     # Not on `create`: it ignores tag filters and would run for every new branch.
