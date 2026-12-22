@@ -162,7 +162,7 @@ class SourceCodeContainer:
 
     def GetSyntaxColorAttributes(self):
         self.lastPos = 0
-        self.attrs: list[tuple[int] | tuple[int, int]] = []
+        self.attrs: list[int | tuple[int, int]] = []
         try:
             for tokens in tokenize.tokenize(self.GetNextLine):
                 self._ProcessToken(*tokens)
