@@ -86,7 +86,7 @@
         ".",
         // Overriding extraPaths replaces the global ones, so repeat them.
         "com",
-        "win32/Lib",
+        "win32/lib",
         "pythonwin",
       ],
       // Relaxed globally
@@ -115,7 +115,7 @@
         ".",
         // Overriding extraPaths replaces the global ones, so repeat them.
         "com",
-        "win32/Lib",
+        "win32/lib",
         "pythonwin",
       ],
       // Relaxed globally
