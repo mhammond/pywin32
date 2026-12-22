@@ -31,7 +31,7 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
-* The following classes will now use the correct subclass name in `repr`: (mhammond#2570, [@Avasam][Avasam])
+* The following classes will now use the correct subclass name in `repr`: (mhammond/pywin32#2570, [@Avasam][Avasam])
   * `pywin.tools.browser.HLIPythonObject`
   * `win32com.client.VARIANT`
   * `win32com.client.build.MapEntry`
