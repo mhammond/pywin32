@@ -2352,28 +2352,6 @@ int AddConstants(PyObject *module)
     return 0;
 }
 
-/* PyType_Ready assures that the type's tp_base is ready, but it does *not* call
-    itself for entries in tp_bases, leading to a crash or indecipherable errors
-    if one of multiple bases is not itself ready.
-    This should probably be reported as a bug.
-*/
-int PyWinType_Ready(PyTypeObject *pT)
-{
-    if (pT->tp_flags & Py_TPFLAGS_READY)
-        return 0;
-    if (pT->tp_bases == NULL)
-        return 0;
-    Py_ssize_t base_cnt = PyTuple_GET_SIZE(pT->tp_bases);
-    for (Py_ssize_t b = 0; b < base_cnt; b++) {
-        PyTypeObject *base_type = (PyTypeObject *)PyTuple_GET_ITEM(pT->tp_bases, b);
-        if (PyWinType_Ready(base_type) == -1)
-            return -1;
-        if (PyType_Ready(base_type) == -1)
-            return -1;
-    }
-    return 0;
-}
-
 extern bool CheckGoodWinApp();
 extern HINSTANCE hWin32uiDll;  // Handle to this DLL, from dllmain.cpp
 
@@ -2421,6 +2399,8 @@ PYWIN_MODULE_INIT_FUNC(win32ui)
         PYWIN_MODULE_INIT_RETURN_ERROR;
 
     // Add all the types.
+    if (PyCCtrlView_Type::SetBases() == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
     PyObject *typeDict = PyDict_New();
     POSITION pos = ui_type_CObject::typemap->GetStartPosition();
     while (pos) {
