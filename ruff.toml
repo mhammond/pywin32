@@ -77,7 +77,7 @@ extend-ignore = [
 "pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
-"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
+"win32/{Demos,lib,scripts,test}/**" = ["UP031"]
 # Sometimes a .format is still more readable for very long lines
 "!adodbapi/**" = ["UP032"] # Use f-string instead of format call
 # S101 only applies to test suites.
