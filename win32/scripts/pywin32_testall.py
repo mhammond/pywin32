@@ -1,22 +1,25 @@
 """A test runner for pywin32"""
 
+from __future__ import annotations
+
 import os
 import site
 import subprocess
 import sys
+from collections.abc import Iterable
 
 # locate the dirs based on where this script is - it may be either in the
 # source tree, or in an installed Python 'Scripts' tree.
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 site_packages = [site.getusersitepackages()] + site.getsitepackages()
 
-failures = []
+failures: list[str | os.PathLike[str]] = []
 
 
 # Run a test using subprocess and wait for the result.
 # If we get an returncode != 0, we know that there was an error, but we don't
 # abort immediately - we run as many tests as we can.
-def run_test(script, cmdline_extras):
+def run_test(script: str | os.PathLike[str], cmdline_extras):
     dirname, scriptname = os.path.split(script)
     # some tests prefer to be run from their directory.
     cmd = [sys.executable, "-u", scriptname] + cmdline_extras
@@ -29,7 +32,7 @@ def run_test(script, cmdline_extras):
         failures.append(script)
 
 
-def find_and_run(possible_locations, extras):
+def find_and_run(possible_locations: Iterable[str | os.PathLike[str]], extras):
     for maybe in possible_locations:
         if os.path.isfile(maybe):
             run_test(maybe, extras)
@@ -62,10 +65,10 @@ def main():
     )
 
     parser.add_argument(
-        "-skip-adodbapi",
+        "-adodbapi",
         default=False,
         action="store_true",
-        help="Skip the adodbapi tests; useful for CI where there's no provider",
+        help="Include the adodbapi tests, which need database servers and drivers",
     )
 
     args, remains = parser.parse_known_args()
@@ -78,7 +81,7 @@ def main():
     extras.extend(remains)
     scripts = [
         "win32/test/testall.py",
-        "Pythonwin/pywin/test/all.py",
+        "pythonwin/pywin/test/all.py",
     ]
     for script in scripts:
         maybes = [os.path.join(directory, script) for directory in code_directories]
@@ -89,19 +92,18 @@ def main():
         os.path.join(directory, "win32com", "test", "testall.py")
         for directory in [os.path.join(project_root, "com")] + site_packages
     ]
-    extras = remains + ["1"]  # only run "level 1" tests in CI
-    find_and_run(maybes, extras)
+    # No level given, so testall.py runs its default one.
+    find_and_run(maybes, remains)
 
     # adodbapi
-    if not args.skip_adodbapi:
+    if args.adodbapi:
         maybes = [
             os.path.join(directory, "adodbapi", "test", "adodbapitest.py")
             for directory in code_directories
         ]
         find_and_run(maybes, remains)
-        # This script has a hard-coded sql server name in it, (and markh typically
-        # doesn't have a different server to test on) but there is now supposed to be a server out there on the Internet
-        # just to run these tests, so try it...
+        # Needs a SQL Server: set the ADODBAPI_MSSQL_* environment variables to choose it,
+        # the default is the original author's test server.
         maybes = [
             os.path.join(directory, "adodbapi", "test", "test_adodbapi_dbapi20.py")
             for directory in code_directories

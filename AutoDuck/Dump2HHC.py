@@ -1,14 +1,19 @@
-import copy
-import os
-import sys
-
 """
 Dump2HHC.py
 
 Converts an AutoDuck dump into an HTML Help Table Of Contents file.
+
+Usage:
+  Dump2HHC.py dirname output.hhc
+
 TODOs:
 Add support for merging in non-autoduck'd comments into HTML Help files.
 """
+
+import copy
+import os
+import sys
+from io import TextIOWrapper
 
 
 class category:
@@ -77,7 +82,7 @@ def parseCategories():
     # <repeat ...>
     import document_object
 
-    ret = []
+    ret: list[category] = []
     doc = document_object.GetDocument()
     for defn in doc:
         cat = category(defn)
@@ -86,7 +91,7 @@ def parseCategories():
     return ret
 
 
-def parseTopics(cat, input):
+def parseTopics(cat: category, input: TextIOWrapper) -> None:
     # Sucks in a AutoDuck Dump file.
     # format:
     # topicname\tcontext\tTags:
@@ -180,7 +185,7 @@ def parseTopics(cat, input):
 
                 # Do real work here...
                 assert len(fields[0]) == 0 and len(fields[1]) > 0, (
-                    "Bogus fields: " + fields
+                    "Bogus fields: " + ",".join(fields)
                 )
                 top2 = topic()
                 top2.type = fields[1]
@@ -226,43 +231,32 @@ def _urlescape(name):
     Escaping is done in the manner in which AutoDuck(?) seems to be doing
     it.
     """
-    name = name.replace(" ", "_").replace("(", ".28").replace(")", ".29")
-    return name
-
-
-def _genCategoryHTMLFromDict(dict, output):
-    for key in sorted(dict):
-        topic = dict[key]
-        output.write(f'<LI><A HREF="{topic.context}">{topic.name}</A>\n')
+    return name.replace(" ", "_").replace("(", ".28").replace(")", ".29")
 
 
 def _genOneCategoryHTML(output_dir, cat, title, suffix, *dicts):
     # Overview
     fname = os.path.join(output_dir, cat.id + suffix + ".html")
-    output = open(fname, "w")
-    output.write("<HTML><TITLE>" + title + "</TITLE>\n")
-    output.write("<BODY>\n")
-    output.write("<H1>" + title + "</H1>\n")
-    for dict in dicts:
-        _genCategoryHTMLFromDict(dict, output)
-    output.write("</BODY></HTML>\n")
-    output.close()
+    with open(fname, "w", encoding="utf-8") as output:
+        output.write(f"<HTML><TITLE>{title}</TITLE><BODY><H1>{title}</H1>")
+        for dict in dicts:
+            for _, topic in sorted(dict.items()):
+                output.write(f'    <LI><A HREF="{topic.context}">{topic.name}</A>\n')
+        output.write("</BODY></HTML>\n")
 
 
 def _genCategoryTopic(output_dir, cat, title):
     fname = os.path.join(output_dir, cat.id + ".html")
-    output = open(fname, "w")
-    output.write("<HTML><TITLE>" + title + "</TITLE>\n")
-    output.write("<BODY>\n")
-    output.write("<H1>" + title + "</H1>\n")
-    for subtitle, suffix in (
-        ("Overviews", "_overview"),
-        ("Modules", "_modules"),
-        ("Objects", "_objects"),
-    ):
-        output.write(f'<LI><A HREF="{cat.id}{suffix}.html">{subtitle}</A>\n')
-    output.write("</BODY></HTML>\n")
-    output.close()
+    with open(fname, "w", encoding="utf-8") as output:
+        output.write(f"""\
+<HTML><TITLE>{title}</TITLE>
+<BODY>
+    <H1>{title}</H1>
+    <LI><A HREF="{cat.id}_overview.html">Overviews</A>
+    <LI><A HREF="{cat.id}_modules.html">Modules</A>
+    <LI><A HREF="{cat.id}_objects.html">Objects</A>
+</BODY></HTML>
+""")
 
 
 def genCategoryHTML(output_dir, cats):
@@ -433,23 +427,17 @@ def genTOC(cats, output, title, target):
     )
 
 
-# Dump2HHC.py
-# Usage:
-#   Dump2HHC.py dirname output.hhc
-#
-
-
 def main():
     gen_dir = sys.argv[1]
     cats = parseCategories()
     for cat in cats:
         file = os.path.join(gen_dir, cat.dump_file)
-        input = open(file, "r")
-        parseTopics(cat, input)
-        input.close()
+        # AutoDuck is byte-oriented and passes UTF-8 sources through unchanged
+        with open(file, "r", encoding="utf-8") as input:
+            parseTopics(cat, input)
 
-    output = open(sys.argv[2], "w")
-    genTOC(cats, output, sys.argv[3], sys.argv[4])
+    with open(sys.argv[2], "w", encoding="utf-8") as output:
+        genTOC(cats, output, sys.argv[3], sys.argv[4])
     genCategoryHTML(gen_dir, cats)
     # pprint.pprint(g_dModules["win32lz"].contains)
     # pprint.pprint(g_dObject["connection"].contains)

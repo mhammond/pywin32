@@ -6,6 +6,7 @@
 #include "win32api_cputopo.h"
 
 // from kernel32.dll, loaded in win32api's init function
+// Not available before Windows 10 / Windows Server 2016
 GetSystemCpuSetInformationfunc pfnGetSystemCpuSetInformation = NULL;
 
 struct PyMemberDef PySYSTEM_CPU_SET_INFORMATION::members[] = {
@@ -194,9 +195,9 @@ PyObject *PyGetSystemCpuSetInformation(PyObject *self, PyObject *args)
 
     // second call to get the actual data
     BOOL result;
-    Py_BEGIN_ALLOW_THREADS;
-    result = (*pfnGetSystemCpuSetInformation)(buffer, length, &length, NULL, 0);
-    Py_END_ALLOW_THREADS;
+    Py_BEGIN_ALLOW_THREADS
+        result = (*pfnGetSystemCpuSetInformation)(buffer, length, &length, NULL, 0);
+    Py_END_ALLOW_THREADS
 
     if (!result) {
         DWORD err = GetLastError();

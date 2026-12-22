@@ -139,26 +139,6 @@ HRESULT PyCom_RegisterGatewayObject(REFIID iid, pfnPyGatewayConstructor ctor, co
     return S_OK;
 }
 
-/* PyType_Ready assures that the type's tp_base is ready, but it does *not* call
-    itself for entries in tp_bases, leading to a crash or indecipherable errors
-    if one of multiple bases is not itself ready.
-    https://github.com/python/cpython/issues/47703
-    This code is also in win32uimodule.cpp, should move into pywintypes.
-*/
-int PyWinType_Ready(PyTypeObject *pT)
-{
-    if (pT->tp_flags & Py_TPFLAGS_READY)
-        return 0;
-    if (pT->tp_bases) {
-        for (Py_ssize_t b = 0; b < PyTuple_GET_SIZE(pT->tp_bases); b++) {
-            PyTypeObject *base_type = (PyTypeObject *)PyTuple_GET_ITEM(pT->tp_bases, b);
-            if (PyWinType_Ready(base_type) == -1)
-                return -1;
-        }
-    }
-    return PyType_Ready(pT);
-}
-
 int PyCom_RegisterSupportedInterfaces(const PyCom_InterfaceSupportInfo *pInterfaces, int numEntries)
 {
     // Register all interfaces, IID's, etc
@@ -261,10 +241,8 @@ static const PyCom_InterfaceSupportInfo g_interfaceSupportData[] = {
     PYCOM_INTERFACE_FULL(EnumFORMATETC),
     PYCOM_INTERFACE_FULL(EnumGUID),
     PYCOM_INTERFACE_CLIENT_ONLY(EnumMoniker),
-#ifndef NO_PYCOM_ENUMSTATPROPSTG
     PYCOM_INTERFACE_FULL(EnumSTATPROPSTG),
     PYCOM_INTERFACE_FULL(EnumSTATPROPSETSTG),
-#endif  // NO_PYCOM_ENUMSTATPROPSTG
     PYCOM_INTERFACE_FULL(EnumSTATSTG),
     PYCOM_INTERFACE_FULL(EnumString),
     PYCOM_INTERFACE_FULL(EnumVARIANT),

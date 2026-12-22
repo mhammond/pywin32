@@ -1,5 +1,5 @@
 // General utilities and conversion routines for MAPI support.
-#include "pywintypes.h"
+#include "PyWinTypes.h"
 #include "PythonCOM.h"
 #include "PyMAPIUtil.h"
 // @doc
@@ -947,7 +947,7 @@ BOOL PyMAPIObject_AsSingleSRestriction(PyObject *ob, SRestriction *pRest, void *
 // @object PySExistRestriction|
 BOOL PyMAPIObject_AsSExistRestriction(PyObject *ob, SExistRestriction *pRest, void *pAllocMoreLinkBlock)
 {
-    // @pyparm ULONG|propTag||The property ID to check for existance.
+    // @pyparm ULONG|propTag||The property ID to check for existence.
     // @pyparm int|reserved1|0|
     // @pyparm int|reserved2|0|
     pRest->ulReserved1 = pRest->ulReserved2 = 0;

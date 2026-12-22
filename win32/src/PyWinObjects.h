@@ -57,6 +57,12 @@ class PYWINTYPES_EXPORT PyOVERLAPPED : public PyObject {
     PyOVERLAPPED(const sMyOverlapped *);
     ~PyOVERLAPPED();
 
+    /** Whether `p` points at a PyOVERLAPPED that has not been destroyed yet.
+     * Never dereferences `p`, so it is safe to call on a pointer that may be dangling.
+     * A dead object's address that has since been reused by a new PyOVERLAPPED counts as live.
+     */
+    static bool IsLive(const void *p);
+
     /* Python support */
     static void deallocFunc(PyObject *ob);
     static PyObject *richcompareFunc(PyObject *ob, PyObject *other, int op);
@@ -103,7 +109,6 @@ class PYWINTYPES_EXPORT PyHANDLE : public PyObject {
 
     static PyObject *strFunc(PyObject *ob);
     static PyObject *intFunc(PyObject *ob);
-    static PyObject *longFunc(PyObject *ob);
     static PyObject *unaryFailureFunc(PyObject *ob);
     static PyObject *binaryFailureFunc(PyObject *ob1, PyObject *ob2);
     static PyObject *ternaryFailureFunc(PyObject *ob1, PyObject *ob2, PyObject *ob3);

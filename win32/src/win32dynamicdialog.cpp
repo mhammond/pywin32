@@ -31,14 +31,14 @@
 
 #ifdef WIN32GUI  // being compiled from WIN32GUI
 #define PYW_EXPORT
-#include "python.h"
+#include "Python.h"
 #undef PyHANDLE
 #include <windows.h>
-#include "CommCtrl.h"
+#include "commctrl.h"
 #include "windowsx.h"  // For edit control hacks.
 
-#include "pywintypes.h"
-#include "pywinobjects.h"
+#include "PyWinTypes.h"
+#include "PyWinObjects.h"
 #include "tchar.h"
 
 #define BASED_CODE
@@ -47,7 +47,7 @@
 #endif
 
 #else  // else being compiled from WIN32UI
-#include "..\..\pythonwin\stdafx.h"
+#include "../../pythonwin/stdafx.h"
 #endif
 
 #include "win32dynamicdialog.h"
@@ -211,7 +211,7 @@ void CPythonDialogTemplate::Set(DLGTEMPLATE *tmpl)
 
 HGLOBAL CPythonDialogTemplate::ClaimTemplate()
 {
-    register HGLOBAL h = m_h;
+    HGLOBAL h = m_h;
     m_h = NULL;
     m_alloc = 0;
     m_len = 0;
@@ -489,7 +489,7 @@ static CPythonDialogTemplate *ParseDlgHdrList(PyObject *tmpl)
         goto cleanup;
 
     // @tupleitem 0|string|caption|The caption for the window
-    // @tupleitem 1|(int,int,int,int)|(x,y,cx,cy)|The bounding rectange for the dialog.
+    // @tupleitem 1|(int,int,int,int)|(x,y,cx,cy)|The bounding rectangle for the dialog.
     // @tupleitem 2|int|style|The style bits for the dialog.  Combination of WS_* and DS_* constants.
     // Note that the DS_SETFONT style need never be specified - it is determined by the font item (below)
     // <nl>See MSDN documentation on Dialog Boxes for allowable values.
@@ -567,7 +567,7 @@ static BOOL ParseDlgItemList(CPythonDialogTemplate *dlg, PyObject *tmpl)
     // @tupleitem 2|int|ID|The child ID of this control.  All children should have unique
     // IDs.  This ID can be used by <om PyCDialog.GetDlgItem> to retrieve the actual control
     // object at runtime.
-    // @tupleitem 3|(int,int,int,int)|(x,y,cx,cy)|The bounding rectange for the control, relative to the upper left of
+    // @tupleitem 3|(int,int,int,int)|(x,y,cx,cy)|The bounding rectangle for the control, relative to the upper left of
     // the dialog, in dialog units.
     // @tupleitem 4|int|style|The window style of the control (WS_* constants). Depending on the type of control,
     // other constants may also be valid (eg, BS_* for Button, ES_* for Edit controls, etc).
@@ -628,7 +628,7 @@ PYW_EXPORT HGLOBAL MakeResourceFromDlgList(PyObject *tmpl)
     if (dlg == NULL)
         return NULL;
 
-    for (register Py_ssize_t i = 1; i < size; i++) {
+    for (Py_ssize_t i = 1; i < size; i++) {
         if (!ParseDlgItemList(dlg, PyTuple_GET_ITEM(obdlg, i))) {
             delete dlg;
             Py_DECREF(obdlg);

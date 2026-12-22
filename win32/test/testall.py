@@ -106,8 +106,6 @@ class TestRunner:
 
 
 def get_demo_tests():
-    import win32api
-
     ret = []
     demo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Demos"))
     assert os.path.isdir(demo_dir), demo_dir
@@ -129,7 +127,7 @@ def get_demo_tests():
     return ret
 
 
-def import_all():
+def test_import_all():
     # Some hacks for import order - dde depends on win32ui
     try:
         import win32ui
@@ -140,10 +138,10 @@ def import_all():
 
     dir = os.path.dirname(win32api.__file__)
     num = 0
-    is_debug = os.path.splitext(os.path.basename(win32api.__file__))[0].endswith("_d")
+    # handle `modname.cp310-win_amd64.pyd` etc
+    is_debug = os.path.basename(win32api.__file__).split(".")[0].endswith("_d")
     for name in os.listdir(dir):
         base, ext = os.path.splitext(name)
-        # handle `modname.cp310-win_amd64.pyd` etc
         base = base.split(".")[0]
         if (
             (ext == ".pyd")
@@ -151,7 +149,8 @@ def import_all():
             and is_debug == base.endswith("_d")
         ):
             try:
-                __import__(base)
+                # Debug builds are still imported without the suffix
+                __import__(base.removesuffix("_d"))
             except:
                 print("FAILED to import", name)
                 raise
@@ -167,7 +166,7 @@ def suite():
     me = os.path.abspath(me)
     files = os.listdir(os.path.dirname(me))
     suite = unittest.TestSuite()
-    suite.addTest(unittest.FunctionTestCase(import_all))
+    suite.addTest(unittest.FunctionTestCase(test_import_all))
     for file in files:
         base, ext = os.path.splitext(file)
         if ext == ".py" and os.path.basename(me) != file:
