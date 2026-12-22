@@ -117,12 +117,6 @@ class TestRunner:
             raise reconstituted
 
 
-class NeverFreedDemoTestCase(unittest.FunctionTestCase):
-    @pywin32_testutil.expected_failure_if_never_freed
-    def runTest(self):
-        super().runTest()
-
-
 def get_demo_tests():
     ret = []
     demo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Demos"))
@@ -134,15 +128,18 @@ def get_demo_tests():
         # Skip any other files than .py and bad tests in any case
         if ext != ".py" or base in bad_demos:
             continue
-        argv = (sys.executable, os.path.join(demo_dir, base + ".py")) + argvs.get(
-            base, ()
+        argv = (
+            sys.executable,
+            os.path.join(demo_dir, base + ".py"),
+            *argvs.get(base, ()),
         )
-        test_case_class = (
-            NeverFreedDemoTestCase
-            if base in never_freed_demos
-            else unittest.FunctionTestCase
+        test = unittest.FunctionTestCase(
+            TestRunner(argv), description=f"win32/demos/{name}"
         )
-        ret.append(test_case_class(TestRunner(argv), description="win32/demos/" + name))
+        if base in never_freed_demos:
+            # Mark the instance: pytest would collect a module-level TestCase subclass
+            test = pywin32_testutil.expected_failure_if_never_freed(test)
+        ret.append(test)
     return ret
 
 
