@@ -65,10 +65,10 @@ def main():
     )
 
     parser.add_argument(
-        "-skip-adodbapi",
+        "-adodbapi",
         default=False,
         action="store_true",
-        help="Skip the adodbapi tests; useful for CI where there's no provider",
+        help="Include the adodbapi tests, which need database servers and drivers",
     )
 
     args, remains = parser.parse_known_args()
@@ -96,15 +96,14 @@ def main():
     find_and_run(maybes, remains)
 
     # adodbapi
-    if not args.skip_adodbapi:
+    if args.adodbapi:
         maybes = [
             os.path.join(directory, "adodbapi", "test", "adodbapitest.py")
             for directory in code_directories
         ]
         find_and_run(maybes, remains)
-        # This script has a hard-coded sql server name in it, (and markh typically
-        # doesn't have a different server to test on) but there is now supposed to be a server out there on the Internet
-        # just to run these tests, so try it...
+        # Needs a SQL Server: set the ADODBAPI_MSSQL_* environment variables to choose it,
+        # the default is the original author's test server.
         maybes = [
             os.path.join(directory, "adodbapi", "test", "test_adodbapi_dbapi20.py")
             for directory in code_directories

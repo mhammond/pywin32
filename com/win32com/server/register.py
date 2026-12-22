@@ -99,7 +99,7 @@ def _cat_registrar():
     )
 
 
-def _find_localserver_exe(mustfind):
+def _find_localserver_exe(mustfind: bool):
     if sys.platform != "win32":
         return sys.executable
     if os.path.splitext(os.path.basename(pythoncom.__file__))[0].endswith("_d"):
@@ -261,8 +261,7 @@ def RegisterServer(
         else:
             # Running from .py sources - we need to write
             # 'python.exe win32com\server\localserver.py {clsid}"
-            exeName = _find_localserver_exe(1)
-            exeName = win32api.GetShortPathName(exeName)
+            exeName = win32api.GetShortPathName(_find_localserver_exe(True))
             pyfile = _find_localserver_module()
             command = f'{exeName} "{pyfile}" {clsid}'
         _set_string(keyNameRoot + "\\LocalServer32", command)

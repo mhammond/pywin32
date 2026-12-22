@@ -641,7 +641,7 @@ static PyObject *PyCListBox_sel_item_range(PyObject *self, PyObject *args)
     RETURN_NONE;
 }
 
-// @pymethod |PyCListBox|SetCaretIndex|Sets the focus rectange to a specified item.
+// @pymethod |PyCListBox|SetCaretIndex|Sets the focus rectangle to a specified item.
 static PyObject *PyCListBox_set_caret_index(PyObject *self, PyObject *args)
 {
     int index;
@@ -829,7 +829,7 @@ static struct PyMethodDef PyCListBox_methods[] = {
     {"InsertString", PyCListBox_insert_string, 1},  // @pymeth InsertString|Insert a string into the listbox.
     {"ResetContent", PyCListBox_reset_content, 1},  // @pymeth ResetContent|Remove all items from a listbox.
     {"SetCaretIndex", PyCListBox_set_caret_index,
-     1},                                            // @pymeth SetCaretIndex|Set the focus rectange to a specified item.
+     1},  // @pymeth SetCaretIndex|Set the focus rectangle to a specified item.
     {"SelectString", PyCListBox_select_string, 1},  // @pymeth SelectString|Select an item, based on a string.
     {"SelItemRange", PyCListBox_sel_item_range,
      1},  // @pymeth SelItemRange|Select a range of items in a multiple selection listbox.

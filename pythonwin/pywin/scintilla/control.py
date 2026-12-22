@@ -101,8 +101,8 @@ class ScintillaControlInterface:
         # If style is specified, text is a normal string, and the style is
         # assumed to apply to the entire string.
         if style is not None:
-            text = list(map(lambda char, style=style: char + chr(style), text))
-            text = "".join(text)
+            style_char = chr(style)
+            text = "".join([char + style_char for char in text])
         self.SendMessage(
             scintillacon.SCI_ADDSTYLEDTEXT, text.encode(default_scintilla_encoding)
         )
@@ -434,11 +434,14 @@ class CScintillaEditInterface(ScintillaControlInterface):
             start = self.GetTextLength()
         if end < 0:
             end = self.GetTextLength()
-        assert start <= self.GetTextLength(), "The start postion is invalid (%d/%d)" % (
-            start,
-            self.GetTextLength(),
+        assert start <= self.GetTextLength(), (
+            "The start position is invalid (%d/%d)"
+            % (
+                start,
+                self.GetTextLength(),
+            )
         )
-        assert end <= self.GetTextLength(), "The end postion is invalid (%d/%d)" % (
+        assert end <= self.GetTextLength(), "The end position is invalid (%d/%d)" % (
             end,
             self.GetTextLength(),
         )
@@ -454,7 +457,7 @@ class CScintillaEditInterface(ScintillaControlInterface):
         if charPos == -1:
             charPos = self.GetSel()[0]
         assert charPos >= 0 and charPos <= self.GetTextLength(), (
-            f"The charPos postion ({charPos}) is invalid (max={self.GetTextLength()})"
+            f"The charPos position ({charPos}) is invalid (max={self.GetTextLength()})"
         )
         # return self.SendScintilla(EM_EXLINEFROMCHAR, charPos)
         # EM_EXLINEFROMCHAR puts charPos in lParam, not wParam
@@ -477,9 +480,9 @@ class CScintillaEditInterface(ScintillaControlInterface):
             end = self.SendScintilla(scintillacon.SCI_GETTEXTLENGTH)
         assert end >= start, "Negative index requested (%d/%d)" % (start, end)
         assert start >= 0 and start <= self.GetTextLength(), (
-            "The start postion is invalid"
+            "The start position is invalid"
         )
-        assert end >= 0 and end <= self.GetTextLength(), "The end postion is invalid"
+        assert end >= 0 and end <= self.GetTextLength(), "The end position is invalid"
         initer = null_byte * (end - start + 1)
         buff = array.array("b", initer)
         addressBuffer = buff.buffer_info()[0]
