@@ -83,12 +83,18 @@ checkers = [ # Also used by .pre-commit-config.yaml
 type-checkers = [
   # Typed libs
   "setuptools >=83.0.0; python_version >= '3.10'", # setuptools/_distutils vendor is py.typed
-  "types-setuptools",
+  "types-setuptools >=80.9.0.20251221",
   "PyOpenGL",
   "pytest",
+  # Python 3.9 is type-checked on CI using a Python 3.10 environment,
+  # and mypy can't parse newer syntax even in dependencies.
+  # So stay on the last versions supporting 3.9.
+  "pytest <9; python_version <= '3.10'",
+  "packaging <26.4; python_version <= '3.10'", # Dependency of pytest
   # Checkers
   "numpy >=1.20", # First py.typed version
-  "mypy ==1.20.*; python_version >='3.10'",
+  # Type checkers
+  "mypy ==1.20.*; python_version >='3.10'", # Last version that can *target* Python 3.9
   "pyright ==1.1.414",
 ]
 dev = [
