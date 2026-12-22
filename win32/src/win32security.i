@@ -2865,7 +2865,7 @@ static PyObject *PyLsaStorePrivateData(PyObject *self, PyObject *args)
 }
 %}
 
-// @pyswig <o PyUnicode>|LsaRetrievePrivateData|Retreives encrypted unicode data from Lsa registry key.
+// @pyswig <o PyUnicode>|LsaRetrievePrivateData|Retrieves encrypted unicode data from Lsa registry key.
 %native(LsaRetrievePrivateData) PyLsaRetrievePrivateData;
 %{
 static PyObject *PyLsaRetrievePrivateData(PyObject *self, PyObject *args)

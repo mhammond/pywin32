@@ -38,19 +38,28 @@ If you do not like the new default operation of returning `Numeric` columns as `
 Try:
 
 ```python
-adodbapi.apibase.variantConversions[adodbapi.ado_consts.adNumeric] = adodbapi.apibase.cvtString
+import adodbapi.apibase as api
+import adodbapi.ado_consts as adc
+
+api.variantConversions[adc.adNumeric] = api.cvtString
 ```
 
 or:
 
 ```python
-adodbapi.apibase.variantConversions[adodbapi.ado_consts.adNumeric] = adodbapi.apibase.cvtFloat
+import adodbapi.apibase as api
+import adodbapi.ado_consts as adc
+
+api.variantConversions[adc.adNumeric] = api.cvtFloat
 ```
 
 or:
 
 ```python
-adodbapi.apibase.variantConversions[adodbapi.ado_consts.adNumeric] = write_your_own_conversion_function
+import adodbapi.apibase as api
+import adodbapi.ado_consts as adc
+
+api.variantConversions[adc.adNumeric] = write_your_own_conversion_function
 ```
 
 CHANGES
