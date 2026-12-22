@@ -182,6 +182,7 @@ ui_type::ui_type(const char *name, ui_type *pBase, Py_ssize_t typeSize,
     // even when it matches the base's. Multiple bases with different layouts are then rejected
     // with "instance layout conflicts in multiple inheritance" (PyCEditView, PyCListView, ...).
     // Instances are allocated by C++ new, never from tp_basicsize, so report no extra size.
+    // https://github.com/pypy/pypy/issues/5960
     tp_basicsize = tp_weaklistoffset + sizeof(PyObject *);
 #endif
     tp_base = pBase;
