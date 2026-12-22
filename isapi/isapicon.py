@@ -105,14 +105,20 @@ SF_STATUS_REQ_HANDLED_NOTIFICATION: Final = 134217728 + 3
 SF_STATUS_REQ_ERROR: Final = 134217728 + 4
 SF_STATUS_REQ_READ_NEXT: Final = 134217728 + 5
 
-HSE_IO_SYNC: Final = 0x00000001  # for WriteClient
-HSE_IO_ASYNC: Final = 0x00000002  # for WriteClient/TF/EU
-HSE_IO_DISCONNECT_AFTER_SEND: Final = 0x00000004  # for TF
-HSE_IO_SEND_HEADERS: Final = 0x00000008  # for TF
-HSE_IO_NODELAY: Final = 0x00001000  # turn off nagling
-# These two are only used by VectorSend
+HSE_IO_SYNC: Final = 0x00000001
+"""For `WriteClient`"""
+HSE_IO_ASYNC: Final = 0x00000002
+"""For `WriteClient`, `TransmitFile` and `ExecURL`"""
+HSE_IO_DISCONNECT_AFTER_SEND: Final = 0x00000004
+"""For `TransmitFile`"""
+HSE_IO_SEND_HEADERS: Final = 0x00000008
+"""For `TransmitFile`"""
+HSE_IO_NODELAY: Final = 0x00001000
+"""Turn off nagling"""
 HSE_IO_FINAL_SEND: Final = 0x00000010
+"""Only used by `VectorSend`, which `EXTENSION_CONTROL_BLOCK` does not expose"""
 HSE_IO_CACHE_RESPONSE: Final = 0x00000020
+"""Only used by `VectorSend`, which `EXTENSION_CONTROL_BLOCK` does not expose"""
 
 HSE_EXEC_URL_NO_HEADERS: Final = 0x02
 HSE_EXEC_URL_IGNORE_CURRENT_INTERCEPTOR: Final = 0x04

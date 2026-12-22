@@ -12,7 +12,7 @@ import sys
 import traceback
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from optparse import OptionParser
-from typing import TYPE_CHECKING, Any, Final, TypeVar
+from typing import TYPE_CHECKING, Any, Final, Literal, TypeVar
 
 import pythoncom
 import win32api
@@ -60,12 +60,17 @@ class FilterParameters:
     Description: str | None = None
     Path: str | None = None
     Server: str | None = None
-    # Params that control if/how AddExtensionFile is called.
     AddExtensionFile = True
+    """Whether to register the module as a trusted "extension module".
+
+    The other `AddExtensionFile_*` attributes control how it is registered.
+    """
     AddExtensionFile_Enabled = True
-    AddExtensionFile_GroupID: str | None = None  # defaults to Name
+    AddExtensionFile_GroupID: str | None = None
+    """Defaults to `Name`."""
     AddExtensionFile_CanDelete = True
-    AddExtensionFile_Description: str | None = None  # defaults to Description.
+    AddExtensionFile_Description: str | None = None
+    """Defaults to `Description`."""
 
     def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
@@ -73,10 +78,12 @@ class FilterParameters:
 
 class VirtualDirParameters:
     Name: str = None  # type: ignore[assignment] # Must be provided.
-    Description: str | None = None  # defaults to Name
+    Description: str | None = None
+    """Defaults to `Name`."""
     AppProtection = _DEFAULT_PROTECTION
     Headers: str | Sequence[str] | None = _DEFAULT_HEADERS
-    Path: str | None = None  # defaults to WWW root.
+    Path: str | None = None
+    """Defaults to the path of the parent directory, the WWW root for a top-level `Name`."""
     Type = _IIS_WEBVIRTUALDIR
     AccessExecute = _DEFAULT_ACCESS_EXECUTE
     AccessRead = _DEFAULT_ACCESS_READ
@@ -85,9 +92,11 @@ class VirtualDirParameters:
     ContentIndexed = _DEFAULT_CONTENT_INDEXED
     EnableDirBrowsing = _DEFAULT_ENABLE_DIR_BROWSING
     EnableDefaultDoc = _DEFAULT_ENABLE_DEFAULT_DOC
-    DefaultDoc: str | None = None  # Only set in IIS if not None
+    DefaultDoc: str | None = None
+    """Only set in IIS if not None."""
     ScriptMaps: list[ScriptMapParams] = []
-    ScriptMapUpdate = "end"  # can be 'start', 'end', 'replace'
+    ScriptMapUpdate: Literal["start", "end", "replace"] = "end"
+    """Whether `ScriptMaps` are added before or after the existing ones, or replace them."""
     Server: str | None = None
 
     def __init__(self, **kw: object) -> None:
@@ -107,12 +116,17 @@ class ScriptMapParams:
     Module: str | None = None
     Flags = 5
     Verbs = ""
-    # Params that control if/how AddExtensionFile is called.
     AddExtensionFile = True
+    """Whether to register the module as a trusted "extension module".
+
+    The other `AddExtensionFile_*` attributes control how it is registered.
+    """
     AddExtensionFile_Enabled = True
-    AddExtensionFile_GroupID: str | None = None  # defaults to Name
+    AddExtensionFile_GroupID: str | None = None
+    """Defaults to the `Name` of the `VirtualDirParameters` using this script map."""
     AddExtensionFile_CanDelete = True
-    AddExtensionFile_Description: str | None = None  # defaults to Description.
+    AddExtensionFile_Description: str | None = None
+    """Defaults to the `Description` of the `VirtualDirParameters` using this script map."""
 
     def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
@@ -136,7 +150,8 @@ class ISAPIParameters:
         self.__dict__.update(kw)
 
 
-verbose = 1  # The level - 0 is quiet.
+verbose = 1
+"""The maximum level of the messages to print, 0 is quiet."""
 
 
 def log(level: int, what: object) -> None:
@@ -144,8 +159,8 @@ def log(level: int, what: object) -> None:
         print(what)
 
 
-# Convert an ADSI COM exception to the Win32 error code embedded in it.
 def _GetWin32ErrorCode(com_exc):
+    """Convert an ADSI COM exception to the Win32 error code embedded in it."""
     hr = com_exc.hresult
     # If we have more details in the 'excepinfo' struct, use it.
     if com_exc.excepinfo:
@@ -620,9 +635,10 @@ def Uninstall(params, options) -> None:
     _CallHook(params, "PostRemove", options)
 
 
-# Patch up any missing module names in the params, replacing them with
-# the DLL name that hosts this extension/filter.
 def _PatchParamsModule(params, dll_name, file_must_exist=True):
+    """Patch up any missing module names in the params, replacing them with
+    the DLL name that hosts this extension/filter.
+    """
     if file_must_exist:
         if not os.path.isfile(dll_name):
             raise ConfigurationError(f"{dll_name} does not exist")
@@ -638,15 +654,21 @@ def _PatchParamsModule(params, dll_name, file_must_exist=True):
 
 
 def GetLoaderModuleName(mod_name: StrPath, check_module: bool | None = None) -> str:
-    # find the name of the DLL hosting us.
-    # By default, this is "_{module_base_name}.dll"
+    """Find the path of the DLL hosting the `mod_name` extension or filter.
+
+    This is "_{module_base_name}.dll" next to the module, or "{module_base_name}.dll"
+    without the leading underscore when frozen.
+
+    `check_module` controls whether `CheckLoaderModule` is called for that DLL.
+    By default, it is unless frozen.
+    """
     if hasattr(sys, "frozen"):
         # What to do?  The .dll knows its name, but this is likely to be
         # executed via a .exe, which does not know.
         base, ext = os.path.splitext(mod_name)
         path, base = os.path.split(base)
         # handle the common case of 'foo.exe'/'foow.exe'
-        base.removesuffix("w")
+        base = base.removesuffix("w")
         # For py2exe, we have '_foo.dll' as the standard pyisapi loader - but
         # 'foo.dll' is what we use (it just delegates).
         # So no leading '_' on the installed name.
@@ -721,17 +743,6 @@ def MergeStandardOptions(options, params) -> None:
     pass
 
 
-# We support 2 ways of extending our command-line/install support.
-# * Many of the installation items allow you to specify "PreInstall",
-#   "PostInstall", "PreRemove" and "PostRemove" hooks
-#   All hooks are called with the 'params' object being operated on, and
-#   the 'optparser' options for this session (ie, the command-line options)
-#   PostInstall for VirtualDirectories and Filters both have an additional
-#   param - the ADSI object just created.
-# * You can pass your own option parser for us to use, and/or define a map
-#   with your own custom arg handlers.  It is a map of 'arg'->function.
-#   The function is called with (options, log_fn, arg).  The function's
-#   docstring is used in the usage output.
 def HandleCommandLine(
     params,
     argv: list[str] | None = None,
@@ -749,6 +760,19 @@ def HandleCommandLine(
     You must pass your configuration information in params - all other
     arguments are optional, and allow you to configure the installation
     process.
+
+    We support 2 ways of extending our command-line/install support:
+
+    * Many of the installation items allow you to specify "PreInstall",
+      "PostInstall", "PreRemove" and "PostRemove" hooks.
+      All hooks are called with the 'params' object being operated on, and
+      the 'optparser' options for this session (ie, the command-line options).
+      PostInstall for VirtualDirectories and Filters both have an additional
+      param - the ADSI object just created.
+    * You can pass your own option parser for us to use, and/or define a map
+      with your own custom arg handlers.  It is a map of 'arg'->function.
+      The function is called with (options, log_fn, arg).  The function's
+      docstring is used in the usage output.
     """
     global verbose
 

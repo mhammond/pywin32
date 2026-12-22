@@ -61,25 +61,29 @@ class WorkerThread(threading.Thread):
         self.extension.Dispatch(cblock)
 
 
-# A generic thread-pool based extension, using IO Completion Ports.
-# Sub-classes can override one method to implement a simple extension, or
-# may leverage the CompletionPort to queue their own requests, and implement a
-# fully asynch extension.
 class ThreadPoolExtension(isapi.simple.SimpleExtension):
-    """Base class for an ISAPI extension based around a thread-pool"""
+    """Base class for an ISAPI extension based around a thread-pool, using IO Completion Ports.
+
+    Sub-classes can override `Dispatch` to implement a simple extension, or
+    may leverage the CompletionPort to queue their own requests, and implement a
+    fully asynch extension.
+    """
 
     max_workers = 20
-    worker_shutdown_wait = 15000  # 15 seconds for workers to quit...
+    worker_shutdown_wait = 15000
+    """How long to wait for workers to quit, in milliseconds."""
 
     def __init__(self) -> None:
         self.workers: list[WorkerThread] = []
-        # extensible dispatch map, for sub-classes that need to post their
-        # own requests to the completion port.
-        # Each of these functions is called with the result of
-        # GetQueuedCompletionStatus for our port.
         self.dispatch_map = {
             ISAPI_REQUEST: self.DispatchConnection,
         }
+        """Extensible dispatch map of completion key to function, for sub-classes
+        that need to post their own requests to the completion port.
+
+        Each of these functions is called with the result of
+        `GetQueuedCompletionStatus` for our port.
+        """
 
     def GetExtensionVersion(self, vi: HSE_VERSION_INFO | None) -> None:
         isapi.simple.SimpleExtension.GetExtensionVersion(self, vi)
@@ -121,10 +125,11 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         self.dispatch_map = {}  # break circles
         CloseHandle(self.io_req_port)
 
-    # This is the one operation the base class supports - a simple
-    # Connection request.  We setup the thread-token, and dispatch to the
-    # sub-class's 'Dispatch' method.
     def DispatchConnection(self, errCode, bytes, key, overlapped) -> None:
+        """This is the one operation the base class supports - a simple
+        Connection request.  We setup the thread-token, and dispatch to the
+        sub-class's `Dispatch` method.
+        """
         control_block: EXTENSION_CONTROL_BLOCK = overlapped.object
         # setup the correct user for this request
         hRequestToken = control_block.GetImpersonationToken()

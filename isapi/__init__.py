@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 
-# Exceptions thrown by the DLL framework.
 class ISAPIError(Exception):
+    """Base class of the exceptions thrown by the DLL framework."""
+
     def __init__(
         self, errno: int, strerror: str | None = None, funcname: str | None = None
     ) -> None:
@@ -34,10 +35,11 @@ class ExtensionError(ISAPIError):
     pass
 
 
-# A little development aid - a filter or extension callback function can
-# raise one of these exceptions, and the handler module will be reloaded.
-# This means you can change your code without restarting IIS.
-# After a reload, your filter/extension will have the GetFilterVersion/
-# GetExtensionVersion function called, but with None as the first arg.
 class InternalReloadException(Exception):
-    pass
+    """A little development aid - a filter or extension callback function can
+    raise one of these exceptions, and the handler module will be reloaded.
+
+    This means you can change your code without restarting IIS.
+    After a reload, your filter/extension will have the GetFilterVersion/
+    GetExtensionVersion function called, but with None as the first arg.
+    """

@@ -29,8 +29,10 @@ class SimpleExtension:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
-        set the extension description."""
-        # nod to our reload capability - vi is None when we are reloaded.
+        set the extension description.
+
+        `vi` is None when we are reloaded, see `isapi.InternalReloadException`.
+        """
         if vi is not None:
             vi.ExtensionDesc = self.__doc__ or ""
 
@@ -59,10 +61,11 @@ class SimpleFilter:
         set the extension description, and uses the classes
         filter_flags attribute to set the ISAPI filter flags - you
         must specify filter_flags in your class.
+
+        `fv` is None when we are reloaded, see `isapi.InternalReloadException`.
         """
         if self.filter_flags is None:
             raise RuntimeError("You must specify the filter flags")
-        # nod to our reload capability - fv is None when we are reloaded.
         if fv is not None:
             fv.Flags = self.filter_flags
             fv.FilterDesc = self.__doc__ or ""
