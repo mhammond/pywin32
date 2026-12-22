@@ -5,8 +5,6 @@ import os
 import shutil
 import tempfile
 
-__version__ = "2.6.0.8"
-
 
 def maketemp():
     temphome = tempfile.gettempdir()

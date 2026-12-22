@@ -66,7 +66,7 @@ def __import_pywin32_system_module__(modname, globs):
             # get one loaded.
             found = _win32sysloader.LoadModule(filename)
         if found is None:
-            # Windows can't find it - which although isn't relevent here,
+            # Windows can't find it - which although isn't relevant here,
             # means that we *must* be the first win32 import, as an attempt
             # to import win32api etc would fail when Windows attempts to
             # locate the DLL.

@@ -27,7 +27,7 @@ PyObject *PyIProvideTaskPage::GetPage(PyObject *self, PyObject *args)
     if (pIPTP == NULL)
         return NULL;
     TASKPAGE tpType;
-    // @pyparm int|tpType||Type of page to retreive (TASKPAGE_TASK,TASKPAGE_SCHEDULE,TASKPAGE_SETTINGS)
+    // @pyparm int|tpType||Type of page to retrieve (TASKPAGE_TASK,TASKPAGE_SCHEDULE,TASKPAGE_SETTINGS)
     // @pyparm bool|PersistChanges||Indicates if changes should be saved automatically
     HPROPSHEETPAGE phPage;
     BOOL bPersistChanges;

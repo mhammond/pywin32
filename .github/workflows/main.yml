@@ -9,9 +9,10 @@ on:
       - main
 
 concurrency:
-  # Cancel previous runs for the same PR
-  # Don't cancel successive pushes to main
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  # Cancel previous runs for the same PR, and for successive pushes to main.
+  # Ideally every push to main would be checked, but with matrices this large,
+  # merging two PRs back to back greatly slows down the checks of other PRs.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,10 +54,13 @@ jobs:
               - "setup.py"
               - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
 
-  test:
+  # Building and testing share a job on purpose: past the concurrent jobs limit, splitting them doesn't speed up tests.
+  # If the base CPython tests fail, the jobs needing this one (adodbapi, pytest, ...) likely would too,
+  # so skipping them frees runners for other queued jobs. The cost is learning of their own failures later.
+  build_and_test:
     name: Build and test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: &timeout-minutes 25
+    timeout-minutes: &timeout-minutes 30
     strategy:
       fail-fast: false
       matrix:
@@ -99,9 +103,8 @@ jobs:
         run: pip install . -v --user
 
       # This needs to happen *after* installing pywin32 since
-      # AutoDuck/py2d.py currently relies on runtime imports for introspection
-      # This isn't included in the wheel (TODO: could we?)
-      # and only serves as a PR test for the docs.yaml workflow
+      # AutoDuck/py2d.py currently relies on runtime imports for introspection.
+      # Not only a PR test for the docs.yaml workflow: the wheel built below includes PyWin32.chm.
       - name: Generate PyWin32.chm help file
         run: python AutoDuck/make.py
 
@@ -113,10 +116,12 @@ jobs:
           pywin32_postinstall -remove -destination "$UserSite"
 
       # Compilation and registration of the PyCOMTest server dll
-      - name: Add msbuild to PATH
+      - &add-msbuild
+        name: Add msbuild to PATH
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
 
-      - name: Build and register the PyCOMTest server dll
+      - &register-pycomtest
+        name: Build and register the PyCOMTest server dll
         # Pass Silent flag to regsvr32 to avoid hanging on confirmation window
         run: com/TestSources/PyCOMTest/buildAndRegister.bat /s
 
@@ -124,21 +129,18 @@ jobs:
       - name: Install test dependencies
         run: "pip install --only-binary=:all: numpy"
 
-      - name: Run tests
+      - name: Run pywin32 tests
         # The Visual Studio developer environment, for this step only, provides `midl`
         # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
-        #
+        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        shell: cmd
-        run: |
-          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
-          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
-          #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        run: python win32/scripts/pywin32_testall.py -v
 
+      # Not a redundant second build: only this wheel includes PyWin32.chm, generated above.
+      # It reuses the build folder from the install step, so up-to-date extensions aren't recompiled.
       - name: Build wheels
-        # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi tests.
+        # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi and pytest jobs.
         if: ${{ !contains(matrix.python-version, 't') || (matrix.python-version == '3.15t' && matrix.python-architecture == 'x64') }}
         run: pip wheel . -v --wheel-dir=dist
 
@@ -151,7 +153,7 @@ jobs:
           if-no-files-found: error
 
       # Not named artifacts-*, so the merge job never includes it in the published artifacts.
-      # delete_freethreaded removes it once the adodbapi tests pass. After a failure it is kept,
+      # delete_freethreaded removes it once the adodbapi and pytest jobs pass. After a failure it is kept,
       # so "Re-run failed jobs" still finds it, and expires a day later.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ matrix.python-version == '3.15t' && matrix.python-architecture == 'x64' }}
@@ -184,19 +186,17 @@ jobs:
         run: python .github\workflows\download-arm64-libs.py ./arm64libs
 
       - name: Build wheels
-        if: ${{ !contains(matrix.python-version, 't') }}
         run: uv build --wheel --config-setting=--build-option="build_ext -L./arm64libs --plat-name=win-arm64 build --plat-name=win-arm64 bdist_wheel --plat-name=win-arm64"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          if: ${{ !contains(matrix.python-version, 't') }}
           name: artifacts-${{ matrix.python-version }}-arm64
           path: dist/*.whl
           if-no-files-found: error
 
   merge:
     runs-on: ubuntu-latest
-    needs: [test, cross_compile_arm64]
+    needs: [build_and_test, cross_compile_arm64]
     steps:
       - name: Merge Artifacts
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -215,12 +215,14 @@ jobs:
     if: ${{ needs.changes.outputs.adodbapi == 'true' }}
     uses: ./.github/workflows/adodbapi_test.yaml
 
-  # The free-threaded wheel exists only for the adodbapi tests; don't leave it on a passing run.
+  # The free-threaded wheel exists only for the adodbapi and pytest jobs; don't leave it on a passing run.
   delete_freethreaded:
     runs-on: ubuntu-latest
-    needs: adodbapi
-    # Also when adodbapi was skipped by its paths filter. Still kept after a failure, for re-runs.
-    if: ${{ !failure() && !cancelled() }}
+    needs: [merge, adodbapi, pytest]
+    # Also when adodbapi was skipped by its paths filter, but only once every build succeeded.
+    # failure() ignores a timed out or cancelled build, so check the results instead.
+    # Still kept after a failure, for re-runs.
+    if: ${{ !cancelled() && needs.merge.result == 'success' && needs.pytest.result == 'success' && (needs.adodbapi.result == 'success' || needs.adodbapi.result == 'skipped') }}
     steps:
       - name: Delete free-threaded Artifacts
         uses: geekyeggo/delete-artifact@176a747ab7e287e3ff4787bf8a148716375ca118 # v6.0.0
@@ -325,4 +327,79 @@ jobs:
           python-version: ${{ matrix.python-version }}
           version: PATH
           annotate: errors
-        if: ${{ !cancelled() }} # Show issues even if the previous steps failed. But still fail the job
+        # Show issues even if the previous steps failed. But still fail the job
+        if: ${{ !cancelled() }}
+
+  pytest:
+    needs: build_and_test
+    runs-on: windows-2022
+    timeout-minutes: 10 # Much shorter: Likely to get stuck and doesn't build
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.15t"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          activate-environment: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: freethreaded-${{ matrix.python-version }}-x64
+          path: dist
+      - name: Install pywin32 from this commit's wheel
+        run: uv pip install --no-index --find-links=dist pywin32
+      - name: Install test dependencies
+        run: "uv pip install --only-binary=:all: numpy pytest-run-parallel"
+
+      # com/win32com/test/testArrays.py needs its server dll
+      - *add-msbuild
+      - *register-pycomtest
+
+      # Temporary smoke test to differentiate pytest failures vs parallel threads failure
+      - name: Run pytest
+        shell: *vs-dev-shell
+        run: pytest
+
+      - name: Run pytest in parallel threads
+        shell: *vs-dev-shell
+        # What pytest collects by default is configured in pytest.toml and conftest.py. Only parallel-specific ignores go here.
+        # The ignored paths are in PowerShell arrays because those can contain comments
+        run: |
+          $ignores = @(
+            # TODO: Pass the step above, but fail with pytest-run-parallel
+            # These use COM from the test threads, which never call pythoncom.CoInitialize
+            '--ignore=com/win32com/test/testClipboard.py'
+            '--ignore=com/win32com/test/testROT.py'
+            '--ignore=com/win32com/test/testWMI.py'
+            '--ignore=com/win32com/test/testvbscript_regexp.py'
+            '--ignore=com/win32comext/axscript/test/testHost.py'
+            '--ignore=com/win32comext/shell/test/testShellItem.py'
+            # Same, for when conftest.py no longer ignores them
+            '--ignore=com/win32com/test/testDictionary.py'
+            '--ignore=com/win32com/test/testMarshal.py'
+            '--ignore=com/win32com/test/testPippo.py'
+            '--ignore=com/win32com/test/testServers.py'
+            # Crashes with a heap corruption: threads share self.arr
+            '--ignore=com/win32com/test/testArrays.py'
+            # Hangs: threads copy the same file in testCopy
+            '--ignore=com/win32com/test/testShell.py'
+            # Threads share the logger, stderr or the tested object
+            '--ignore=com/win32com/test/testErrorSemantics.py'
+            '--ignore=com/win32com/test/testPolicySemantics.py'
+            '--ignore=com/win32com/test/testStreams.py'
+            # Not investigated yet
+            '--ignore=win32/test/test_clipboard.py'
+            '--ignore=win32/test/test_win32api.py'
+            '--ignore=win32/test/test_win32clipboard.py'
+            '--ignore=win32/test/test_win32cred.py'
+            '--ignore=win32/test/test_win32evtlogutil.py'
+            '--ignore=win32/test/test_win32timezone.py'
+            # TODO: Also hangs: threads replace each other's self.addr, leaving test_transmit's listener without a client
+            '--ignore=win32/test/test_win32file.py'
+          )
+          pytest @ignores --iterations=3 --parallel-threads=auto
+        # Show issues even if the previous step failed. But still fail the job
+        if: ${{ !cancelled() }}
