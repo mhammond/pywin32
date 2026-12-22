@@ -36,10 +36,13 @@ from __future__ import annotations
 
 import sys
 import urllib.request
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from isapi import isapicon, threaded_extension
 from isapi.simple import SimpleFilter
+
+if TYPE_CHECKING:
+    from isapi._typing import HTTP_FILTER_CONTEXT
 
 # sys.isapidllhandle will exist when we are loaded by the IIS framework.
 # In this case we redirect our output to the win32traceutil collector.
@@ -66,7 +69,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         # in our Dispatch method, and write the traceback to the client.
         # That is perfect for this sample, so we don't catch our own.
         # print(f'IIS dispatching "{ecb.GetServerVariable("URL")}"')
-        url = ecb.GetServerVariable("URL")
+        url = ecb.GetServerVariable("URL").decode("ascii")
         if url.startswith(virtualdir):
             new_url = proxy + url[len(virtualdir) :]
             print("Opening", new_url)
@@ -88,14 +91,16 @@ class Filter(SimpleFilter):
 
     filter_flags = isapicon.SF_NOTIFY_PREPROC_HEADERS | isapicon.SF_NOTIFY_ORDER_DEFAULT
 
-    def HttpFilterProc(self, fc) -> Literal[134217730, 134217731] | None:
+    def HttpFilterProc(
+        self, fc: HTTP_FILTER_CONTEXT[int | None]
+    ) -> Literal[134217730, 134217731] | None:
         # print("Filter Dispatch")
         nt = fc.NotificationType
         if nt != isapicon.SF_NOTIFY_PREPROC_HEADERS:
             return isapicon.SF_STATUS_REQ_NEXT_NOTIFICATION
 
         pp = fc.GetData()
-        url = pp.GetHeader("url")
+        url = pp.GetHeader("url").decode("ascii")
         # print(f"URL is '{url}'")
         prefix = virtualdir
         if not url.startswith(prefix):

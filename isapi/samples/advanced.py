@@ -132,7 +132,7 @@ class Extension(SimpleExtension):
         ecb.SendResponseHeaders("200 OK", "Content-Type: text/html\r\n\r\n", 0)
         print("<HTML><BODY>", file=ecb)
 
-        qs = ecb.GetServerVariable("QUERY_STRING")
+        qs = ecb.GetServerVariable("QUERY_STRING").decode("ascii")
         if qs:
             queries = qs.split("&")
             print("<PRE>", file=ecb)

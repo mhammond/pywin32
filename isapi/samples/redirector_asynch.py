@@ -39,8 +39,8 @@ class Extension(threaded_extension.ThreadPoolExtension):
     """Python sample proxy server - asynch version."""
 
     def Dispatch(self, ecb):
-        print('IIS dispatching "{}"'.format(ecb.GetServerVariable("URL")))
-        url = ecb.GetServerVariable("URL")
+        url = ecb.GetServerVariable("URL").decode("ascii")
+        print(f'IIS dispatching "{url}"')
 
         new_url = proxy + url
         print(f"Opening {new_url}")
@@ -48,7 +48,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         headers = fp.info()
         ecb.SendResponseHeaders("200 OK", str(headers) + "\r\n", False)
         # now send the first chunk asynchronously
-        ecb.ReqIOCompletion(io_callback, fp)
+        ecb.IOCompletion(io_callback, fp)
         chunk = fp.read(CHUNK_SIZE)
         if chunk:
             ecb.WriteClient(chunk, isapicon.HSE_IO_ASYNC)

@@ -56,6 +56,8 @@ extend-ignore = [
   "D210", # surrounding-whitespace
   # Lots of lazy or side-effect imports
   "PLC0415", # import-outside-top-level
+  # Editors show docstrings from our stubs, and C-extensions have no Python source to hold them
+  "PYI021", # docstring-in-stub
   # We prefer explicit open mode parameter
   "UP015", # redundant-open-modes
   # No such concerns for stdlib

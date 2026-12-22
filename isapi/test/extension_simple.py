@@ -25,8 +25,8 @@ class Extension(threaded_extension.ThreadPoolExtension):
     """Python ISAPI Tester"""
 
     def Dispatch(self, ecb):
-        print('Tester dispatching "{}"'.format(ecb.GetServerVariable("URL")))
-        url = ecb.GetServerVariable("URL")
+        url = ecb.GetServerVariable("URL").decode("ascii")
+        print(f'Tester dispatching "{url}"')
         test_name = url.split("/")[-1]
         meth = getattr(self, test_name, None)
         if meth is None:
@@ -52,7 +52,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         return "worked!"
 
     def test_long_vars(self, ecb):
-        qs = ecb.GetServerVariable("QUERY_STRING")
+        qs = ecb.GetServerVariable("QUERY_STRING").decode("ascii")
         # Our implementation has a default buffer size of 8k - so we test
         # the code that handles an overflow by ensuring there are more
         # than 8k worth of chars in the URL.
@@ -60,7 +60,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         if len(qs) == 0:
             # Just the URL with no query part - redirect to myself, but with
             # a huge query portion.
-            me = ecb.GetServerVariable("URL")
+            me = ecb.GetServerVariable("URL").decode("ascii")
             headers = "Location: " + me + "?" + expected_query + "\r\n\r\n"
             ecb.SendResponseHeaders("301 Moved", headers)
             ecb.DoneWithSession()
@@ -73,13 +73,15 @@ class Extension(threaded_extension.ThreadPoolExtension):
     def test_unicode_vars(self, ecb):
         # We need to check that we are running IIS6!  This seems the only
         # effective way from an extension.
-        ver = float(ecb.GetServerVariable("SERVER_SOFTWARE").split("/")[1])
+        ver = float(
+            ecb.GetServerVariable("SERVER_SOFTWARE").decode("ascii").split("/")[1]
+        )
         if ver < 6.0:
             return f"This is IIS version {ver:g} - unicode only works in IIS6 and later"
 
         us = ecb.GetServerVariable("UNICODE_SERVER_NAME")
         assert isinstance(us, str), "unexpected type!"
-        assert us == str(ecb.GetServerVariable("SERVER_NAME")), (
+        assert us == ecb.GetServerVariable("SERVER_NAME").decode("ascii"), (
             "Unicode and non-unicode values were not the same"
         )
         return "worked!"

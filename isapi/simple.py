@@ -11,22 +11,31 @@ must ensure each of the required methods are implemented.
 from __future__ import annotations
 
 from abc import abstractmethod
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from isapi._typing import (
+        EXTENSION_CONTROL_BLOCK,
+        HSE_VERSION_INFO,
+        HTTP_FILTER_CONTEXT,
+        HTTP_FILTER_VERSION,
+    )
 
 
 class SimpleExtension:
     """Base class for a simple ISAPI extension"""
 
-    def GetExtensionVersion(self, vi) -> None:
+    def GetExtensionVersion(self, vi: HSE_VERSION_INFO | None) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
         set the extension description."""
         # nod to our reload capability - vi is None when we are reloaded.
         if vi is not None:
-            vi.ExtensionDesc = self.__doc__
+            vi.ExtensionDesc = self.__doc__ or ""
 
     @abstractmethod
-    def HttpExtensionProc(self, control_block, /) -> int:
+    def HttpExtensionProc(self, control_block: EXTENSION_CONTROL_BLOCK, /) -> int:
         """Called by the ISAPI framework for each extension request.
 
         sub-classes must provide an implementation for this method.
@@ -43,7 +52,7 @@ class SimpleFilter:
 
     filter_flags: int | None = None
 
-    def GetFilterVersion(self, fv) -> None:
+    def GetFilterVersion(self, fv: HTTP_FILTER_VERSION | None) -> None:
         """Called by the ISAPI framework to get the extension version
 
         The default implementation uses the classes docstring to
@@ -56,10 +65,10 @@ class SimpleFilter:
         # nod to our reload capability - fv is None when we are reloaded.
         if fv is not None:
             fv.Flags = self.filter_flags
-            fv.FilterDesc = self.__doc__
+            fv.FilterDesc = self.__doc__ or ""
 
     @abstractmethod
-    def HttpFilterProc(self, fc) -> int | None:
+    def HttpFilterProc(self, fc: HTTP_FILTER_CONTEXT[Any]) -> int | None:
         """Called by the ISAPI framework for each filter request.
 
         sub-classes must provide an implementation for this method.

@@ -23,6 +23,7 @@ from win32security import SetThreadToken
 
 if TYPE_CHECKING:
     from _typeshed import Unused
+    from isapi._typing import EXTENSION_CONTROL_BLOCK, HSE_VERSION_INFO
 
 ISAPI_REQUEST: Final = 1
 ISAPI_SHUTDOWN: Final = 2
@@ -56,7 +57,7 @@ class WorkerThread(threading.Thread):
 
             dispatcher(errCode, bytes, key, overlapped)
 
-    def call_handler(self, cblock) -> None:
+    def call_handler(self, cblock: EXTENSION_CONTROL_BLOCK) -> None:
         self.extension.Dispatch(cblock)
 
 
@@ -80,7 +81,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             ISAPI_REQUEST: self.DispatchConnection,
         }
 
-    def GetExtensionVersion(self, vi) -> None:
+    def GetExtensionVersion(self, vi: HSE_VERSION_INFO | None) -> None:
         isapi.simple.SimpleExtension.GetExtensionVersion(self, vi)
         # As per Q192800, the CompletionPort should be created with the number
         # of processors, even if the number of worker threads is much larger.
@@ -94,7 +95,9 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             worker.start()
             self.workers.append(worker)
 
-    def HttpExtensionProc(self, control_block, /) -> Literal[3]:
+    def HttpExtensionProc(
+        self, control_block: EXTENSION_CONTROL_BLOCK, /
+    ) -> Literal[3]:
         overlapped = OVERLAPPED()
         overlapped.object = control_block
         PostQueuedCompletionStatus(self.io_req_port, 0, ISAPI_REQUEST, overlapped)
@@ -122,7 +125,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
     # Connection request.  We setup the thread-token, and dispatch to the
     # sub-class's 'Dispatch' method.
     def DispatchConnection(self, errCode, bytes, key, overlapped) -> None:
-        control_block = overlapped.object
+        control_block: EXTENSION_CONTROL_BLOCK = overlapped.object
         # setup the correct user for this request
         hRequestToken = control_block.GetImpersonationToken()
         # TODO: types-pywin32 doesn't accept None for either parameter of SetThreadToken
@@ -136,7 +139,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             # reset the security context
             SetThreadToken(None, None)  # pyright: ignore[reportArgumentType]
 
-    def Dispatch(self, ecb) -> Unused:
+    def Dispatch(self, ecb: EXTENSION_CONTROL_BLOCK) -> Unused:
         """Overridden by the sub-class to handle connection requests.
 
         This class creates a thread-pool using a Windows completion port,
@@ -154,7 +157,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         """
         raise NotImplementedError("sub-classes should override Dispatch")
 
-    def HandleDispatchError(self, ecb) -> None:
+    def HandleDispatchError(self, ecb: EXTENSION_CONTROL_BLOCK) -> None:
         """Handles errors in the Dispatch method.
 
         When a Dispatch method call fails, this method is called to handle
