@@ -1,10 +1,51 @@
 //
 // @doc
 
+// Before PyWinTypes.h, which defines min and max macros that break the standard library headers
+#include <unordered_set>
 #include "PyWinTypes.h"
 #include "PyWinObjects.h"
 #include "assert.h"
 #include "structmember.h"
+
+// Every PyOVERLAPPED that is currently alive.
+// Completion ports hand back a bare OVERLAPPED pointer, and nothing stops the PyOVERLAPPED that contains it
+// from having been destroyed since. Looking it up here lets us detect that without reading freed memory.
+// Allocated on first use and never freed, so it outlives any PyOVERLAPPED destroyed during shutdown.
+static SRWLOCK g_liveOverlappedLock = SRWLOCK_INIT;
+static std::unordered_set<const void *> &LiveOverlapped()
+{
+    static auto *live = new std::unordered_set<const void *>();
+    return *live;
+}
+
+struct ExclusiveLiveOverlappedLock {
+    ExclusiveLiveOverlappedLock() { AcquireSRWLockExclusive(&g_liveOverlappedLock); }
+    ~ExclusiveLiveOverlappedLock() { ReleaseSRWLockExclusive(&g_liveOverlappedLock); }
+};
+
+struct SharedLiveOverlappedLock {
+    SharedLiveOverlappedLock() { AcquireSRWLockShared(&g_liveOverlappedLock); }
+    ~SharedLiveOverlappedLock() { ReleaseSRWLockShared(&g_liveOverlappedLock); }
+};
+
+static void RegisterOverlapped(const void *p)
+{
+    ExclusiveLiveOverlappedLock lock;
+    LiveOverlapped().insert(p);
+}
+
+static void UnregisterOverlapped(const void *p)
+{
+    ExclusiveLiveOverlappedLock lock;
+    LiveOverlapped().erase(p);
+}
+
+/*static*/ bool PyOVERLAPPED::IsLive(const void *p)
+{
+    SharedLiveOverlappedLock lock;
+    return LiveOverlapped().count(p) != 0;
+}
 
 // @pymethod <o PyOVERLAPPED>|pywintypes|OVERLAPPED|Creates a new OVERLAPPED object
 PyObject *PyWinMethod_NewOVERLAPPED(PyObject *self, PyObject *args)
@@ -137,6 +178,7 @@ PyOVERLAPPED::PyOVERLAPPED(void)
     memset(&m_overlapped, 0, sizeof(m_overlapped));
     obDummy = NULL;
     m_obhEvent = NULL;
+    RegisterOverlapped(this);
 }
 
 PyOVERLAPPED::PyOVERLAPPED(const sMyOverlapped *pO)
@@ -146,15 +188,15 @@ PyOVERLAPPED::PyOVERLAPPED(const sMyOverlapped *pO)
     m_overlapped = *pO;
     Py_XINCREF(m_overlapped.obState);
     m_obhEvent = NULL;
+    RegisterOverlapped(this);
 }
 
 PyOVERLAPPED::~PyOVERLAPPED(void)
 {
+    // Unregister first: from here on this object is dead, even while the members below are released.
+    UnregisterOverlapped(this);
     Py_XDECREF(m_obhEvent);
     Py_XDECREF(m_overlapped.obState);
-    // set our memory to zero, so our clunky check for an invalid
-    // object in win32file has more chance of success.
-    memset(this, 0, sizeof(PyOVERLAPPED));
 }
 
 PyObject *PyOVERLAPPED::richcompareFunc(PyObject *ob, PyObject *other, int op)

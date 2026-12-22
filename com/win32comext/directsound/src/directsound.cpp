@@ -36,7 +36,7 @@ static PyObject *directsound_DirectSoundCreate(PyObject *, PyObject *args)
                           &obGUID,  // @pyparm <o PyIID>|guid|None|Address of the GUID that identifies the sound device.
                                     // The value of this parameter must be one of the GUIDs returned by
                                     // DirectSoundEnumerate, or None for the default device.
-                          &obUnk))  // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))  // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
     {
         return NULL;
     }
@@ -149,7 +149,7 @@ static PyObject *directsound_DirectSoundCaptureCreate(PyObject *, PyObject *args
                           &obGUID,  // @pyparm <o PyIID>|guid|None|Address of the GUID that identifies the sound device.
                                     // The value of this parameter must be one of the GUIDs returned by
                                     // DirectSoundCaptureEnumerate, or None for the default device.
-                          &obUnk))  // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))  // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
     {
         return NULL;
     }

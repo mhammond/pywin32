@@ -106,6 +106,9 @@ extern PYWINTYPES_EXPORT PyObject *PyBuffer_FromMemory(void *buf, Py_ssize_t siz
 // Formats a python traceback into a character string - result must be free()ed
 PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_value, PyObject *exc_tb);
 
+// PyType_Ready, but also readies every type in tp_bases (and their bases) first.
+PYWINTYPES_EXPORT int PyWinType_Ready(PyTypeObject *pT);
+
 #include <tchar.h>
 /*
 ** Error/Exception handling
@@ -584,7 +587,7 @@ BOOL PySocket_AsSOCKET
 // ----------------------------------------------------------------------
 // WARNING - NEVER EVER USE new() ON THIS CLASS
 // This class can be used as a local variable, typically in a Python/C
-// function, and can be passed whereever a TCHAR/WCHAR is expected.
+// function, and can be passed wherever a TCHAR/WCHAR is expected.
 // Typical Usage:
 // PyWin_AutoFreeBstr arg;
 // PyArg_ParseTuple("O", &obStr);

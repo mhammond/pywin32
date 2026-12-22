@@ -5,8 +5,6 @@ import os
 import shutil
 import tempfile
 
-__version__ = "2.6.0.8"
-
 
 def maketemp():
     temphome = tempfile.gettempdir()
@@ -18,7 +16,7 @@ def maketemp():
     return tempdir
 
 
-def _cleanup_function(testfolder, mdb_name):
+def cleanup(testfolder, mdb_name):
     try:
         os.unlink(os.path.join(testfolder, mdb_name))
     except:
@@ -28,10 +26,6 @@ def _cleanup_function(testfolder, mdb_name):
         print("   cleaned up folder", testfolder)
     except:
         pass  # test package not present
-
-
-def getcleanupfunction():
-    return _cleanup_function
 
 
 def find_ado_path():
