@@ -2359,27 +2359,6 @@ int AddConstants(PyObject *module)
     return 0;
 }
 
-/* PyType_Ready assures that the type's tp_base is ready, but it does *not* call
-    itself for entries in tp_bases, leading to a crash or indecipherable errors
-    if one of multiple bases is not itself ready.
-    https://github.com/python/cpython/issues/47703
-    This code is also in Register.cpp, should move into pywintypes.
-*/
-int PyWinType_Ready(PyTypeObject *pT)
-{
-    if (pT->tp_flags & Py_TPFLAGS_READY)
-        return 0;
-    if (pT->tp_bases) {
-        for (Py_ssize_t b = 0; b < PyTuple_GET_SIZE(pT->tp_bases); b++) {
-            PyTypeObject *base_type = (PyTypeObject *)PyTuple_GET_ITEM(pT->tp_bases, b);
-            if (PyWinType_Ready(base_type) == -1)
-                return -1;
-        }
-    }
-    // CPython readies a type on its first attribute lookup, PyPy doesn't
-    return PyType_Ready(pT);
-}
-
 extern bool CheckGoodWinApp();
 extern HINSTANCE hWin32uiDll;  // Handle to this DLL, from dllmain.cpp
 
