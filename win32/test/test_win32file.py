@@ -1,6 +1,5 @@
 import datetime
 import os
-import random
 import shutil
 import socket
 import tempfile
@@ -768,21 +767,29 @@ class TestEncrypt(unittest.TestCase):
 
 
 class TestConnect(unittest.TestCase):
-    def connect_thread_runner(self, expect_payload, giveup_event):
-        # Windows 2000 didn't do ConnectEx, we needed to use a non-blocking
-        # accept, as our test connection possible would never come if skipped.
-        # May as well use and test AcceptEx for this...
-        listener = socket.socket()
-        self.addr = ("localhost", random.randint(10000, 64000))
-        listener.bind(self.addr)
-        listener.listen(1)
-
-        # create accept socket
-        accepter = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        # An overlapped
+    def _overlapped(self):
         overlapped = pywintypes.OVERLAPPED()
-        overlapped.hEvent = win32event.CreateEvent(None, 0, 0, None)
-        # accept the connection.
+        overlapped.hEvent = win32event.CreateEvent(None, True, False, None)
+        return overlapped
+
+    def _wait_overlapped(self, sock, overlapped, what):
+        """Wait for an overlapped socket operation and return its result.
+
+        Bounded, so a broken connection fails the test instead of hanging the job.
+        """
+        rc = win32event.WaitForSingleObject(overlapped.hEvent, 2000)
+        if rc == win32event.WAIT_TIMEOUT:
+            self.fail(f"timed out waiting for {what}")
+        return win32file.GetOverlappedResult(sock.fileno(), overlapped, False)
+
+    def accept_thread_runner(self, listener, accepter, expect_payload, giveup_event):
+        """Accept one connection with AcceptEx, then send the expected response.
+
+        AcceptEx rather than a blocking accept, so the wait is bounded
+        and the main thread can abandon it through giveup_event.
+        It also tests AcceptEx.
+        """
+        overlapped = self._overlapped()
         if expect_payload:
             buf_size = 1024
         else:
@@ -806,75 +813,53 @@ class TestConnect(unittest.TestCase):
             self.request = buffer[:nbytes]
         accepter.send(b"some expected response")
 
-    def test_connect_with_payload(self):
+    def connect(self, request):
+        """Connect with ConnectEx to an AcceptEx listener, and return its response."""
+        listener = socket.socket()
+        self.addCleanup(listener.close)
+        # Port 0 lets the OS pick a free port. A random port can be held by another process,
+        # which fails the bind with WinError 10013, or accepts our connection and never replies.
+        # Listening before the thread starts also means the connection can't arrive too early.
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        # Closed only after the test, so the response isn't reset before it's read.
+        accepter = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.addCleanup(accepter.close)
+
         giveup_event = win32event.CreateEvent(None, 0, 0, None)
         t = threading.Thread(
-            target=self.connect_thread_runner, args=(True, giveup_event)
+            target=self.accept_thread_runner,
+            args=(listener, accepter, request is not None, giveup_event),
         )
         t.start()
-        time.sleep(0.1)
-        s2 = socket.socket()
-        ol = pywintypes.OVERLAPPED()
-        s2.bind(("0.0.0.0", 0))  # connectex requires the socket be bound beforehand
-        try:
-            win32file.ConnectEx(s2, self.addr, ol, b"some expected request")
-        except win32file.error as exc:
-            win32event.SetEvent(giveup_event)
-            raise  # some error we don't expect.
-        # We occasionally see ERROR_CONNECTION_REFUSED in automation
-        try:
-            win32file.GetOverlappedResult(s2.fileno(), ol, 1)
-        except win32file.error as exc:
-            win32event.SetEvent(giveup_event)
-            if exc.winerror == winerror.ERROR_CONNECTION_REFUSED:
-                raise unittest.SkipTest(
-                    "Assuming ERROR_CONNECTION_REFUSED is transient"
-                )
-            raise
-        ol = pywintypes.OVERLAPPED()
-        buff = win32file.AllocateReadBuffer(1024)
-        win32file.WSARecv(s2, buff, ol, 0)
-        length = win32file.GetOverlappedResult(s2.fileno(), ol, 1)
-        self.response = buff[:length]
-        self.assertEqual(self.response, b"some expected response")
-        self.assertEqual(self.request, b"some expected request")
+        # Cleanups run last in, first out: wake the thread if the test failed, then wait for it.
+        self.addCleanup(t.join, 5)
+        self.addCleanup(win32event.SetEvent, giveup_event)
+
+        with socket.socket() as s2:
+            # connectex requires the socket be bound beforehand
+            s2.bind(("127.0.0.1", 0))
+            ol = self._overlapped()
+            win32file.ConnectEx(s2, listener.getsockname(), ol, request)
+            self._wait_overlapped(s2, ol, "ConnectEx")
+
+            ol = self._overlapped()
+            buff = win32file.AllocateReadBuffer(1024)
+            win32file.WSARecv(s2, buff, ol, 0)
+            length = self._wait_overlapped(s2, ol, "the response")
+
         t.join(5)
         self.assertFalse(t.is_alive(), "worker thread didn't terminate")
+        return buff[:length]
+
+    def test_connect_with_payload(self):
+        response = self.connect(b"some expected request")
+        self.assertEqual(response, b"some expected response")
+        self.assertEqual(self.request, b"some expected request")
 
     def test_connect_without_payload(self):
-        giveup_event = win32event.CreateEvent(None, 0, 0, None)
-        t = threading.Thread(
-            target=self.connect_thread_runner, args=(False, giveup_event)
-        )
-        t.start()
-        time.sleep(0.1)
-        s2 = socket.socket()
-        ol = pywintypes.OVERLAPPED()
-        s2.bind(("0.0.0.0", 0))  # connectex requires the socket be bound beforehand
-        try:
-            win32file.ConnectEx(s2, self.addr, ol)
-        except win32file.error as exc:
-            win32event.SetEvent(giveup_event)
-            raise  # some error we don't expect.
-        # We occasionally see ERROR_CONNECTION_REFUSED in automation
-        try:
-            win32file.GetOverlappedResult(s2.fileno(), ol, 1)
-        except win32file.error as exc:
-            win32event.SetEvent(giveup_event)
-            if exc.winerror == winerror.ERROR_CONNECTION_REFUSED:
-                raise unittest.SkipTest(
-                    "Assuming ERROR_CONNECTION_REFUSED is transient"
-                )
-            raise
-
-        ol = pywintypes.OVERLAPPED()
-        buff = win32file.AllocateReadBuffer(1024)
-        win32file.WSARecv(s2, buff, ol, 0)
-        length = win32file.GetOverlappedResult(s2.fileno(), ol, 1)
-        self.response = buff[:length]
-        self.assertEqual(self.response, b"some expected response")
-        t.join(5)
-        self.assertFalse(t.is_alive(), "worker thread didn't terminate")
+        response = self.connect(None)
+        self.assertEqual(response, b"some expected response")
 
 
 class TestTransmit(unittest.TestCase):
@@ -887,36 +872,27 @@ class TestTransmit(unittest.TestCase):
         f = tempfile.TemporaryFile()
         f.write(val)
 
+        s1 = socket.socket()
+        self.addCleanup(s1.close)
+        # Port 0 lets the OS pick a free port. A random port can be held by another process,
+        # which fails the bind with WinError 10013.
+        # Listening before the thread starts also means the connection can't arrive too early.
+        s1.bind(("127.0.0.1", 0))
+        s1.listen(1)
+
         def runner():
-            s1 = socket.socket()
-            # binding fails occasionally on GitHub CI with:
-            # OSError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions
-            # which probably just means the random port is already in use, so
-            # let that happen a few times.
-            for i in range(5):
-                self.addr = ("localhost", random.randint(10000, 64000))
-                try:
-                    s1.bind(self.addr)
-                    break
-                except OSError as exc:
-                    if exc.winerror != 10013:
-                        raise
-                    print("Failed to use port", self.addr, "trying another random one")
-            else:
-                raise AssertionError("Failed to find an available port to bind to.")
-            s1.listen(1)
             cli, addr = s1.accept()
-            buf = 1
-            self.request = []
-            while buf:
-                buf = cli.recv(1024 * 100)
-                self.request.append(buf)
+            with cli:
+                buf = 1
+                self.request = []
+                while buf:
+                    buf = cli.recv(1024 * 100)
+                    self.request.append(buf)
 
         th = threading.Thread(target=runner)
         th.start()
-        time.sleep(0.5)
         s2 = socket.socket()
-        s2.connect(self.addr)
+        s2.connect(s1.getsockname())
 
         length = 0
         aaa = b"[AAA]"
