@@ -24,7 +24,7 @@ ISAPI_SHUTDOWN = 2
 
 
 class WorkerThread(threading.Thread):
-    def __init__(self, extension, io_req_port):
+    def __init__(self, extension, io_req_port) -> None:
         self.running = False
         self.io_req_port = io_req_port
         self.extension = extension
@@ -65,8 +65,8 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
     max_workers = 20
     worker_shutdown_wait = 15000  # 15 seconds for workers to quit...
 
-    def __init__(self):
-        self.workers = []
+    def __init__(self) -> None:
+        self.workers: list[WorkerThread] = []
         # extensible dispatch map, for sub-classes that need to post their
         # own requests to the completion port.
         # Each of these functions is called with the result of

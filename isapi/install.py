@@ -56,7 +56,7 @@ class FilterParameters:
     AddExtensionFile_CanDelete = True
     AddExtensionFile_Description = None  # defaults to Description.
 
-    def __init__(self, **kw: object):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
 
@@ -79,7 +79,7 @@ class VirtualDirParameters:
     ScriptMapUpdate = "end"  # can be 'start', 'end', 'replace'
     Server = None
 
-    def __init__(self, **kw: object):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
     def is_root(self):
@@ -92,8 +92,8 @@ class VirtualDirParameters:
 
 
 class ScriptMapParams:
-    Extension = None
-    Module = None
+    Extension: str | None = None
+    Module: str | None = None
     Flags = 5
     Verbs = ""
     # Params that control if/how AddExtensionFile is called.
@@ -103,10 +103,10 @@ class ScriptMapParams:
     AddExtensionFile_CanDelete = True
     AddExtensionFile_Description = None  # defaults to Description.
 
-    def __init__(self, **kw: object):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Format this parameter suitable for IIS"""
         items = [self.Extension, self.Module, self.Flags]
         # IIS gets upset if there is a trailing verb comma, but no verbs
@@ -122,7 +122,7 @@ class ISAPIParameters:
     Filters: list[FilterParameters] = []
     VirtualDirs: list[VirtualDirParameters] = []
 
-    def __init__(self, **kw: object):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
 
