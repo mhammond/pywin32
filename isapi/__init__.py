@@ -40,6 +40,31 @@ class InternalReloadException(Exception):
     raise one of these exceptions, and the handler module will be reloaded.
 
     This means you can change your code without restarting IIS.
-    After a reload, your filter/extension will have the GetFilterVersion/
-    GetExtensionVersion function called, but with None as the first arg.
+
+    If your HttpFilterProc or HttpExtensionProc functions raises this exception,
+    the framework will not treat it as an error but instead will terminate your
+    filter/extension, reload its module, re-initialize the instance, and re-issue
+    the request.  The GetFilterVersion/GetExtensionVersion function is called with
+    None as the first arg.  The return code from the terminate function is ignored.
+
+    The framework only reloads your module - if you have libraries you
+    depend on and also want reloaded, you must arrange for this yourself.
+    One way of doing this would be to special case the import of these
+    modules.  Eg::
+
+        import importlib
+
+        try:
+            # module already imported - reload it
+            my_module = importlib.reload(my_module)
+        except NameError:
+            # first time around - import it.
+            import my_module
+
+    When your module is imported for the first time, the NameError will
+    be raised, and the module imported.  When the ISAPI framework reloads
+    your module, the existing module will avoid the NameError, and allow
+    you to reload that module.
+
+    See `samples/advanced.py` for an example of when to raise this exception.
     """

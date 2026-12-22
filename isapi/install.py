@@ -22,10 +22,12 @@ from win32com.client import GetObject
 if TYPE_CHECKING:
     from _typeshed import StrOrBytesPath, StrPath, Unused
     from typing_extensions import TypeAlias
+    from win32com.client.dynamic import CDispatch
 
 _T = TypeVar("_T")
 
-IISObject: TypeAlias = Any
+# `Any` is for makepy-generated classes, which GetObject returns instead when they exist.
+IISObject: TypeAlias = "CDispatch | Any"
 """An IIS object (late-bound COM dispatch), whose attributes can't be known statically."""
 
 _APP_INPROC = 0
@@ -491,17 +493,17 @@ def AddExtensionFiles(params, options) -> None:
     """Register the modules used by the filters/extensions as a trusted
     'extension module' - required by the default IIS6 security settings."""
     # Add each module only once.
-    added = {}
+    added = set()
     for vd in params.VirtualDirs:
         for smp in vd.ScriptMaps:
             if smp.Module not in added and smp.AddExtensionFile:
                 _AddExtensionFile(smp.Module, vd.Name, vd.Description, smp, options)
-                added[smp.Module] = True
+                added.add(smp.Module)
 
     for fd in params.Filters:
         if fd.Path not in added and fd.AddExtensionFile:
             _AddExtensionFile(fd.Path, fd.Name, fd.Description, fd, options)
-            added[fd.Path] = True
+            added.add(fd.Path)
 
 
 def _DeleteExtensionFileRecord(module, options):
@@ -514,17 +516,17 @@ def _DeleteExtensionFileRecord(module, options):
 
 
 def DeleteExtensionFileRecords(params, options) -> None:
-    deleted = {}  # only remove each .dll once.
+    deleted = set()  # only remove each .dll once.
     for vd in params.VirtualDirs:
         for smp in vd.ScriptMaps:
             if smp.Module not in deleted and smp.AddExtensionFile:
                 _DeleteExtensionFileRecord(smp.Module, options)
-                deleted[smp.Module] = True
+                deleted.add(smp.Module)
 
     for filter_def in params.Filters:
         if filter_def.Path not in deleted and filter_def.AddExtensionFile:
             _DeleteExtensionFileRecord(filter_def.Path, options)
-            deleted[filter_def.Path] = True
+            deleted.add(filter_def.Path)
 
 
 def CheckLoaderModule(dll_name: StrOrBytesPath) -> None:

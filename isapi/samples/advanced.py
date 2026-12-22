@@ -1,69 +1,50 @@
-# This extension demonstrates some advanced features of the Python ISAPI
-# framework.
-# We demonstrate:
-# * Reloading your Python module without shutting down IIS (eg, when your
-#   .py implementation file changes.)
-# * Custom command-line handling - both additional options and commands.
-# * Using a query string - any part of the URL after a '?' is assumed to
-#   be "variable names" separated by '&' - we will print the values of
-#   these server variables.
-# * If the tail portion of the URL is "ReportUnhealthy", IIS will be
-#   notified we are unhealthy via a HSE_REQ_REPORT_UNHEALTHY request.
-#   Whether this is acted upon depends on if the IIS health-checking
-#   tools are installed, but you should always see the reason written
-#   to the Windows event log - see the IIS documentation for more.
+"""This extension demonstrates some advanced features of the Python ISAPI
+framework.
+We demonstrate:
+* Reloading your Python module without shutting down IIS (eg, when your
+  .py implementation file changes.)
+* Custom command-line handling - both additional options and commands.
+* Using a query string - any part of the URL after a '?' is assumed to
+  be "variable names" separated by '&' - we will print the values of
+  these server variables.
+* If the tail portion of the URL is "ReportUnhealthy", IIS will be
+  notified we are unhealthy via a HSE_REQ_REPORT_UNHEALTHY request.
+  Whether this is acted upon depends on if the IIS health-checking
+  tools are installed, but you should always see the reason written
+  to the Windows event log - see the IIS documentation for more.
+
+Notes on reloading:
+See `isapi.InternalReloadException` for what the framework does when your
+HttpFilterProc or HttpExtensionProc functions raises it, and how to also
+reload libraries you depend on.
+
+It is up to your code when you raise this exception.  This sample uses a
+Win32 "find notification".  Whenever windows tells us one of the files in the
+directory has changed, we check if the time of our source-file has
+changed, and set a flag.  Next incoming request, we check the flag and
+raise the special exception if set.
+
+The end result is that the module is automatically reloaded whenever
+the source-file changes - you need take no further action to see your
+changes reflected in the running server.
+"""
 
 import os
 import stat
 import sys
-
-from isapi import isapicon
-from isapi.simple import SimpleExtension
-
-if hasattr(sys, "isapidllhandle"):
-    import win32traceutil
-
-# Notes on reloading
-# If your HttpFilterProc or HttpExtensionProc functions raises
-# 'isapi.InternalReloadException', the framework will not treat it
-# as an error but instead will terminate your extension, reload your
-# extension module, re-initialize the instance, and re-issue the request.
-# The Initialize functions are called with None as their param.  The
-# return code from the terminate function is ignored.
-#
-# This is all the framework does to help you.  It is up to your code
-# when you raise this exception.  This sample uses a Win32 "find
-# notification".  Whenever windows tells us one of the files in the
-# directory has changed, we check if the time of our source-file has
-# changed, and set a flag.  Next imcoming request, we check the flag and
-# raise the special exception if set.
-#
-# The end result is that the module is automatically reloaded whenever
-# the source-file changes - you need take no further action to see your
-# changes reflected in the running server.
-
-# The framework only reloads your module - if you have libraries you
-# depend on and also want reloaded, you must arrange for this yourself.
-# One way of doing this would be to special case the import of these
-# modules.  Eg:
-# --
-# try:
-#    my_module = reload(my_module) # module already imported - reload it
-# except NameError:
-#    import my_module # first time around - import it.
-# --
-# When your module is imported for the first time, the NameError will
-# be raised, and the module imported.  When the ISAPI framework reloads
-# your module, the existing module will avoid the NameError, and allow
-# you to reload that module.
-
 import threading
 
 import win32con
 import win32event
 import win32file
 import winerror
-from isapi import InternalReloadException
+from isapi import InternalReloadException, isapicon
+from isapi.simple import SimpleExtension
+
+# sys.isapidllhandle will exist when we are loaded by the IIS framework.
+# In this case we redirect our output to the win32traceutil collector.
+if hasattr(sys, "isapidllhandle"):
+    import win32traceutil
 
 try:
     reload_counter += 1  # type: ignore[used-before-def]
@@ -71,9 +52,11 @@ except NameError:
     reload_counter = 0
 
 
-# A watcher thread that checks for __file__ changing.
-# When it detects it, it simply sets "change_detected" to true.
 class ReloadWatcherThread(threading.Thread):
+    """A watcher thread that checks for __file__ changing.
+    When it detects it, it simply sets "change_detected" to true.
+    """
+
     def __init__(self):
         self.change_detected = False
         self.filename = __file__
@@ -151,22 +134,22 @@ class Extension(SimpleExtension):
         self.reload_watcher.stop()
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
 # Our special command line customization.
-# Pre-install hook for our virtual directory.
 def PreInstallDirectory(params, options):
+    """Pre-install hook for our virtual directory."""
     # If the user used our special '--description' option,
     # then we override our default.
     if options.description:
         params.Description = options.description
 
 
-# Post install hook for our entire script
 def PostInstall(params, options):
+    """Post install hook for our entire script"""
     print()
     print("The sample has been installed.")
     print("Point your browser to /AdvancedPythonSample")
@@ -189,8 +172,7 @@ if __name__ == "__main__":
     params = ISAPIParameters(PostInstall=PostInstall)
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="AdvancedPythonSample",

@@ -1,36 +1,36 @@
-# This is a sample configuration file for an ISAPI filter and extension
-# written in Python.
-#
-# Please see README.txt in this directory, and specifically the
-# information about the "loader" DLL - installing this sample will create
-# "_redirector_with_filter.dll" in the current directory.  The readme explains
-# this.
+"""This is a sample configuration file for an ISAPI filter and extension
+written in Python.
 
-# Executing this script (or any server config script) will install the extension
-# into your web server. As the server executes, the PyISAPI framework will load
-# this module and create your Extension and Filter objects.
+Please see README.txt in this directory, and specifically the
+information about the "loader" DLL - installing this sample will create
+"_redirector_with_filter.dll" in the current directory.  The readme explains
+this.
 
-# This sample provides sample redirector:
-# It is implemented by a filter and an extension, so that some requests can
-# be ignored.  Compare with 'redirector_simple' which avoids the filter, but
-# is unable to selectively ignore certain requests.
-# The process is sample uses is:
-# * The filter is installed globally, as all filters are.
-# * A Virtual Directory named "python" is setup.  This dir has our ISAPI
-#   extension as the only application, mapped to file-extension '*'.  Thus, our
-#   extension handles *all* requests in this directory.
-# The basic process is that the filter does URL rewriting, redirecting every
-# URL to our Virtual Directory.  Our extension then handles this request,
-# forwarding the data from the proxied site.
-# For example:
-# * URL of "index.html" comes in.
-# * Filter rewrites this to "/python/index.html"
-# * Our extension sees the full "/python/index.html", removes the leading
-#   portion, and opens and forwards the remote URL.
+Executing this script (or any server config script) will install the extension
+into your web server. As the server executes, the PyISAPI framework will load
+this module and create your Extension and Filter objects.
 
+This sample provides sample redirector:
+It is implemented by a filter and an extension, so that some requests can
+be ignored.  Compare with 'redirector' which avoids the filter, but
+is unable to selectively ignore certain requests.
+The process is sample uses is:
+* The filter is installed globally, as all filters are.
+* A Virtual Directory named "python" is setup.  This dir has our ISAPI
+  extension as the only application, mapped to file-extension '*'.  Thus, our
+  extension handles *all* requests in this directory.
+The basic process is that the filter does URL rewriting, redirecting every
+URL to our Virtual Directory.  Our extension then handles this request,
+forwarding the data from the proxied site.
+For example:
+* URL of "index.html" comes in.
+* Filter rewrites this to "/python/index.html"
+* Our extension sees the full "/python/index.html", removes the leading
+  portion, and opens and forwards the remote URL.
 
-# This sample is very small - it avoid most error handling, etc.  It is for
-# demonstration purposes only.
+This sample is very small - it avoid most error handling, etc.  It is for
+demonstration purposes only.
+"""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
             print("Opening", new_url)
             fp = urllib.request.urlopen(new_url)
             headers = fp.info()
-            ecb.SendResponseHeaders("200 OK", str(headers) + "\r\n", False)
+            ecb.SendResponseHeaders("200 OK", f"{headers}\r\n", False)
             ecb.WriteClient(fp.read())
             ecb.DoneWithSession()
             print(f"Returned data from '{new_url}'!")
@@ -137,12 +137,13 @@ class Filter(SimpleFilter):
         return None
 
 
-# The entry points for the ISAPI extension.
 def __FilterFactory__():
+    """The entry point for the ISAPI filter."""
     return Filter()
 
 
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
@@ -157,8 +158,7 @@ if __name__ == "__main__":
     ]
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name=virtualdir[1:],

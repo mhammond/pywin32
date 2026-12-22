@@ -1,8 +1,9 @@
-# This is a sample ISAPI extension written in Python.
+"""This is a sample ISAPI extension written in Python.
 
-# This is like the other 'redirector' samples, but uses asnch IO when writing
-# back to the client (it does *not* use asynch io talking to the remote
-# server!)
+This is like the other 'redirector' samples, but uses asynch IO when writing
+back to the client (it does *not* use asynch io talking to the remote
+server!)
+"""
 
 import sys
 import urllib.request
@@ -21,8 +22,8 @@ proxy = "https://www.python.org"
 CHUNK_SIZE = 8192
 
 
-# The callback made when IIS completes the asynch write.
 def io_callback(ecb, fp, cbIO, errcode):
+    """The callback made when IIS completes the asynch write."""
     print("IO callback", ecb, fp, cbIO, errcode)
     chunk = fp.read(CHUNK_SIZE)
     if chunk:
@@ -46,7 +47,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         print(f"Opening {new_url}")
         fp = urllib.request.urlopen(new_url)
         headers = fp.info()
-        ecb.SendResponseHeaders("200 OK", str(headers) + "\r\n", False)
+        ecb.SendResponseHeaders("200 OK", f"{headers}\r\n", False)
         # now send the first chunk asynchronously
         ecb.IOCompletion(io_callback, fp)
         chunk = fp.read(CHUNK_SIZE)
@@ -58,8 +59,8 @@ class Extension(threaded_extension.ThreadPoolExtension):
         return isapicon.HSE_STATUS_SUCCESS
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
@@ -70,8 +71,7 @@ if __name__ == "__main__":
     params = ISAPIParameters()
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="/",

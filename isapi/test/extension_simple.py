@@ -1,10 +1,11 @@
-# This is an ISAPI extension purely for testing purposes.  It is NOT
-# a 'demo' (even though it may be useful!)
-#
-# Install this extension, then point your browser to:
-# "http://localhost/pyisapi_test/test1"
-# This will execute the method 'test1' below.  See below for the list of
-# test methods that are acceptable.
+"""This is an ISAPI extension purely for testing purposes.  It is NOT
+a 'demo' (even though it may be useful!)
+
+Install this extension, then point your browser to:
+"http://localhost/pyisapi_test/test1"
+This will execute the method 'test1' below.  See below for the list of
+test methods that are acceptable.
+"""
 
 # If we have no console (eg, am running from inside IIS), redirect output
 # somewhere useful - in this case, the standard win32 trace collector.
@@ -19,8 +20,9 @@ except win32api.error:
     import win32traceutil
 
 
-# The ISAPI extension - handles requests in our virtual dir, and sends the
-# response to the client.
+# The ISAPI extension - handles requests in our virtual dir,
+# and sends the response to the client.
+# The docstring is the description shown in IIS, so keep it short.
 class Extension(threaded_extension.ThreadPoolExtension):
     """Python ISAPI Tester"""
 
@@ -87,8 +89,8 @@ class Extension(threaded_extension.ThreadPoolExtension):
         return "worked!"
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
@@ -99,8 +101,7 @@ if __name__ == "__main__":
     params = ISAPIParameters()
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="pyisapi_test",

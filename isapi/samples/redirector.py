@@ -1,20 +1,21 @@
-# This is a sample ISAPI extension written in Python.
-#
-# Please see README.txt in this directory, and specifically the
-# information about the "loader" DLL - installing this sample will create
-# "_redirector.dll" in the current directory.  The readme explains this.
+"""This is a sample ISAPI extension written in Python.
 
-# Executing this script (or any server config script) will install the extension
-# into your web server. As the server executes, the PyISAPI framework will load
-# this module and create your Extension and Filter objects.
+Please see README.txt in this directory, and specifically the
+information about the "loader" DLL - installing this sample will create
+"_redirector.dll" in the current directory.  The readme explains this.
 
-# This is the simplest possible redirector (or proxy) we can write.  The
-# extension installs with a mask of '*' in the root of the site.
-# As an added bonus though, we optionally show how, on IIS6 and later, we
-# can use HSE_ERQ_EXEC_URL to ignore certain requests - in IIS5 and earlier
-# we can only do this with an ISAPI filter - see redirector_with_filter for
-# an example.  If this sample is run on IIS5 or earlier it simply ignores
-# any excludes.
+Executing this script (or any server config script) will install the extension
+into your web server. As the server executes, the PyISAPI framework will load
+this module and create your Extension and Filter objects.
+
+This is the simplest possible redirector (or proxy) we can write.  The
+extension installs with a mask of '*' in the root of the site.
+As an added bonus though, we optionally show how, on IIS6 and later, we
+can use HSE_REQ_EXEC_URL to ignore certain requests - in IIS5 and earlier
+we can only do this with an ISAPI filter - see redirector_with_filter for
+an example.  If this sample is run on IIS5 or earlier it simply ignores
+any excludes.
+"""
 
 import sys
 from urllib.request import urlopen
@@ -35,8 +36,8 @@ proxy = "https://www.python.org"
 excludes = ["/iisstart.htm", "/welcome.png"]
 
 
-# An "io completion" function, called when ecb.ExecURL completes...
 def io_callback(ecb, url, cbIO, errcode):
+    """An "io completion" function, called when ecb.ExecURL completes..."""
     # Get the status of our ExecURL
     httpstatus, substatus, win32 = ecb.GetExecURLStatus()
     print(
@@ -90,8 +91,8 @@ class Extension(threaded_extension.ThreadPoolExtension):
         return isapicon.HSE_STATUS_SUCCESS
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
@@ -102,8 +103,7 @@ if __name__ == "__main__":
     params = ISAPIParameters()
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="/",
