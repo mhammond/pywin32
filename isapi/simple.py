@@ -36,13 +36,25 @@ class SimpleExtension:
         if vi is not None:
             vi.ExtensionDesc = self.__doc__ or ""
 
-    @abstractmethod
-    def HttpExtensionProc(self, control_block: EXTENSION_CONTROL_BLOCK, /) -> int:
-        """Called by the ISAPI framework for each extension request.
+    if TYPE_CHECKING:
 
-        sub-classes must provide an implementation for this method.
-        """
-        raise NotImplementedError("sub-classes should override HttpExtensionProc")
+        @abstractmethod
+        # For type-checking purposes ONLY, pretend this is positional-only.
+        # The framework always passes it positionally, so sub-classes can name it as they
+        # want (eg, "ecb") without type-checkers reporting an incompatible override (LSP).
+        # Not enforced at runtime, to not break external callers using a keyword argument.
+        def HttpExtensionProc(
+            self, control_block: EXTENSION_CONTROL_BLOCK, /
+        ) -> int: ...
+    else:
+
+        @abstractmethod
+        def HttpExtensionProc(self, control_block: EXTENSION_CONTROL_BLOCK) -> int:
+            """Called by the ISAPI framework for each extension request.
+
+            sub-classes must provide an implementation for this method.
+            """
+            raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
     def TerminateExtension(self, status: int) -> None:
         """Called by the ISAPI framework as the extension terminates."""
@@ -70,13 +82,20 @@ class SimpleFilter:
             fv.Flags = self.filter_flags
             fv.FilterDesc = self.__doc__ or ""
 
-    @abstractmethod
-    def HttpFilterProc(self, fc: HTTP_FILTER_CONTEXT[Any]) -> int | None:
-        """Called by the ISAPI framework for each filter request.
+    if TYPE_CHECKING:
 
-        sub-classes must provide an implementation for this method.
-        """
-        raise NotImplementedError("sub-classes should override HttpExtensionProc")
+        @abstractmethod
+        # Positional-only for type-checking purposes ONLY, see SimpleExtension.HttpExtensionProc
+        def HttpFilterProc(self, fc: HTTP_FILTER_CONTEXT[Any], /) -> int | None: ...
+    else:
+
+        @abstractmethod
+        def HttpFilterProc(self, fc: HTTP_FILTER_CONTEXT[Any]) -> int | None:
+            """Called by the ISAPI framework for each filter request.
+
+            sub-classes must provide an implementation for this method.
+            """
+            raise NotImplementedError("sub-classes should override HttpExtensionProc")
 
     def TerminateFilter(self, status: int) -> None:
         """Called by the ISAPI framework as the filter terminates."""

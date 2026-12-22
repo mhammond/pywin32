@@ -99,9 +99,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
             worker.start()
             self.workers.append(worker)
 
-    def HttpExtensionProc(
-        self, control_block: EXTENSION_CONTROL_BLOCK, /
-    ) -> Literal[3]:
+    def HttpExtensionProc(self, control_block: EXTENSION_CONTROL_BLOCK) -> Literal[3]:
         overlapped = OVERLAPPED()
         overlapped.object = control_block
         PostQueuedCompletionStatus(self.io_req_port, 0, ISAPI_REQUEST, overlapped)

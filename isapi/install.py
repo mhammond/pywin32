@@ -184,7 +184,7 @@ class ConfigurationError(InstallationError):
     pass
 
 
-def FindPath(options, server: str | bytes | bytearray | None, name: str) -> str:
+def FindPath(options, server: str | None, name: str) -> str:
     if name.lower().startswith("iis://"):
         return name
     else:
@@ -244,18 +244,13 @@ def LoadWebServer(path) -> IISObject:
     return server
 
 
-def FindWebServer(options, server_desc: str | bytes | bytearray | None) -> str:
+def FindWebServer(options, server_desc: str | None) -> str:
     """
     Legacy function to allow options to define a .server property
     to override the other parameter.  Use GetWebServer instead.
     """
     # options takes precedence
     server_desc = options.server or server_desc
-    # make sure server_desc is unicode (could be mbcs if passed in
-    #  sys.argv).
-    if isinstance(server_desc, (bytes, bytearray)):
-        server_desc = server_desc.decode("mbcs")
-
     # get the server (if server_desc is None, the default site is acquired)
     server = GetWebServer(server_desc)
     return server.adsPath  # type: ignore[no-any-return]
@@ -801,9 +796,9 @@ def HandleCommandLine(
         # own options all setup.
         parser = opt_parser
 
+    all_handlers = {**standard_arguments, **custom_arg_handlers}
     # build a usage string if we don't have one.
     if not parser.get_usage():
-        all_handlers = {**standard_arguments, **custom_arg_handlers}
         parser.set_usage(build_usage(all_handlers))
 
     # allow the user to use uninstall as a synonym for remove if it wasn't
