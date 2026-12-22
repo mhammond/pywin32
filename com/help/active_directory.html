@@ -167,12 +167,12 @@ def opends(loc,server=''):
 
 Now that you can connection to objects, how do you determine what
 properties you can get from the object. The following function, ad_dict,
-converts the avilable properties of the object to a python dictionary,
+converts the available properties of the object to a python dictionary,
 that is then easily inspected. To do so is a little tricky. It first
 determines what schema the object has and uses the schema, to grab
 mandatory and optional properties of the object. For any value that
 evaluates to true, it builds a dictionary. It also uses a conv_time
-fuction that deals with the way active directory saves time
+function that deals with the way active directory saves time
 information and converts it to something compatible with python's time
 library.
 <p>
@@ -258,7 +258,7 @@ def conv_time(l,h):
     #intervals which have passed since January 1, 1601.
     #This 64-bit value is split into the
     #two 32 bits  stored in the structure.
-    d=116444736000000000L #diference between 1601 and 1970
+    d=116444736000000000L #difference between 1601 and 1970
     #we divide by 10million to convert to seconds
     return (((long(h)<< 32) + long(l))-d)/10000000
 </code>

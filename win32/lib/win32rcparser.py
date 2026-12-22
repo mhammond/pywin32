@@ -15,9 +15,14 @@ import pprint
 import shlex
 import stat
 import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import commctrl
 import win32con
+
+if TYPE_CHECKING:
+    from shlex import _ShlexInstream
 
 __author__ = "Adam Walker"
 __version__ = "0.11"
@@ -241,7 +246,7 @@ class RCParser:
             sval = sval.replace(i, o)
         return sval
 
-    def load(self, rcstream):
+    def load(self, rcstream: _ShlexInstream) -> None:
         """
         RCParser.loadDialogs(rcFileName) -> None
         Load the dialog information into the parser. Dialog Definations can then be accessed
@@ -258,7 +263,7 @@ class RCParser:
         self.lex = shlex.shlex(rcstream)
         self.lex.commenters = "//#"
 
-    def parseH(self, file):
+    def parseH(self, file: _ShlexInstream) -> None:
         lex = shlex.shlex(file)
         lex.commenters = "//"
         token = " "
@@ -269,7 +274,7 @@ class RCParser:
             else:
                 if token == "define":
                     n = lex.get_token()
-                    i = int(lex.get_token())
+                    i = int(lex.get_token())  # type: ignore[arg-type] # get_token only returns None in POSIX mode # python/typeshed#17203
                     self.ids[n] = i
                     if i in self.names:
                         # Dupe ID really isn't a problem - most consumers
@@ -564,7 +569,7 @@ class RCParser:
             dlg.controls.append(control)
 
 
-def ParseStreams(rc_file, h_file):
+def ParseStreams(rc_file: _ShlexInstream, h_file: _ShlexInstream | None) -> RCParser:
     rcp = RCParser()
     if h_file:
         rcp.parseH(h_file)
@@ -582,32 +587,31 @@ def ParseStreams(rc_file, h_file):
     return rcp
 
 
-def Parse(rc_name, h_name=None):
-    if h_name:
-        h_file = open(h_name, "r")
-    else:
-        # See if same basename as the .rc
-        h_name = rc_name[:-2] + "h"
-        try:
-            h_file = open(h_name, "r")
-        except OSError:
-            # See if MSVC default of 'resource.h' in the same dir.
-            h_name = os.path.join(os.path.dirname(rc_name), "resource.h")
-            try:
-                h_file = open(h_name, "r")
-            except OSError:
-                # .h files are optional anyway
-                h_file = None
-    rc_file = open(rc_name, "r")
-    try:
-        return ParseStreams(rc_file, h_file)
-    finally:
-        if h_file is not None:
-            h_file.close()
-        rc_file.close()
+def Parse(
+    rc_name: str | os.PathLike[str], h_name: str | os.PathLike[str] | None = None
+) -> RCParser:
+    """Parse an .rc file, and its optional .h file.
+
+    Without `h_name`, uses the .h file with the same basename as the .rc,
+    or MSVC's default of "resource.h" in the same directory, if either exists.
+    """
+    rc_path = Path(rc_name)
+    if not h_name:
+        candidates = (rc_path.with_suffix(".h"), rc_path.with_name("resource.h"))
+        h_name = next((path for path in candidates if path.is_file()), None)
+
+    with open(rc_path) as rc_file:
+        if not h_name:
+            return ParseStreams(rc_file, None)
+        with open(h_name) as h_file:
+            return ParseStreams(rc_file, h_file)
 
 
-def GenerateFrozenResource(rc_name, output_name, h_name=None):
+def GenerateFrozenResource(
+    rc_name: str | os.PathLike[str],
+    output_name: str | os.PathLike[str],
+    h_name: str | os.PathLike[str] | None = None,
+) -> None:
     """Converts an .rc windows resource source file into a python source file
     with the same basic public interface as the rest of this module.
     Particularly useful for py2exe or other 'freeze' type solutions,
@@ -616,35 +620,34 @@ def GenerateFrozenResource(rc_name, output_name, h_name=None):
     rcp = Parse(rc_name, h_name)
     in_stat = os.stat(rc_name)
 
-    out = open(output_name, "wt")
-    out.write("#%s\n" % output_name)
-    out.write("#This is a generated file. Please edit %s instead.\n" % rc_name)
-    out.write("__version__=%r\n" % __version__)
-    out.write(
-        "_rc_size_=%d\n_rc_mtime_=%d\n"
-        % (in_stat[stat.ST_SIZE], in_stat[stat.ST_MTIME])
-    )
+    with open(output_name, "w") as out:
+        out.write("#%s\n" % output_name)
+        out.write("#This is a generated file. Please edit %s instead.\n" % rc_name)
+        out.write(f"{__version__=}\n")
+        out.write(
+            "_rc_size_=%d\n_rc_mtime_=%d\n"
+            % (in_stat[stat.ST_SIZE], in_stat[stat.ST_MTIME])
+        )
 
-    out.write("class StringDef:\n")
-    out.write("\tdef __init__(self, id, idNum, value):\n")
-    out.write("\t\tself.id = id\n")
-    out.write("\t\tself.idNum = idNum\n")
-    out.write("\t\tself.value = value\n")
-    out.write("\tdef __repr__(self):\n")
-    out.write(
-        '\t\treturn "StringDef(%r, %r, %r)" % (self.id, self.idNum, self.value)\n'
-    )
+        out.write("class StringDef:\n")
+        out.write("\tdef __init__(self, id, idNum, value):\n")
+        out.write("\t\tself.id = id\n")
+        out.write("\t\tself.idNum = idNum\n")
+        out.write("\t\tself.value = value\n")
+        out.write("\tdef __repr__(self):\n")
+        out.write(
+            '\t\treturn "StringDef(%r, %r, %r)" % (self.id, self.idNum, self.value)\n'
+        )
 
-    out.write("class FakeParser:\n")
+        out.write("class FakeParser:\n")
 
-    for name in "dialogs", "ids", "names", "bitmaps", "icons", "stringTable":
-        out.write(f"\t{name} = \\\n")
-        pprint.pprint(getattr(rcp, name), out)
-        out.write("\n")
+        for name in "dialogs", "ids", "names", "bitmaps", "icons", "stringTable":
+            out.write(f"\t{name} = \\\n")
+            pprint.pprint(getattr(rcp, name), out)
+            out.write("\n")
 
-    out.write("def Parse(s):\n")
-    out.write("\treturn FakeParser()\n")
-    out.close()
+        out.write("def Parse(s):\n")
+        out.write("\treturn FakeParser()\n")
 
 
 if __name__ == "__main__":
