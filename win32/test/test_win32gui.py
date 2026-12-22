@@ -117,7 +117,17 @@ class TestEnumWindowsFamily(unittest.TestCase):
                 self.assertRaises(TypeError, win32gui.EnumWindows, func, data)
 
     def test_enumthreadwindows(self):
-        tid = win32api.GetCurrentThreadId()
+        # EnumThreadWindows only sees windows of the given thread, and pytest-run-parallel
+        # runs this method, but not setUp, in other threads. So create the window here.
+        hwnd = win32gui.CreateWindow(
+            "STATIC", "test_win32gui", 0, 0, 0, 10, 10, 0, 0, 0, None
+        )
+        try:
+            self._check_enumthreadwindows(win32api.GetCurrentThreadId())
+        finally:
+            win32gui.DestroyWindow(hwnd)
+
+    def _check_enumthreadwindows(self, tid):
         win32api.SetLastError(0)
         for data in self.default_data_set:
             self.assertIsNone(
