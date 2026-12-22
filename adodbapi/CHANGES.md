@@ -1,6 +1,11 @@
 <!-- markdownlint-disable MD031 -->
 # adodbapi changes
 
+## 2.7.0
+
+* This copy of adodbapi is part of pywin32 and runs on CPython 3.9 or later. Its version numbers start at 2.7 to keep them apart from the IronPython releases on PyPI, which continue the 2.6.x line.
+* Type annotations added, checked by mypy and pyright.
+
 ## 2.6.2
 
 * The definitive source has been moved to <https://github.com/mhammond/pywin32/tree/main/adodbapi> .
@@ -36,9 +41,9 @@
 
 * `variantConversion` lookups are simplified: the following will raise `KeyError`:
     ```python
-    oldconverter=adodbapi.variantConversions[adodbapi.adoStringTypes]
+    oldconverter = adodbapi.variantConversions[adodbapi.adoStringTypes]
     ```
     Refactor as:
     ```python
-    oldconverter=adodbapi.variantConversions[adodbapi.adoStringTypes[0]]
+    oldconverter = adodbapi.variantConversions[adodbapi.adoStringTypes[0]]
     ```

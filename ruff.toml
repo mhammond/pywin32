@@ -1,3 +1,9 @@
+extend-include = [
+  "*.pyw", # Will be included by default in Ruff eventually
+  "*.pys", # PythonScript (Windows Script Host)
+  # Can be uncommented to format the [Extensions] section
+  # "**/default.cfg",
+]
 # This file is not UTF-8
 extend-exclude = ["pythonwin/pywin/test/_dbgscript.py"]
 
@@ -5,6 +11,7 @@ extend-exclude = ["pythonwin/pywin/test/_dbgscript.py"]
 line-ending = "cr-lf"
 
 [lint]
+future-annotations = true
 select = [
   "B028", # no-explicit-stacklevel
   "C4", # flake8-comprehensions
@@ -35,6 +42,8 @@ select = [
 
   # Helps prevent circular imports and other unneeded imports
   "TC", # flake8-type-checking
+  # Helps prevent misuse of imports
+  "TID", # flake8-tidy-imports
 
   # Tests use unittest, prefer its assertion methods over bare assert
   "S101", # assert
@@ -53,6 +62,8 @@ extend-ignore = [
   "TC003", # typing-only-standard-library-import
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
+  # TODO: https://github.com/astral-sh/ruff/issues/12475#issuecomment-5074327259
+  "N999", # invalid-module-name
 ]
 
 [lint.per-file-ignores]
@@ -66,7 +77,7 @@ extend-ignore = [
 "pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
-"win32/{Demos,Lib,scripts,test}/**" = ["UP031"]
+"win32/{Demos,lib,scripts,test}/**" = ["UP031"]
 # Sometimes a .format is still more readable for very long lines
 "!adodbapi/**" = ["UP032"] # Use f-string instead of format call
 # S101 only applies to test suites.
@@ -81,6 +92,9 @@ extend-ignore = [
 "win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
+
+[lint.flake8-tidy-imports]
+ban-lazy = ["coloreditor", "IDLEenvironment", "pythoncom", "pywintypes", "win32com", "win32traceutil", "win32ui"]
 
 [lint.pydocstyle]
 convention = "pep257" # Base style that ignores the most stylistic rules we don't want
