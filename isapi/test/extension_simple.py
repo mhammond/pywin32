@@ -1,10 +1,9 @@
-"""This is an ISAPI extension purely for testing purposes.  It is NOT
-a 'demo' (even though it may be useful!)
+"""This is an ISAPI extension purely for testing purposes.
+It is NOT a 'demo' (even though it may be useful!)
 
-Install this extension, then point your browser to:
-"http://localhost/pyisapi_test/test1"
-This will execute the method 'test1' below.  See below for the list of
-test methods that are acceptable.
+Install this extension, then point your browser to: http://localhost/pyisapi_test/test1
+This will execute the method 'test1' below.
+See below for the list of test methods that are acceptable.
 """
 
 # If we have no console (eg, am running from inside IIS), redirect output

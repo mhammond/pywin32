@@ -1,28 +1,24 @@
-"""This extension demonstrates some advanced features of the Python ISAPI
-framework.
+"""This extension demonstrates some advanced features of the Python ISAPI framework.
 We demonstrate:
-* Reloading your Python module without shutting down IIS (eg, when your
-  .py implementation file changes.)
+* Reloading your Python module without shutting down IIS
+  (eg, when your .py implementation file changes.)
 * Custom command-line handling - both additional options and commands.
-* Using a query string - any part of the URL after a '?' is assumed to
-  be "variable names" separated by '&' - we will print the values of
-  these server variables.
-* If the tail portion of the URL is "ReportUnhealthy", IIS will be
-  notified we are unhealthy via a HSE_REQ_REPORT_UNHEALTHY request.
-  Whether this is acted upon depends on if the IIS health-checking
-  tools are installed, but you should always see the reason written
-  to the Windows event log - see the IIS documentation for more.
+* Using a query string - any part of the URL after a '?' is assumed to be "variable
+  names" separated by '&' - we will print the values of these server variables.
+* If the tail portion of the URL is "ReportUnhealthy", IIS will be notified we are
+  unhealthy via a HSE_REQ_REPORT_UNHEALTHY request. Whether this is acted upon depends
+  on if the IIS health-checking tools are installed, but you should always see the
+  reason written to the Windows event log - see the IIS documentation for more.
 
 Notes on reloading:
 See `isapi.InternalReloadException` for what the framework does when your
 HttpFilterProc or HttpExtensionProc functions raises it, and how to also
 reload libraries you depend on.
 
-It is up to your code when you raise this exception.  This sample uses a
-Win32 "find notification".  Whenever windows tells us one of the files in the
-directory has changed, we check if the time of our source-file has
-changed, and set a flag.  Next incoming request, we check the flag and
-raise the special exception if set.
+It is up to your code when you raise this exception.  This sample uses a Win32
+"find notification".  Whenever windows tells us one of the files in the directory
+has changed, we check if the time of our source-file has changed, and set a flag.
+Next incoming request, we check the flag and raise the special exception if set.
 
 The end result is that the module is automatically reloaded whenever
 the source-file changes - you need take no further action to see your

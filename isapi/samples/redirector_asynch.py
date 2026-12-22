@@ -1,8 +1,7 @@
 """This is a sample ISAPI extension written in Python.
 
 This is like the other 'redirector' samples, but uses asynch IO when writing
-back to the client (it does *not* use asynch io talking to the remote
-server!)
+back to the client (it does *not* use asynch io talking to the remote server!)
 """
 
 import sys
