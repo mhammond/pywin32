@@ -48,6 +48,7 @@ Coming in build 313, as yet unreleased
 * Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
 * Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
+* `win32file.GetQueuedCompletionStatus` now raises `RuntimeError` when it returns an `OVERLAPPED` that was destroyed while queued, without reading its freed memory. That check used to depend on the heap and didn't work on ARM64 (mhammond/pywin32#2859, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
 * Fixed `win32clipboard.SetClipboardData` raising "The handle is invalid" or crashing when given `str`/`bytes` data that `int()` can parse (eg, `"201920"`); such data was tried as a memory handle before being treated as data (mhammond#2132, [@msromike][msromike])
@@ -204,7 +205,7 @@ as the .chm file, certain MAPI libraries etc, and .exe installers.
   * `pythonwin/pywin/debugger/debugger.py`
   * `pythonwin/pywin/framework/dlgappcore.py`
   * `com/win32com/server/policy.py`
-  * `win32/Lib/regutil.py`
+  * `win32/lib/regutil.py`
   * `win32/scripts/VersionStamp/vssutil.py`
 * Removed the following unused symbols. They were meant to be used as Exceptions, but were accidentally strings (mhammond#2270, mhammond#2269, [@Avasam][Avasam])
   * `pywin.debugger.debugger.error`
