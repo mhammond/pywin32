@@ -111,6 +111,9 @@ PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_va
 // prepends the directory of argv[0] to sys.path. Returns FALSE with a Python exception set on failure.
 PYWINTYPES_EXPORT BOOL PyWinSys_SetArgv(int argc, const WCHAR *const *argv);
 
+// PyType_Ready, but also readies every type in tp_bases (and their bases) first.
+PYWINTYPES_EXPORT int PyWinType_Ready(PyTypeObject *pT);
+
 #include <tchar.h>
 /*
 ** Error/Exception handling
@@ -589,7 +592,7 @@ BOOL PySocket_AsSOCKET
 // ----------------------------------------------------------------------
 // WARNING - NEVER EVER USE new() ON THIS CLASS
 // This class can be used as a local variable, typically in a Python/C
-// function, and can be passed whereever a TCHAR/WCHAR is expected.
+// function, and can be passed wherever a TCHAR/WCHAR is expected.
 // Typical Usage:
 // PyWin_AutoFreeBstr arg;
 // PyArg_ParseTuple("O", &obStr);

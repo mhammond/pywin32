@@ -36,7 +36,7 @@ static PyObject *directsound_DirectSoundCreate(PyObject *, PyObject *args)
                           &obGUID,  // @pyparm <o PyIID>|guid|None|Address of the GUID that identifies the sound device.
                                     // The value of this parameter must be one of the GUIDs returned by
                                     // DirectSoundEnumerate, or None for the default device.
-                          &obUnk))  // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))  // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
     {
         return NULL;
     }
@@ -149,7 +149,7 @@ static PyObject *directsound_DirectSoundCaptureCreate(PyObject *, PyObject *args
                           &obGUID,  // @pyparm <o PyIID>|guid|None|Address of the GUID that identifies the sound device.
                                     // The value of this parameter must be one of the GUIDs returned by
                                     // DirectSoundCaptureEnumerate, or None for the default device.
-                          &obUnk))  // @pyparm <o PyIUknown>|unk|None|The IUnknown for COM aggregation.
+                          &obUnk))  // @pyparm <o PyIUnknown>|unk|None|The IUnknown for COM aggregation.
     {
         return NULL;
     }
@@ -355,7 +355,7 @@ PYWIN_MODULE_INIT_FUNC(directsound)
     // in an IDirectSound::CreateSoundBuffer call. With this flag set, an application using DirectSound can continue to
     // play its sticky focus buffers if the user switches to another application not using DirectSound. In this
     // situation, the application's normal buffers are muted, but the sticky focus buffers are still audible. This is
-    // useful for nongame applications, such as movie playback (DirectShow®), when the user wants to hear the soundtrack
+    // useful for nongame applications, such as movie playback (DirectShow™), when the user wants to hear the soundtrack
     // while typing in Microsoft Word or Microsoft® Excel, for example. However, if the user switches to another
     // DirectSound application, all sound buffers, both normal and sticky focus, in the previous application are muted.
     ADD_CONSTANT(DSBCAPS_STICKYFOCUS);

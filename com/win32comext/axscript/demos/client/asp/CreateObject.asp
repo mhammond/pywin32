@@ -6,7 +6,7 @@
 # will create a Python.Interpreter COM object, and call that.
 
 # This is completely useless, as the Python Script Engine is
-# completely normal Python, and ASP does not impose retrictions, so
+# completely normal Python, and ASP does not impose restrictions, so
 # there is nothing the COM object can do that we can not do natively.
 
 o = Server.CreateObject("Python.Interpreter")
