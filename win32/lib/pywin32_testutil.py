@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import gc
 import os
 import site
 import sys
+import threading
 import unittest
 from collections import Counter
 from typing import TYPE_CHECKING
@@ -36,7 +38,7 @@ class LeakTestCase(unittest.TestCase):
     ignore this.
     """
 
-    def __init__(self, real_test):
+    def __init__(self, real_test: unittest.TestCase):
         unittest.TestCase.__init__(self)
         self.real_test = real_test
         self.num_test_cases = 1
@@ -52,7 +54,7 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         ni = _GetInterfaceCount()
         ng = _GetGatewayCount()
-        self.real_test(result)
+        self._run_real_test(result)
         # Failed - no point checking anything else
         if result.shouldStop or not result.wasSuccessful():
             return
@@ -71,6 +73,65 @@ class LeakTestCase(unittest.TestCase):
     def runTest(self):
         raise NotImplementedError("not used")
 
+    def _run_real_test(self, result):
+        """Run the real test, and fail it if a thread raises an uncaught exception meanwhile.
+
+        Otherwise threading only prints those, and the test still passes.
+        """
+        test = self.real_test
+        thread_errors: list[threading.ExceptHookArgs] = []
+        previous_excepthook = threading.excepthook
+
+        def collect_thread_error(args: threading.ExceptHookArgs) -> None:
+            # Like threading's default hook, a thread exiting with SystemExit isn't an error.
+            if args.exc_type is not SystemExit:
+                thread_errors.append(args)
+
+        def print_thread_errors() -> None:
+            while thread_errors:
+                previous_excepthook(thread_errors.pop(0))
+
+        def raise_thread_error() -> None:
+            # Raised in the test, the exception is its outcome like any other:
+            # an error or failure, an expected failure, or a skip translated by TestResult.
+            if not thread_errors:
+                return
+            args = thread_errors.pop(0)
+            # Report the others the usual way, and fail the test with the first.
+            print_thread_errors()
+            exc = args.exc_value if args.exc_value is not None else args.exc_type()
+            if args.thread is not None and hasattr(exc, "add_note"):  # Python 3.11+
+                exc.add_note(f"Raised in thread {args.thread.name!r}")
+            raise exc
+
+        method_name = test._testMethodName
+        method = getattr(test, method_name)
+
+        # Checked at the end of the test method, which unittest.expectedFailure covers,
+        # unlike tearDown and cleanups. wraps keeps the method's unittest markers.
+        @functools.wraps(method)
+        def test_method(*args, **kwargs):
+            try:
+                ret = method(*args, **kwargs)
+            except BaseException:
+                # The test fails already, so report them as threading would have.
+                print_thread_errors()
+                raise
+            raise_thread_error()
+            return ret
+
+        threading.excepthook = collect_thread_error
+        setattr(test, method_name, test_method)
+        # And again after tearDown and other cleanups, for threads joined there.
+        test.addCleanup(raise_thread_error)
+        try:
+            test(result)
+        finally:
+            delattr(test, method_name)
+            threading.excepthook = previous_excepthook
+            # Left over if the test was skipped, since cleanups don't run then.
+            print_thread_errors()
+
     def _do_leak_tests(self, result=None):
         try:
             gtrc = sys.gettotalrefcount
@@ -80,7 +141,7 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         trc = gtrc()
         for i in range(self.num_leak_iters):
-            self.real_test(result)
+            self._run_real_test(result)
             if result.shouldStop:
                 break
         del i  # created after we remembered the refcount!
@@ -192,35 +253,42 @@ def find_test_fixture(basename, extra_dir="."):
         raise RuntimeError(f"Can't find test fixture '{fname}'")
 
 
+def get_skip_reason(exc_val: BaseException | None) -> str | None:
+    """Translate a couple of 'well-known' exceptions into the reason to skip the test that raised it.
+
+    Returns None for any other exception, which is a real error.
+    """
+    # translate ERROR_ACCESS_DENIED for non-admin users to be skipped.
+    # (access denied errors for an admin user aren't expected.)
+    if (
+        isinstance(exc_val, pywintypes.error)
+        and exc_val.winerror in non_admin_error_codes
+        and not IsUserAnAdmin()
+    ):
+        return str(exc_val)
+    # and COM errors due to objects not being registered (the com test
+    # suite will attempt to catch this and handle it itself if the user
+    # is admin)
+    if isinstance(exc_val, pywintypes.com_error) and exc_val.hresult in {
+        winerror.CO_E_CLASSSTRING,
+        winerror.REGDB_E_CLASSNOTREG,
+        winerror.TYPE_E_LIBNOTREGISTERED,
+    }:
+        return str(exc_val)
+    # NotImplemented generally means the platform doesn't support the functionality.
+    if isinstance(exc_val, NotImplementedError):
+        return str(exc_val)
+    return None
+
+
 # The 'TestResult' subclass that records the failures and has the special
 # handling for the unittest.SkipTest exception.
 class TestResult(unittest.TextTestResult):
     def addError(self, test: unittest.TestCase, err: OptExcInfo) -> None:
-        """Called when an error has occurred.
-
-        Translate a couple of 'well-known' exceptions into 'skipped'
-        """
-        exc_val = err[1]
-        # translate ERROR_ACCESS_DENIED for non-admin users to be skipped.
-        # (access denied errors for an admin user aren't expected.)
-        if (
-            isinstance(exc_val, pywintypes.error)
-            and exc_val.winerror in non_admin_error_codes
-            and not IsUserAnAdmin()
-        ):
-            return self.addSkip(test, str(exc_val))
-        # and COM errors due to objects not being registered (the com test
-        # suite will attempt to catch this and handle it itself if the user
-        # is admin)
-        elif isinstance(exc_val, pywintypes.com_error) and exc_val.hresult in {
-            winerror.CO_E_CLASSSTRING,
-            winerror.REGDB_E_CLASSNOTREG,
-            winerror.TYPE_E_LIBNOTREGISTERED,
-        }:
-            return self.addSkip(test, str(exc_val))
-        # NotImplemented generally means the platform doesn't support the functionality.
-        elif isinstance(exc_val, NotImplementedError):
-            return self.addSkip(test, str(exc_val))
+        """Called when an error has occurred."""
+        skip_reason = get_skip_reason(err[1])
+        if skip_reason is not None:
+            return self.addSkip(test, skip_reason)
 
         super().addError(test, err)
 
@@ -253,3 +321,7 @@ def testmain(*args, **kw):
         new_kw["testLoader"] = TestLoader()
     program_class = new_kw.get("testProgram", TestProgram)
     program_class(*args, **new_kw)
+
+
+# Keep pytest from collecting this as a test in every module that imports it
+testmain.__test__ = False

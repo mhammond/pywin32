@@ -1,4 +1,4 @@
-"""adodbapi.apibase - A python DB API 2.0 (PEP 249) interface to Microsoft ADO
+"""adodbapi - A python DB API 2.0 (PEP 249) interface to Microsoft ADO
 
 Copyright (C) 2002 Henrik Ekelund, version 2.1 by Vernon Cole
 * https://sourceforge.net/projects/pywin32
@@ -12,17 +12,25 @@ import decimal
 import numbers
 import sys
 import time
+from abc import abstractmethod
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal, NoReturn, get_args, overload
 
-# noinspection PyUnresolvedReferences
 from . import ado_consts as adc
+
+if TYPE_CHECKING:
+    from .adodbapi import Connection, Cursor
 
 verbose = False  # debugging flag
 
 
 # ------- Error handlers ------
-def standardErrorHandler(connection, cursor, errorclass, errorvalue):
+def standardErrorHandler(
+    connection: Connection,
+    cursor: Cursor | None,
+    errorclass: type[Error],
+    errorvalue: object,
+) -> NoReturn:
     err = (errorclass, errorvalue)
     try:
         connection.messages.append(err)
@@ -184,29 +192,45 @@ class TimeConverter:  # this is a generic time converter skeleton
         integerPart = d.toordinal() - self._ordinal_1899_12_31
         ms = (t[3] * 3600 + t[4] * 60 + t[5]) * 1000000 + microseconds
         fractPart = float(ms) / 86400000000.0
+        if integerPart < 0:
+            # COM dates before 1899-12-30 are negative, but the time of day is still
+            # counted forward from midnight: 1899-12-29 06:00 is -1.25, not -0.75.
+            return integerPart - fractPart
         return integerPart + fractPart
 
-    def DateObjectFromCOMDate(self, comDate):
+    @abstractmethod
+    def DateObjectFromCOMDate(self, comDate) -> datetime.datetime | time.struct_time:
         """Returns an object of the wanted type from a ComDate"""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Date(self, year, month, day):
+    @abstractmethod
+    def Date(self, year, month, day) -> datetime.date | time.struct_time:
         """This function constructs an object holding a date value."""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Time(self, hour, minute, second):
+    @abstractmethod
+    def Time(self, hour, minute, second) -> datetime.time | time.struct_time:
         """This function constructs an object holding a time value."""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Timestamp(self, year, month, day, hour, minute, second):
+    @abstractmethod
+    def Timestamp(
+        self, year, month, day, hour, minute, second
+    ) -> datetime.datetime | time.struct_time:
         """This function constructs an object holding a time stamp value."""
-        raise NotImplementedError  # "Abstract class"
-        # all purpose date to ISO format converter
+        raise NotImplementedError
 
+    # All purpose date to ISO format converter
     def DateObjectToIsoFormatString(self, obj):
-        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS:ms' (ms optional)"""
+        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS.mmm' (.mmm optional)"""
         try:  # most likely, a datetime.datetime
             s = obj.isoformat(" ")
+            if isinstance(obj, datetime.datetime) and obj.microsecond:
+                # Providers reject six decimal places, and ADO keeps only milliseconds.
+                s = (
+                    obj.replace(microsecond=0).isoformat(" ")
+                    + f".{obj.microsecond // 1000:03d}"
+                )
         except (TypeError, AttributeError):
             if isinstance(obj, datetime.date):
                 s = obj.isoformat() + " 00:00:00"  # return exact midnight
@@ -232,7 +256,9 @@ class pythonDateTimeConverter(TimeConverter):  # standard since Python 2.3
         else:
             fComDate = float(comDate)  # ComDate is number of days since 1899-12-31
         integerPart = int(fComDate)
-        floatpart = fComDate - integerPart
+        # Before 1899-12-30 the number is negative, but the time of day is still
+        # counted forward from midnight, so use the size of the fraction.
+        floatpart = abs(fComDate - integerPart)
         ##if floatpart == 0.0:
         ##    return datetime.date.fromordinal(integerPart + self._ordinal_1899_12_31)
         dte = datetime.datetime.fromordinal(
@@ -286,10 +312,12 @@ threadsafety = 1  # TODO -- find out whether this module is actually BETTER than
 
 apilevel = "2.0"  # String constant stating the supported DB API level.
 
-paramstyle = "qmark"  # the default parameter style
+ParamStyle = Literal["qmark", "named", "format", "pyformat", "dynamic"]
+
+paramstyle: ParamStyle = "qmark"  # the default parameter style
 
 # ------ control for an extension which may become part of DB API 3.0 ---
-accepted_paramstyles = ("qmark", "named", "format", "pyformat", "dynamic")
+accepted_paramstyles: tuple[ParamStyle, ...] = get_args(ParamStyle)
 
 # ------------------------------------------------------------------------------------------
 # define similar types for generic conversion routines
@@ -510,7 +538,7 @@ class SQLrow:  # a single database row
         try:
             return self._getValue(self.rows.columnNames[name.lower()])
         except KeyError:
-            raise AttributeError('Unknown column name "{}"'.format(name))
+            raise AttributeError(f'Unknown column name "{name}"')
 
     def _getValue(self, key):  # key must be an integer
         if (
@@ -528,7 +556,12 @@ class SQLrow:  # a single database row
     def __len__(self):
         return self.rows.numberOfColumns
 
-    def __getitem__(self, key):  # used for row[key] type of value access
+    @overload
+    def __getitem__(self, key: int | str) -> Any: ...
+    @overload
+    def __getitem__(self, key: slice) -> tuple[Any, ...]: ...
+    def __getitem__(self, key: int | str | slice) -> Any:
+        """Used for row[key] type of value access"""
         if isinstance(key, int):  # normal row[1] designation
             try:
                 return self._getValue(key)
@@ -539,12 +572,15 @@ class SQLrow:  # a single database row
             vl = [self._getValue(i) for i in range(*indices)]
             return tuple(vl)
         try:
-            return self._getValue(
-                self.rows.columnNames[key.lower()]
-            )  # extension row[columnName] designation
-        except (KeyError, TypeError):
-            er, st, tr = sys.exc_info()
-            raise er(f'No such key as "{key!r}" in {self!r}').with_traceback(tr)
+            # extension row[columnName] designation
+            return self._getValue(self.rows.columnNames[key.lower()])
+        except (KeyError, TypeError) as er:
+            note = f'No such key as "{key!r}" in {self!r}'
+            if sys.version_info >= (3, 11):
+                er.add_note(note)
+                raise
+            else:
+                raise type(er)(note) from er
 
     def __iter__(self):
         return iter(self.__next__())
@@ -554,7 +590,7 @@ class SQLrow:  # a single database row
             yield self._getValue(n)
 
     def __repr__(self):  # create a human readable representation
-        taglist = sorted(list(self.rows.columnNames.items()), key=lambda x: x[1])
+        taglist = sorted(self.rows.columnNames.items(), key=lambda x: x[1])
         s = "<SQLrow={"
         for name, i in taglist:
             s += f"{name}:{self._getValue(i)!r}, "
@@ -576,7 +612,7 @@ class SQLrow:  # a single database row
 
 class SQLrows:
     # class to emulate a sequence for multiple rows using a container object
-    def __init__(self, ado_results, numberOfRows, cursor):
+    def __init__(self, ado_results, numberOfRows, cursor: Cursor):
         self.ado_results = ado_results  # raw result of SQL get
         try:
             self.recordset_format = cursor.recordset_format
@@ -593,7 +629,14 @@ class SQLrows:
     def __len__(self):
         return self.numberOfRows
 
-    def __getitem__(self, item):  # used for row or row,column access
+    @overload
+    def __getitem__(self, item: int) -> SQLrow: ...
+    @overload
+    def __getitem__(self, item: slice) -> list[SQLrow]: ...
+    @overload
+    def __getitem__(self, item: tuple[int, int | str]) -> Any: ...
+    def __getitem__(self, item: int | slice | tuple[int, int | str]) -> object:
+        """Used for row or row,column access"""
         if not self.ado_results:
             return []
         if isinstance(item, slice):  # will return a list of row objects
@@ -632,14 +675,12 @@ class SQLrows:
     # # # # # functions to re-format SQL requests to other paramstyle requirements # # # # # # # # # #
 
 
-def changeNamedToQmark(
-    op,
-):  # convert from 'named' paramstyle to ADO required '?'mark parameters
+def changeNamedToQmark(op: str):
+    """Convert from 'named' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
     outparms = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:  # this is inside a quote
@@ -655,7 +696,7 @@ def changeNamedToQmark(
                 try:
                     chunk = sp[1]
                 except IndexError:
-                    chunk = None
+                    chunk = ""
                 if chunk:  # there was a parameter - parse it out
                     i = 0
                     c = chunk[0]
@@ -674,20 +715,17 @@ def changeNamedToQmark(
     return outOp, outparms
 
 
-def changeFormatToQmark(
-    op,
-):  # convert from 'format' paramstyle to ADO required '?'mark parameters
+def changeFormatToQmark(op: str):
+    """Convert from 'format' paramstyle to ADO required '?'mark parameters"""
     outOp = ""
-    outparams = []
-    chunks = op.split(
-        "'"
-    )  # quote all literals -- odd numbered list results are literals.
+    outparams: list[str] = []
+    # quote all literals -- odd numbered list results are literals.
+    chunks = op.split("'")
     inQuotes = False
     for chunk in chunks:
         if inQuotes:
-            if (
-                outOp != "" and chunk == ""
-            ):  # he used a double apostrophe to quote one apostrophe
+            if outOp != "" and chunk == "":
+                # he used a double apostrophe to quote one apostrophe
                 outOp = outOp[:-1]  # so take one away
             else:
                 outOp += "'" + chunk + "'"  # else pass the quoted string as is.
@@ -701,12 +739,12 @@ def changeFormatToQmark(
                             s, chunk = sp[1].split(")s", 1)  # find the ')s'
                         except ValueError:
                             raise ProgrammingError(
-                                'Pyformat SQL has incorrect format near "%s"' % chunk
+                                f'Pyformat SQL has incorrect format near "{chunk}"'
                             )
                         outparams.append(s)
                         outOp += "?"  # put in the Qmark
                     else:
-                        chunk = None
+                        chunk = ""
             else:  # proper '%s' format
                 sp = chunk.split("%s")  # make each %s
                 outOp += "?".join(sp)  # into ?

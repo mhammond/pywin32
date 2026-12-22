@@ -11,19 +11,19 @@
 #include "stddef.h"
 
 #define SI0_ENTRY(name, t, r) {#name, t, offsetof(SHARE_INFO_0, shi0_##name), r}
-// @object PySHARE_INFO_0|A dictionary holding the infomation in a Win32 SHARE_INFO_0 structure.
+// @object PySHARE_INFO_0|A dictionary holding the information in a Win32 SHARE_INFO_0 structure.
 static struct PyNET_STRUCT_ITEM si0[] = {SI0_ENTRY(netname, NSI_WSTR, 0),  // @prop string/<o PyUnicode>|netname|
                                          {NULL}};
 
 #define SI1_ENTRY(name, t, r) {#name, t, offsetof(SHARE_INFO_1, shi1_##name), r}
-// @object PySHARE_INFO_1|A dictionary holding the infomation in a Win32 SHARE_INFO_1 structure.
+// @object PySHARE_INFO_1|A dictionary holding the information in a Win32 SHARE_INFO_1 structure.
 static struct PyNET_STRUCT_ITEM si1[] = {SI1_ENTRY(netname, NSI_WSTR, 0),  // @prop string/<o PyUnicode>|netname|
                                          SI1_ENTRY(type, NSI_DWORD, 0),    // @prop int|type|
                                          SI1_ENTRY(remark, NSI_WSTR, 0),   // @prop string/<o PyUnicode>|remark|
                                          {NULL}};
 
 #define SI2_ENTRY(name, t, r) {#name, t, offsetof(SHARE_INFO_2, shi2_##name), r}
-// @object PySHARE_INFO_2|A dictionary holding the infomation in a Win32 SHARE_INFO_2 structure.
+// @object PySHARE_INFO_2|A dictionary holding the information in a Win32 SHARE_INFO_2 structure.
 static struct PyNET_STRUCT_ITEM si2[] = {SI2_ENTRY(netname, NSI_WSTR, 0),        // @prop string/<o PyUnicode>|netname|
                                          SI2_ENTRY(type, NSI_DWORD, 0),          // @prop int|type|
                                          SI2_ENTRY(remark, NSI_WSTR, 0),         // @prop string/<o PyUnicode>|remark|
@@ -35,7 +35,7 @@ static struct PyNET_STRUCT_ITEM si2[] = {SI2_ENTRY(netname, NSI_WSTR, 0),       
                                          {NULL}};
 
 #define SI501_ENTRY(name, t, r) {#name, t, offsetof(SHARE_INFO_501, shi501_##name), r}
-// @object PySHARE_INFO_501|A dictionary holding the infomation in a Win32 SHARE_INFO_501 structure.
+// @object PySHARE_INFO_501|A dictionary holding the information in a Win32 SHARE_INFO_501 structure.
 static struct PyNET_STRUCT_ITEM si501[] = {SI501_ENTRY(netname, NSI_WSTR, 0),  // @prop string/<o PyUnicode>|netname|
                                            SI501_ENTRY(type, NSI_DWORD, 0),    // @prop int|type|
                                            SI501_ENTRY(remark, NSI_WSTR, 0),   // @prop string/<o PyUnicode>|remark|
@@ -43,7 +43,7 @@ static struct PyNET_STRUCT_ITEM si501[] = {SI501_ENTRY(netname, NSI_WSTR, 0),  /
                                            {NULL}};
 
 #define SI502_ENTRY(name, t, r) {#name, t, offsetof(SHARE_INFO_502, shi502_##name), r}
-// @object PySHARE_INFO_502|A dictionary holding the infomation in a Win32 SHARE_INFO_502 structure.
+// @object PySHARE_INFO_502|A dictionary holding the information in a Win32 SHARE_INFO_502 structure.
 static struct PyNET_STRUCT_ITEM si502[] = {SI502_ENTRY(netname, NSI_WSTR, 0),  // @prop string/<o PyUnicode>|netname|
                                            SI502_ENTRY(type, NSI_DWORD, 0),    // @prop int|type|
                                            SI502_ENTRY(remark, NSI_WSTR, 0),   // @prop string/<o PyUnicode>|remark|
@@ -67,7 +67,7 @@ static struct PyNET_STRUCT share_infos[] = {  // @flagh Level|Data
     {0, NULL, 0}};
 
 #define WKI100_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_100, wki100_##name), r}
-// @object PyWKSTA_INFO_100|A dictionary holding the infomation in a Win32 WKSTA_INFO_100 structure.
+// @object PyWKSTA_INFO_100|A dictionary holding the information in a Win32 WKSTA_INFO_100 structure.
 static struct PyNET_STRUCT_ITEM wki100[] = {
     WKI100_ENTRY(platform_id, NSI_DWORD,
                  0),  // @prop int|platform_id|Indicates platform level to use to retrieve platform specific information
@@ -81,7 +81,7 @@ static struct PyNET_STRUCT_ITEM wki100[] = {
     {NULL}};
 
 #define WKI101_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_101, wki101_##name), r}
-// @object PyWKSTA_INFO_101|A dictionary holding the infomation in a Win32 WKSTA_INFO_101 structure.
+// @object PyWKSTA_INFO_101|A dictionary holding the information in a Win32 WKSTA_INFO_101 structure.
 static struct PyNET_STRUCT_ITEM wki101[] = {
     WKI101_ENTRY(platform_id, NSI_DWORD,
                  0),  // @prop int|platform_id|Indicates platform level to use to retrieve platform specific information
@@ -96,7 +96,7 @@ static struct PyNET_STRUCT_ITEM wki101[] = {
     {NULL}};
 
 #define WKI102_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_102, wki102_##name), r}
-// @object PyWKSTA_INFO_102|A dictionary holding the infomation in a Win32 WKSTA_INFO_102 structure.
+// @object PyWKSTA_INFO_102|A dictionary holding the information in a Win32 WKSTA_INFO_102 structure.
 static struct PyNET_STRUCT_ITEM wki102[] = {
     WKI102_ENTRY(platform_id, NSI_DWORD,
                  0),  // @prop int|platform_id|Indicate platform level to use to retrieve platform specific information
@@ -113,7 +113,7 @@ static struct PyNET_STRUCT_ITEM wki102[] = {
     {NULL}};
 
 #define WKI302_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_302, wki302_##name), r}
-// @object PyWKSTA_INFO_302|A dictionary holding the infomation in a Win32 WKSTA_INFO_302 structure.
+// @object PyWKSTA_INFO_302|A dictionary holding the information in a Win32 WKSTA_INFO_302 structure.
 static struct PyNET_STRUCT_ITEM wki302[] = {
     WKI302_ENTRY(
         char_wait, NSI_DWORD,
@@ -167,7 +167,7 @@ static struct PyNET_STRUCT_ITEM wki302[] = {
     {NULL}};
 
 #define WKI402_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_402, wki402_##name), r}
-// @object PyWKSTA_INFO_402|A dictionary holding the infomation in a Win32 WKSTA_INFO_402 structure.
+// @object PyWKSTA_INFO_402|A dictionary holding the information in a Win32 WKSTA_INFO_402 structure.
 static struct PyNET_STRUCT_ITEM wki402[] = {
     WKI402_ENTRY(
         char_wait, NSI_DWORD,
@@ -206,7 +206,7 @@ static struct PyNET_STRUCT_ITEM wki402[] = {
     {NULL}};
 
 #define WKI502_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_INFO_502, wki502_##name), r}
-// @object PyWKSTA_INFO_502|A dictionary holding the infomation in a Win32 WKSTA_INFO_502 structure.
+// @object PyWKSTA_INFO_502|A dictionary holding the information in a Win32 WKSTA_INFO_502 structure.
 static struct PyNET_STRUCT_ITEM wki502[] = {
     WKI502_ENTRY(
         char_wait, NSI_DWORD,
@@ -277,14 +277,14 @@ static struct PyNET_STRUCT wksta_infos[] = {  // @flagh Level|Data
     {0, NULL, 0}};
 
 #define WKUI0_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_USER_INFO_0, wkui0_##name), r}
-// @object PyWKSTA_USER_INFO_0|A dictionary holding the infomation in a Win32 WKSTA_USER_INFO_0 structure.
+// @object PyWKSTA_USER_INFO_0|A dictionary holding the information in a Win32 WKSTA_USER_INFO_0 structure.
 static struct PyNET_STRUCT_ITEM wkui0[] = {
     WKUI0_ENTRY(username, NSI_WSTR,
                 0),  // @prop string/<o PyUnicode>|username|Name of user currently logged on to the workstation
     {NULL}};
 
 #define WKUI1_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_USER_INFO_1, wkui1_##name), r}
-// @object PyWKSTA_USER_INFO_1|A dictionary holding the infomation in a Win32 WKSTA_USER_INFO_1 structure.
+// @object PyWKSTA_USER_INFO_1|A dictionary holding the information in a Win32 WKSTA_USER_INFO_1 structure.
 static struct PyNET_STRUCT_ITEM wkui1[] = {
     WKUI1_ENTRY(username, NSI_WSTR,
                 0),  // @prop string/<o PyUnicode>|username|Name of user currently logged on to the workstation
@@ -305,7 +305,7 @@ static struct PyNET_STRUCT wktau_infos[] = {  // @flagh Level|Data
     {0, NULL, 0}};
 
 #define WKTI0_ENTRY(name, t, r) {#name, t, offsetof(WKSTA_TRANSPORT_INFO_0, wkti0_##name), r}
-// @object PyWKSTA_TRANSPORT_INFO_0|A dictionary holding the infomation in a Win32 WKSTA_TRANSPORT_INFO_0 structure.
+// @object PyWKSTA_TRANSPORT_INFO_0|A dictionary holding the information in a Win32 WKSTA_TRANSPORT_INFO_0 structure.
 static struct PyNET_STRUCT_ITEM wkti0[] = {
     WKTI0_ENTRY(quality_of_service, NSI_DWORD,
                 0),  // @prop int|quality_of_service|Supplies a value that specifies the search order of the transport
