@@ -218,9 +218,11 @@ jobs:
   # The free-threaded wheel exists only for the adodbapi and pytest jobs; don't leave it on a passing run.
   delete_freethreaded:
     runs-on: ubuntu-latest
-    needs: [adodbapi, pytest]
-    # Also when adodbapi was skipped by its paths filter. Still kept after a failure, for re-runs.
-    if: ${{ !failure() && !cancelled() }}
+    needs: [merge, adodbapi, pytest]
+    # Also when adodbapi was skipped by its paths filter, but only once every build succeeded.
+    # failure() ignores a timed out or cancelled build, so check the results instead.
+    # Still kept after a failure, for re-runs.
+    if: ${{ !cancelled() && needs.merge.result == 'success' && needs.pytest.result == 'success' && (needs.adodbapi.result == 'success' || needs.adodbapi.result == 'skipped') }}
     steps:
       - name: Delete free-threaded Artifacts
         uses: geekyeggo/delete-artifact@176a747ab7e287e3ff4787bf8a148716375ca118 # v6.0.0
