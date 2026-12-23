@@ -457,17 +457,18 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType(
             dt, "DATETIME", adodbapi.Date(2002, 10, 28), compareAlmostEqual=True
         )
+        # On ODBC (MySQL, PostgreSQL) the time of day used to be dropped
+        self.helpTestDataType(
+            dt,
+            "DATETIME",
+            adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
+            compareAlmostEqual=True,
+        )
         if self.getEngine() not in {"MySQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "smalldatetime",
                 "DATETIME",
                 adodbapi.Date(2002, 10, 28),
-                compareAlmostEqual=True,
-            )
-            self.helpTestDataType(
-                dt,
-                "DATETIME",
-                adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
                 compareAlmostEqual=True,
             )
 
@@ -1113,6 +1114,11 @@ class CommonDBTests(unittest.TestCase):
     def testAwareDatetimeParameter(self):
         # A timezone-aware datetime parameter was rejected: "Application uses a value
         # of the wrong type". Into a column without an offset, the clock time is kept.
+        if self.getEngine() == "MSSQL":
+            self.skipTest(
+                "SQL Server gets the offset, for datetimeoffset columns; "
+                "a datetime column rejects it. See testDatetimeoffsetParameter."
+            )
         tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()

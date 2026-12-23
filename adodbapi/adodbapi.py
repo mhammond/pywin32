@@ -160,6 +160,7 @@ def _configure_parameter(
     settings_known,
     com_fractional_dates=False,
     offset_as_text=False,
+    dates_as_text=False,
 ):
     """Configure the given ADO Parameter 'p' with the Python 'value'.
 
@@ -170,6 +171,8 @@ def _configure_parameter(
     offset_as_text: send a timezone-aware datetime as ISO 8601 text with its UTC offset,
     for SQL Server's datetimeoffset. ADO has no parameter type that keeps the offset;
     without this the offset is dropped and the clock time is sent.
+    dates_as_text: send every date and datetime as text. ADO's ODBC bridge (MSDASQL)
+    drops the time of day from an adDate parameter.
     """
     if adotype in api.adoBinaryTypes:
         p.Size = len(value)
@@ -236,7 +239,7 @@ def _configure_parameter(
                 # ADO cannot parse fractional seconds into an adDate parameter, so send
                 # the text and let the server convert it.
                 p.Type = adc.adVarWChar
-            elif s[:10] < "1899-12-30" and not com_fractional_dates:
+            elif dates_as_text or (s[:10] < "1899-12-30" and not com_fractional_dates):
                 # Text in an adDate parameter becomes a negative COM date for dates before
                 # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day.
                 # Send the text itself. Jet/ACE handles these dates.
@@ -918,6 +921,11 @@ class Cursor:
             "jet" in dbms or "access" in dbms
         )  # Jet/ACE: see _configure_parameter
         offset_text = "sql server" in dbms  # datetimeoffset: see _configure_parameter
+        try:
+            provider = str(self.connection.connector.Provider).lower()
+        except Exception:
+            provider = ""
+        dates_text = provider.startswith("msdasql")  # ODBC: see _configure_parameter
         if parameters is None:
             parameters = ()
 
@@ -961,6 +969,7 @@ class Cursor:
                                 parameters_known,
                                 com_dates,
                                 offset_text,
+                                dates_text,
                             )
                         except Exception as e:
                             _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {parameters[pm_name]!r}\n"
@@ -983,6 +992,7 @@ class Cursor:
                                 parameters_known,
                                 com_dates,
                                 offset_text,
+                                dates_text,
                             )
                         except Exception as e:
                             _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {value!r}\n"
@@ -1001,7 +1011,13 @@ class Cursor:
                             parm_name, adotype, adc.adParamInput
                         )
                         _configure_parameter(
-                            p, elem, adotype, parameters_known, com_dates, offset_text
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
                         )
                         try:
                             self.cmd.Parameters.Append(p)
@@ -1024,7 +1040,13 @@ class Cursor:
                             name, adotype, adc.adParamInput
                         )  # Name, Type, Direction, Size, Value
                         _configure_parameter(
-                            p, elem, adotype, parameters_known, com_dates, offset_text
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
                         )
                         try:
                             self.cmd.Parameters.Append(p)
