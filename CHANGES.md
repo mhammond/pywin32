@@ -67,6 +67,12 @@ Coming in build 313, as yet unreleased
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_A`
 * Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
+* Pythonwin: Fixed regressions from the Scintilla 4.4.6 update in build 309 ([@Avasam][Avasam]):
+  * Clicking the fold margin did nothing on 64-bit (mhammond#2639)
+  * f-strings ignored the format settings for strings, and weren't recognized as strings by the IDLE extensions (mhammond#2638)
+  * Folding a block left its trailing blank lines and comments visible
+  * C/C++ code in `#if`/`#ifdef` branches that Scintilla considers inactive lost all formatting
+  * Some C++, Perl, SQL and error list elements (raw strings, user-defined literals, comments in preprocessor directives, interpolated variables, etc.) lost their formatting
 
 Build 312, released 2026/06/04
 ------------------------------

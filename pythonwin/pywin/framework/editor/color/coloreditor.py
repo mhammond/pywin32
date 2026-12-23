@@ -216,6 +216,9 @@ class SyntEditView(SyntEditViewParent):
                 fold_flags = 16
 
         self.SCISetProperty("fold", self.bFolding)
+        # Fold trailing blank lines along with their block.
+        # Off by default in several lexers, including Python.
+        self.SCISetProperty("fold.compact", 1)
         self.SCISetFoldFlags(fold_flags)
 
         tt_color = GetEditorOption("Tab Timmy Color", win32api.RGB(0xFF, 0, 0))

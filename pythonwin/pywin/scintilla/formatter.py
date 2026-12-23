@@ -358,6 +358,10 @@ STYLE_OPERATOR = "Operator"
 STYLE_IDENTIFIER = "Identifier"
 STYLE_BRACE = "Brace/Paren - matching"
 STYLE_BRACEBAD = "Brace/Paren - unmatched"
+STYLE_FSTRING = "F-String"
+STYLE_SQFSTRING = "SQ F-String"
+STYLE_TQSFSTRING = "TQS F-String"
+STYLE_TQDFSTRING = "TQD F-String"
 STYLE_STRINGEOL = "String with no terminator"
 STYLE_LINENUMBER = "Line numbers"
 STYLE_INDENTGUIDE = "Indent guide"
@@ -368,6 +372,10 @@ STRING_STYLES = [
     STYLE_SQSTRING,
     STYLE_TQSSTRING,
     STYLE_TQDSTRING,
+    STYLE_FSTRING,
+    STYLE_SQFSTRING,
+    STYLE_TQSFSTRING,
+    STYLE_TQDFSTRING,
     STYLE_STRINGEOL,
 ]
 
@@ -411,6 +419,44 @@ PYTHON_STYLES = [
         scintillacon.SCE_P_IDENTIFIER,
     ),
 ]
+
+# Styles that only exist in a specific built-in lexer. The same IDs mean something
+# else in other lexers, so these can't be part of PYTHON_STYLES.
+# A style ID that isn't registered is displayed without any of the user's formatting,
+# so check for new `SCE_*` constants here when updating Scintilla.
+# {lexer: [(name, aliased style name, scintilla id)]}
+LEXER_STYLES = {
+    scintillacon.SCLEX_PYTHON: [
+        (STYLE_FSTRING, STYLE_STRING, scintillacon.SCE_P_FSTRING),
+        (STYLE_SQFSTRING, STYLE_STRING, scintillacon.SCE_P_FCHARACTER),
+        (STYLE_TQSFSTRING, STYLE_STRING, scintillacon.SCE_P_FTRIPLE),
+        (STYLE_TQDFSTRING, STYLE_STRING, scintillacon.SCE_P_FTRIPLEDOUBLE),
+    ],
+    scintillacon.SCLEX_CPP: [
+        ("Raw String", STYLE_STRING, scintillacon.SCE_C_STRINGRAW),
+        ("User Literal", STYLE_STRING, scintillacon.SCE_C_USERLITERAL),
+        (
+            "Preprocessor Comment",
+            STYLE_COMMENT,
+            scintillacon.SCE_C_PREPROCESSORCOMMENT,
+        ),
+        (
+            "Preprocessor Doc Comment",
+            STYLE_COMMENT,
+            scintillacon.SCE_C_PREPROCESSORCOMMENTDOC,
+        ),
+    ],
+    scintillacon.SCLEX_PERL: [
+        ("Interpolated Variable", STYLE_STRING, scintillacon.SCE_PL_STRING_VAR),
+    ],
+    scintillacon.SCLEX_SQL: [
+        ("Q Operator", STYLE_STRING, scintillacon.SCE_SQL_QOPERATOR),
+    ],
+    scintillacon.SCLEX_ERRORLIST: [
+        ("Included From", STYLE_DEFAULT, scintillacon.SCE_ERR_GCC_INCLUDED_FROM),
+        ("Code Excerpt", STYLE_DEFAULT, scintillacon.SCE_ERR_GCC_EXCERPT),
+    ],
+}
 
 # These styles _always_ have this specific style number, regardless of
 # internal or external formatter.
@@ -674,15 +720,19 @@ class BuiltinSourceFormatter(FormatterBase):
         self.styles[style.name] = style
         self.styles_by_id[stylenum] = style
 
+    def GetLexer(self):
+        """The `SCLEX_*` constant for this file extension, defaulting to Python"""
+        for exts, lexer in source_formatter_extensions:
+            if self.ext in exts:
+                return lexer
+        return scintillacon.SCLEX_PYTHON
+
     def HookFormatter(self, parent=None):
         sc = self.scintilla
-        for exts, formatter in source_formatter_extensions:
-            if self.ext in exts:
-                formatter_use = formatter
-                break
-        else:
-            formatter_use = scintillacon.SCLEX_PYTHON
-        sc.SendScintilla(scintillacon.SCI_SETLEXER, formatter_use)
+        sc.SendScintilla(scintillacon.SCI_SETLEXER, self.GetLexer())
+        # By default, the C++ lexer evaluates `#if` and offsets all style IDs in inactive
+        # branches by 0x40. We don't have styles for those, nor know the build's defines.
+        sc.SCISetProperty("lexer.cpp.track.preprocessor", 0)
         keywords = " ".join(kwlist)
         sc.SCISetKeywords(keywords)
 
@@ -697,6 +747,8 @@ class BuiltinPythonSourceFormatter(BuiltinSourceFormatter):
     def SetStyles(self):
         for name, format, bg, sc_id in PYTHON_STYLES:
             self.RegisterStyle(Style(name, format, bg), sc_id)
+        for name, aliased, sc_id in LEXER_STYLES.get(self.GetLexer(), []):
+            self.RegisterStyle(Style(name, aliased), sc_id)
         for name, format, bg, sc_id in SPECIAL_STYLES:
             self.RegisterStyle(Style(name, format, bg), sc_id)
 
