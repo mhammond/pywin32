@@ -845,12 +845,11 @@ class ScintillaShellView:
             None,
         )
 
-        message_map = {
-            win32con.WM_SIZE: self.OnSize,
-        }
-        #        win32gui.SetWindowLong(self.hwnd, win32con.GWL_WNDPROC, message_map)
+        # message_map = {win32con.WM_SIZE: self.OnSize}
+        # win32gui.SetWindowLong(self.hwnd, win32con.GWL_WNDPROC, message_map)
 
-        file_data = open(self.filename, "U").read()
+        with open(self.filename, "rb") as f:
+            file_data = f.read()
 
         self._SetupLexer()
         self._SendSci(scintillacon.SCI_ADDTEXT, len(file_data), file_data)
