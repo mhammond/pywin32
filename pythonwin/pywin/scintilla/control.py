@@ -353,7 +353,7 @@ class ScintillaControlInterface:
         self.SendScintilla(scintillacon.SCI_SETEDGECOLOUR, color)
 
     def SCIGetEdgeColor(self):
-        return self.SendScintilla(scintillacon.SCI_GETEDGECOLOR)
+        return self.SendScintilla(scintillacon.SCI_GETEDGECOLOUR)
 
     # Multi-doc
     def SCIGetDocPointer(self):
