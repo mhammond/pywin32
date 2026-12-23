@@ -1,5 +1,3 @@
-"""Test win32job"""
-
 import sys
 import unittest
 
