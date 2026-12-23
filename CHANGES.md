@@ -27,6 +27,7 @@ Coming in build 313, as yet unreleased
   * An empty string parameter was stored as a single space. (SF #27)
   * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
 * A `datetime.time` parameter raised `ValueError: Unknown timespec value`. It is now sent as text, or as a COM date on Jet/ACE (Access) (mhammond#2874)
+* A timezone-aware `datetime` parameter was rejected with "Application uses a value of the wrong type". On SQL Server it is now sent as ISO 8601 text with its UTC offset, which a `datetimeoffset` column keeps; other databases get the clock time, without the offset (mhammond#1669)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
