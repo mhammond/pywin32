@@ -641,7 +641,7 @@ source_formatter_extensions = [
     (".py .pys .pyw".split(), scintillacon.SCLEX_PYTHON),
     (".html .htm .asp .shtml".split(), scintillacon.SCLEX_HTML),
     (
-        "c .cc .cpp .cxx .h .hh .hpp .hxx .idl .odl .php3 .phtml .inc .js".split(),
+        ".c .cc .cpp .cxx .h .hh .hpp .hxx .idl .odl .php3 .phtml .inc .js".split(),
         scintillacon.SCLEX_CPP,
     ),
     (".vbs .frm .ctl .cls".split(), scintillacon.SCLEX_VB),
