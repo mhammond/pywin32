@@ -2,6 +2,7 @@
 # testvb.py and testOutlook.py
 import sys
 import unittest
+from abc import ABC, abstractmethod
 
 import pythoncom
 import win32com.server.util
@@ -10,7 +11,12 @@ from win32com.client import Dispatch
 from win32com.client.gencache import EnsureDispatch
 
 
-class _BaseTestCase(win32com.test.util.TestCase):
+class _BaseTestCase(win32com.test.util.TestCase, ABC):
+    # Being abstract also keeps pytest from running this class on its own
+    @abstractmethod
+    def setUp(self):
+        """Set `object`, `expected_data` and `iter_factory`"""
+
     def test_enumvariant_vb(self):
         ob, iter = self.iter_factory()
         got = []

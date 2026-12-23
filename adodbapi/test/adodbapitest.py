@@ -1092,6 +1092,28 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.fetchone()[0], "")
         self.helpRollbackTblTemp()
 
+    def testTimeOfDayParameter(self):
+        # A datetime.time parameter raised "ValueError: Unknown timespec value"
+        column, as_text = {
+            "MSSQL": ("time(0)", "CONVERT(varchar(8), fldData, 108)"),
+            "ACCESS": ("datetime", "Format(fldData, 'hh:nn:ss')"),
+            "MySQL": ("time", "TIME_FORMAT(fldData, '%H:%i:%s')"),
+            "PostgreSQL": ("time", "to_char(fldData, 'HH24:MI:SS')"),
+        }[self.getEngine()]
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {column})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, datetime.time(12, 34, 56)),
+            )
+            crsr.execute(f"SELECT {as_text} FROM xx_{config.tmp}")
+            self.assertEqual(crsr.fetchone()[0], "12:34:56")
+        self.helpRollbackTblTemp()
+
     def testDateBefore1900(self):
         # Dates before 1899-12-30 had their time of day subtracted
         value = datetime.datetime(1810, 12, 25, 13, 15, 22)
@@ -1651,6 +1673,19 @@ class TestPythonDateTimeConverter(
 ):
     def setUp(self):
         self.tc = api.pythonDateTimeConverter()
+
+    def testTimeOfDayIsoFormat(self):
+        iso = self.tc.DateObjectToIsoFormatString
+        self.assertEqual(iso(datetime.time(12, 34, 56)), "12:34:56")
+        self.assertEqual(iso(datetime.time(12, 34, 56, 789012)), "12:34:56.789")
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.assertEqual(iso(datetime.time(12, 34, 56, tzinfo=tz)), "12:34:56+05:30")
+
+    def testTimeOfDayCOMDate(self):
+        self.assertEqual(self.tc.COMDate(datetime.time(12, 0)), 0.5)
+        self.assertAlmostEqual(
+            self.tc.COMDate(datetime.time(6, 0, 0, 500000)), 0.25 + 0.5 / 86400
+        )
 
     def testCOMDate(self):
         t = datetime.datetime(2002, 6, 28, 18, 15, 1)
