@@ -68,62 +68,62 @@
 
 %}
 
-#define FILE_GENERIC_READ FILE_GENERIC_READ
-#define FILE_GENERIC_WRITE FILE_GENERIC_WRITE
-#define FILE_ALL_ACCESS FILE_ALL_ACCESS
+%constant long FILE_GENERIC_READ = FILE_GENERIC_READ;
+%constant long FILE_GENERIC_WRITE = FILE_GENERIC_WRITE;
+%constant long FILE_ALL_ACCESS = FILE_ALL_ACCESS;
 
-#define GENERIC_READ GENERIC_READ
+%constant long GENERIC_READ = GENERIC_READ;
 // Specifies read access to the object. Data can be read from the file and the file pointer can be moved. Combine with GENERIC_WRITE for read-write access.
-#define GENERIC_WRITE GENERIC_WRITE
+%constant long GENERIC_WRITE = GENERIC_WRITE;
 // Specifies write access to the object. Data can be written to the file and the file pointer can be moved. Combine with GENERIC_READ for read-write access.
-#define GENERIC_EXECUTE GENERIC_EXECUTE
+%constant long GENERIC_EXECUTE = GENERIC_EXECUTE;
 // Specifies execute access.
 
-#define FILE_SHARE_DELETE  FILE_SHARE_DELETE
+%constant long FILE_SHARE_DELETE = FILE_SHARE_DELETE;
 // Windows NT only: Subsequent open operations on the object will succeed only if delete access is requested.
-#define FILE_SHARE_READ FILE_SHARE_READ
+%constant long FILE_SHARE_READ = FILE_SHARE_READ;
 // Subsequent open operations on the object will succeed only if read access is requested.
-#define FILE_SHARE_WRITE FILE_SHARE_WRITE
+%constant long FILE_SHARE_WRITE = FILE_SHARE_WRITE;
 // Subsequent open operations on the object will succeed only if write access is requested.
 
-#define CREATE_NEW CREATE_NEW
+%constant long CREATE_NEW = CREATE_NEW;
 // Creates a new file. The function fails if the specified file already exists.
-#define CREATE_ALWAYS CREATE_ALWAYS
+%constant long CREATE_ALWAYS = CREATE_ALWAYS;
 // Creates a new file. The function overwrites the file if it exists.
-#define OPEN_EXISTING OPEN_EXISTING
+%constant long OPEN_EXISTING = OPEN_EXISTING;
 // Opens the file. The function fails if the file does not exist.
-#define OPEN_ALWAYS OPEN_ALWAYS
+%constant long OPEN_ALWAYS = OPEN_ALWAYS;
 // Opens the file, if it exists. If the file does not exist, the function creates the file as if dwCreationDistribution were CREATE_NEW.
-#define TRUNCATE_EXISTING TRUNCATE_EXISTING
+%constant long TRUNCATE_EXISTING = TRUNCATE_EXISTING;
 // Opens the file. Once opened, the file is truncated so that its size is zero bytes. The calling process must open the file with at least GENERIC_WRITE access. The function fails if the file does not exist.
 
-#define FILE_ATTRIBUTE_ARCHIVE FILE_ATTRIBUTE_ARCHIVE
+%constant long FILE_ATTRIBUTE_ARCHIVE = FILE_ATTRIBUTE_ARCHIVE;
 // The file should be archived. Applications use this attribute to mark files for backup or removal.
-#define FILE_ATTRIBUTE_DIRECTORY FILE_ATTRIBUTE_DIRECTORY
+%constant long FILE_ATTRIBUTE_DIRECTORY = FILE_ATTRIBUTE_DIRECTORY;
 // The file is a directory
-#define FILE_ATTRIBUTE_COMPRESSED FILE_ATTRIBUTE_COMPRESSED
+%constant long FILE_ATTRIBUTE_COMPRESSED = FILE_ATTRIBUTE_COMPRESSED;
 // The file or directory is compressed. For a file, this means that all of the data in the file is compressed. For a directory, this means that compression is the default for newly created files and subdirectories.
-#define FILE_ATTRIBUTE_HIDDEN FILE_ATTRIBUTE_HIDDEN
+%constant long FILE_ATTRIBUTE_HIDDEN = FILE_ATTRIBUTE_HIDDEN;
 // The file is hidden. It is not to be included in an ordinary directory listing.
-#define FILE_ATTRIBUTE_NORMAL FILE_ATTRIBUTE_NORMAL
+%constant long FILE_ATTRIBUTE_NORMAL = FILE_ATTRIBUTE_NORMAL;
 // The file has no other attributes set. This attribute is valid only if used alone.
-#define FILE_ATTRIBUTE_OFFLINE FILE_ATTRIBUTE_OFFLINE
+%constant long FILE_ATTRIBUTE_OFFLINE = FILE_ATTRIBUTE_OFFLINE;
 // The data of the file is not immediately available. Indicates that the file data has been physically moved to offline storage.
-#define FILE_ATTRIBUTE_READONLY FILE_ATTRIBUTE_READONLY
+%constant long FILE_ATTRIBUTE_READONLY = FILE_ATTRIBUTE_READONLY;
 // The file is read only. Applications can read the file but cannot write to it or delete it.
-#define FILE_ATTRIBUTE_SYSTEM FILE_ATTRIBUTE_SYSTEM
+%constant long FILE_ATTRIBUTE_SYSTEM = FILE_ATTRIBUTE_SYSTEM;
 // The file is part of or is used exclusively by the operating system.
-#define FILE_ATTRIBUTE_TEMPORARY FILE_ATTRIBUTE_TEMPORARY
+%constant long FILE_ATTRIBUTE_TEMPORARY = FILE_ATTRIBUTE_TEMPORARY;
 // The file is being used for temporary storage. File systems attempt to keep all of the data in memory for quicker access rather than flushing the data back to mass storage. A temporary file should be deleted by the application as soon as it is no longer needed.
 
-#define FILE_FLAG_WRITE_THROUGH FILE_FLAG_WRITE_THROUGH
+%constant long FILE_FLAG_WRITE_THROUGH = FILE_FLAG_WRITE_THROUGH;
 // Instructs the system to write through any intermediate cache and go directly to disk. Windows can still cache write operations, but cannot lazily flush them.
-#define FILE_FLAG_OVERLAPPED FILE_FLAG_OVERLAPPED
+%constant long FILE_FLAG_OVERLAPPED = FILE_FLAG_OVERLAPPED;
 // Instructs the system to initialize the object, so that operations that take a significant amount of time to process return ERROR_IO_PENDING. When the operation is finished, the specified event is set to the signaled state.
 	// When you specify FILE_FLAG_OVERLAPPED, the ReadFile and WriteFile functions must specify an OVERLAPPED structure. That is, when FILE_FLAG_OVERLAPPED is specified, an application must perform overlapped reading and writing.
 	// When FILE_FLAG_OVERLAPPED is specified, the system does not maintain the file pointer. The file position must be passed as part of the lpOverlapped parameter (pointing to an OVERLAPPED structure) to the ReadFile and WriteFile functions.
 	// This flag also enables more than one operation to be performed simultaneously with the handle (a simultaneous read and write operation, for example).
-#define FILE_FLAG_NO_BUFFERING FILE_FLAG_NO_BUFFERING
+%constant long FILE_FLAG_NO_BUFFERING = FILE_FLAG_NO_BUFFERING;
 // Instructs the system to open the file with no intermediate buffering or caching.
 	// When combined with FILE_FLAG_OVERLAPPED, the flag gives maximum asynchronous performance,
 	// because the I/O does not rely on the synchronous operations of the memory
@@ -138,38 +138,38 @@
 	// buffers. It allocates memory that is aligned on addresses that are integer multiples of the operating system's memory page size. Because both memory page
 	// and volume sector sizes are powers of 2, this memory is also aligned on addresses that are integer multiples of a volume's sector size. An application can
 	// determine a volume's sector size by calling the GetDiskFreeSpace function.
-#define FILE_FLAG_RANDOM_ACCESS FILE_FLAG_RANDOM_ACCESS
+%constant long FILE_FLAG_RANDOM_ACCESS = FILE_FLAG_RANDOM_ACCESS;
 // Indicates that the file is accessed randomly. The system can use this as a hint to optimize file caching.
-#define FILE_FLAG_SEQUENTIAL_SCAN FILE_FLAG_SEQUENTIAL_SCAN
+%constant long FILE_FLAG_SEQUENTIAL_SCAN = FILE_FLAG_SEQUENTIAL_SCAN;
 // Indicates that the file is to be accessed sequentially from beginning to end. The system can use this as a hint to optimize file caching.
 	// If an application moves the file pointer for random access, optimum caching may not occur; however, correct operation is still guaranteed.
 	// Specifying this flag can increase performance for applications that read large files using sequential access.
 	// Performance gains can be even more noticeable for applications that read large files mostly sequentially, but occasionally skip over small ranges of bytes.
-#define FILE_FLAG_DELETE_ON_CLOSE FILE_FLAG_DELETE_ON_CLOSE
+%constant long FILE_FLAG_DELETE_ON_CLOSE = FILE_FLAG_DELETE_ON_CLOSE;
 // Indicates that the operating system is to delete the file immediately after all of its handles have been closed,
 	// not just the handle for which you specified FILE_FLAG_DELETE_ON_CLOSE. Subsequent open requests for the file will fail, unless FILE_SHARE_DELETE is used.
-#define FILE_FLAG_BACKUP_SEMANTICS FILE_FLAG_BACKUP_SEMANTICS
+%constant long FILE_FLAG_BACKUP_SEMANTICS = FILE_FLAG_BACKUP_SEMANTICS;
 // Windows NT only: Indicates that the file is being opened or created for a backup or restore operation.
 	// The operating system ensures that the calling process overrides file security checks, provided it has the necessary permission to do so. The relevant permissions are SE_BACKUP_NAME and SE_RESTORE_NAME.
 	// You can also set this flag to obtain a handle to a directory. A directory handle can be passed to some Win32 functions in place of a file handle.
-#define FILE_FLAG_POSIX_SEMANTICS FILE_FLAG_POSIX_SEMANTICS
+%constant long FILE_FLAG_POSIX_SEMANTICS = FILE_FLAG_POSIX_SEMANTICS;
 // Indicates that the file is to be accessed according to POSIX rules.
 	// This includes allowing multiple files with names, differing only in case, for file systems that support such naming.
 	// Use care when using this option because files created with this flag may not be accessible by applications written for MS-DOS or Windows.
-#define FILE_FLAG_OPEN_REPARSE_POINT FILE_FLAG_OPEN_REPARSE_POINT
+%constant long FILE_FLAG_OPEN_REPARSE_POINT = FILE_FLAG_OPEN_REPARSE_POINT;
 // used to open a handle for use with DeviceIoControl and FSCTL_GET_REPARSE_POINT/FSCTL_SET_REPARSE_POINT)
 
-#define SECURITY_ANONYMOUS SECURITY_ANONYMOUS
+%constant long SECURITY_ANONYMOUS = SECURITY_ANONYMOUS;
 // Specifies to impersonate the client at the Anonymous impersonation level.
-#define SECURITY_IDENTIFICATION SECURITY_IDENTIFICATION
+%constant long SECURITY_IDENTIFICATION = SECURITY_IDENTIFICATION;
 // Specifies to impersonate the client at the Identification impersonation level.
-#define SECURITY_IMPERSONATION SECURITY_IMPERSONATION
+%constant long SECURITY_IMPERSONATION = SECURITY_IMPERSONATION;
 // Specifies to impersonate the client at the Impersonation impersonation level.
-#define SECURITY_DELEGATION SECURITY_DELEGATION
+%constant long SECURITY_DELEGATION = SECURITY_DELEGATION;
 // Specifies to impersonate the client at the Delegation impersonation level.
-#define SECURITY_CONTEXT_TRACKING SECURITY_CONTEXT_TRACKING
+%constant long SECURITY_CONTEXT_TRACKING = SECURITY_CONTEXT_TRACKING;
 // Specifies that the security tracking mode is dynamic. If this flag is not specified, Security Tracking Mode is static.
-#define SECURITY_EFFECTIVE_ONLY SECURITY_EFFECTIVE_ONLY
+%constant long SECURITY_EFFECTIVE_ONLY = SECURITY_EFFECTIVE_ONLY;
 // Specifies that only the enabled aspects
 
 // @pyswig int|AreFileApisANSI|Determines whether a set of Win32 file functions is using the ANSI or OEM character set code page. This function is useful for 8-bit console input and output operations.
@@ -587,12 +587,12 @@ BOOLAPI GetBinaryType(
     TCHAR *lpApplicationName,	// @pyparm string|appName||Fully qualified path of file to test
     unsigned long *OUTPUT	// DWORD
    );
-#define SCS_32BIT_BINARY SCS_32BIT_BINARY // A Win32-based application
-#define SCS_DOS_BINARY SCS_DOS_BINARY // An MS-DOS - based application
-#define SCS_OS216_BINARY SCS_OS216_BINARY // A 16-bit OS/2-based application
-#define SCS_PIF_BINARY SCS_PIF_BINARY // A PIF file that executes an MS-DOS - based application
-#define SCS_POSIX_BINARY SCS_POSIX_BINARY // A POSIX - based application
-#define SCS_WOW_BINARY SCS_WOW_BINARY // A 16-bit Windows-based application
+%constant long SCS_32BIT_BINARY = SCS_32BIT_BINARY; // A Win32-based application
+%constant long SCS_DOS_BINARY = SCS_DOS_BINARY; // An MS-DOS - based application
+%constant long SCS_OS216_BINARY = SCS_OS216_BINARY; // A 16-bit OS/2-based application
+%constant long SCS_PIF_BINARY = SCS_PIF_BINARY; // A PIF file that executes an MS-DOS - based application
+%constant long SCS_POSIX_BINARY = SCS_POSIX_BINARY; // A POSIX - based application
+%constant long SCS_WOW_BINARY = SCS_WOW_BINARY; // A 16-bit Windows-based application
 
 //GetCurrentDirectory
 
@@ -631,13 +631,13 @@ long GetDriveTypeW(
 // @rdesc The result is one of the DRIVE_* constants.
 );
 
-#define DRIVE_UNKNOWN DRIVE_UNKNOWN // The drive type cannot be determined.
-#define DRIVE_NO_ROOT_DIR DRIVE_NO_ROOT_DIR // The root directory does not exist.
-#define DRIVE_REMOVABLE DRIVE_REMOVABLE // The disk can be removed from the drive.
-#define DRIVE_FIXED DRIVE_FIXED // The disk cannot be removed from the drive.
-#define DRIVE_REMOTE DRIVE_REMOTE // The drive is a remote (network) drive.
-#define DRIVE_CDROM DRIVE_CDROM // The drive is a CD-ROM drive.
-#define DRIVE_RAMDISK DRIVE_RAMDISK // The drive is a RAM disk.
+%constant long DRIVE_UNKNOWN = DRIVE_UNKNOWN; // The drive type cannot be determined.
+%constant long DRIVE_NO_ROOT_DIR = DRIVE_NO_ROOT_DIR; // The root directory does not exist.
+%constant long DRIVE_REMOVABLE = DRIVE_REMOVABLE; // The disk can be removed from the drive.
+%constant long DRIVE_FIXED = DRIVE_FIXED; // The disk cannot be removed from the drive.
+%constant long DRIVE_REMOTE = DRIVE_REMOTE; // The drive is a remote (network) drive.
+%constant long DRIVE_CDROM = DRIVE_CDROM; // The drive is a CD-ROM drive.
+%constant long DRIVE_RAMDISK = DRIVE_RAMDISK; // The drive is a RAM disk.
 
 // @pyswig int|GetFileAttributes|Determines a files attributes.
 DWORD GetFileAttributes(
@@ -1210,10 +1210,10 @@ PyObject *myPostQueuedCompletionStatus(PyObject *self, PyObject *args)
 unsigned long GetFileType( // DWORD
     PyHANDLE hFile // @pyparm <o PyHANDLE>|hFile||The handle to the file.
 );
-#define FILE_TYPE_UNKNOWN FILE_TYPE_UNKNOWN // The type of the specified file is unknown.
-#define FILE_TYPE_DISK FILE_TYPE_DISK // The specified file is a disk file.
-#define FILE_TYPE_CHAR FILE_TYPE_CHAR // The specified file is a character file, typically an LPT device or a console.
-#define FILE_TYPE_PIPE FILE_TYPE_PIPE // The specified file is either a named or anonymous pipe.
+%constant long FILE_TYPE_UNKNOWN = FILE_TYPE_UNKNOWN; // The type of the specified file is unknown.
+%constant long FILE_TYPE_DISK = FILE_TYPE_DISK; // The specified file is a disk file.
+%constant long FILE_TYPE_CHAR = FILE_TYPE_CHAR; // The specified file is a character file, typically an LPT device or a console.
+%constant long FILE_TYPE_PIPE = FILE_TYPE_PIPE; // The specified file is either a named or anonymous pipe.
 
 // @pyswig int|GetLogicalDrives|Returns a bitmaks of the logical drives installed.
 unsigned long GetLogicalDrives( // DWORD
@@ -1270,12 +1270,12 @@ BOOLAPI MoveFileExW(
     WCHAR *INPUT_NULLOK, 	// @pyparm string|newFileName||New name for the file, can be None for delayed delete operation
     DWORD dwFlags 	        // @pyparm int|flags||flag to determine how to move file (win32file.MOVEFILE_*)
 );
-#define MOVEFILE_COPY_ALLOWED MOVEFILE_COPY_ALLOWED // If the file is to be moved to a different volume, the function simulates the move by using the CopyFile and DeleteFile functions. Cannot be combined with the MOVEFILE_DELAY_UNTIL_REBOOT flag.
-#define MOVEFILE_DELAY_UNTIL_REBOOT MOVEFILE_DELAY_UNTIL_REBOOT // Windows NT only: The function does not move the file until the operating system is restarted. The system moves the file immediately after AUTOCHK is executed, but before creating any paging files. Consequently, this parameter enables the function to delete paging files from previous startups.
-#define MOVEFILE_REPLACE_EXISTING MOVEFILE_REPLACE_EXISTING // If a file of the name specified by lpNewFileName already exists, the function replaces its contents with those specified by lpExistingFileName.
-#define MOVEFILE_WRITE_THROUGH MOVEFILE_WRITE_THROUGH // Windows NT only: The function does not return until the file has actually been moved on the disk. Setting this flag guarantees that a move performed as a copy and delete operation is flushed to disk before the function returns. The flush occurs at the end of the copy operation.<nl>This flag has no effect if the MOVEFILE_DELAY_UNTIL_REBOOT flag is set.
-#define MOVEFILE_CREATE_HARDLINK MOVEFILE_CREATE_HARDLINK
-#define MOVEFILE_FAIL_IF_NOT_TRACKABLE MOVEFILE_FAIL_IF_NOT_TRACKABLE
+%constant long MOVEFILE_COPY_ALLOWED = MOVEFILE_COPY_ALLOWED; // If the file is to be moved to a different volume, the function simulates the move by using the CopyFile and DeleteFile functions. Cannot be combined with the MOVEFILE_DELAY_UNTIL_REBOOT flag.
+%constant long MOVEFILE_DELAY_UNTIL_REBOOT = MOVEFILE_DELAY_UNTIL_REBOOT; // Windows NT only: The function does not move the file until the operating system is restarted. The system moves the file immediately after AUTOCHK is executed, but before creating any paging files. Consequently, this parameter enables the function to delete paging files from previous startups.
+%constant long MOVEFILE_REPLACE_EXISTING = MOVEFILE_REPLACE_EXISTING; // If a file of the name specified by lpNewFileName already exists, the function replaces its contents with those specified by lpExistingFileName.
+%constant long MOVEFILE_WRITE_THROUGH = MOVEFILE_WRITE_THROUGH; // Windows NT only: The function does not return until the file has actually been moved on the disk. Setting this flag guarantees that a move performed as a copy and delete operation is flushed to disk before the function returns. The flush occurs at the end of the copy operation.<nl>This flag has no effect if the MOVEFILE_DELAY_UNTIL_REBOOT flag is set.
+%constant long MOVEFILE_CREATE_HARDLINK = MOVEFILE_CREATE_HARDLINK;
+%constant long MOVEFILE_FAIL_IF_NOT_TRACKABLE = MOVEFILE_FAIL_IF_NOT_TRACKABLE;
 
 // @pyswig string|QueryDosDevice|Returns the mapping for a device name, or all device names
 %native (QueryDosDevice) MyQueryDosDevice;
@@ -1539,9 +1539,9 @@ PyObject *MySetFilePointer(PyObject *self, PyObject *args)
 %}
 %native(SetFilePointer) MySetFilePointer;
 
-#define FILE_BEGIN FILE_BEGIN
-#define FILE_END FILE_END
-#define FILE_CURRENT FILE_CURRENT
+%constant long FILE_BEGIN = FILE_BEGIN;
+%constant long FILE_END = FILE_END;
+%constant long FILE_CURRENT = FILE_CURRENT;
 
 // @pyswig |SetVolumeLabel|Sets a volume label for a disk drive.
 BOOLAPI SetVolumeLabel(
@@ -2491,38 +2491,38 @@ Error:
 
 %}
 
-#define SO_UPDATE_ACCEPT_CONTEXT SO_UPDATE_ACCEPT_CONTEXT
-#define SO_UPDATE_CONNECT_CONTEXT SO_UPDATE_CONNECT_CONTEXT
-#define SO_CONNECT_TIME SO_CONNECT_TIME
+%constant long SO_UPDATE_ACCEPT_CONTEXT = SO_UPDATE_ACCEPT_CONTEXT;
+%constant long SO_UPDATE_CONNECT_CONTEXT = SO_UPDATE_CONNECT_CONTEXT;
+%constant long SO_CONNECT_TIME = SO_CONNECT_TIME;
 
-#define WSAEWOULDBLOCK WSAEWOULDBLOCK
-#define WSAENETDOWN WSAENETDOWN
-#define WSAENOTCONN WSAENOTCONN
-#define WSAEINTR WSAEINTR
-#define WSAEINPROGRESS WSAEINPROGRESS
-#define WSAENETRESET WSAENETRESET
-#define WSAENOTSOCK WSAENOTSOCK
-#define WSAEFAULT WSAEFAULT
-#define WSAEOPNOTSUPP WSAEOPNOTSUPP
-#define WSAESHUTDOWN WSAESHUTDOWN
-#define WSAEMSGSIZE WSAEMSGSIZE
-#define WSAEINVAL WSAEINVAL
-#define WSAECONNABORTED WSAECONNABORTED
-#define WSAECONNRESET WSAECONNRESET
-#define WSAENOBUFS WSAENOBUFS
-#define WSAEDISCON WSAEDISCON
-#define WSA_IO_PENDING WSA_IO_PENDING
-#define WSA_OPERATION_ABORTED WSA_OPERATION_ABORTED
-#define FD_READ FD_READ
-#define FD_WRITE FD_WRITE
-#define FD_OOB FD_OOB
-#define FD_ACCEPT FD_ACCEPT
-#define FD_CONNECT FD_CONNECT
-#define FD_CLOSE FD_CLOSE
-#define FD_QOS FD_QOS
-#define FD_GROUP_QOS FD_GROUP_QOS
-#define FD_ROUTING_INTERFACE_CHANGE FD_ROUTING_INTERFACE_CHANGE
-#define FD_ADDRESS_LIST_CHANGE FD_ADDRESS_LIST_CHANGE
+%constant long WSAEWOULDBLOCK = WSAEWOULDBLOCK;
+%constant long WSAENETDOWN = WSAENETDOWN;
+%constant long WSAENOTCONN = WSAENOTCONN;
+%constant long WSAEINTR = WSAEINTR;
+%constant long WSAEINPROGRESS = WSAEINPROGRESS;
+%constant long WSAENETRESET = WSAENETRESET;
+%constant long WSAENOTSOCK = WSAENOTSOCK;
+%constant long WSAEFAULT = WSAEFAULT;
+%constant long WSAEOPNOTSUPP = WSAEOPNOTSUPP;
+%constant long WSAESHUTDOWN = WSAESHUTDOWN;
+%constant long WSAEMSGSIZE = WSAEMSGSIZE;
+%constant long WSAEINVAL = WSAEINVAL;
+%constant long WSAECONNABORTED = WSAECONNABORTED;
+%constant long WSAECONNRESET = WSAECONNRESET;
+%constant long WSAENOBUFS = WSAENOBUFS;
+%constant long WSAEDISCON = WSAEDISCON;
+%constant long WSA_IO_PENDING = WSA_IO_PENDING;
+%constant long WSA_OPERATION_ABORTED = WSA_OPERATION_ABORTED;
+%constant long FD_READ = FD_READ;
+%constant long FD_WRITE = FD_WRITE;
+%constant long FD_OOB = FD_OOB;
+%constant long FD_ACCEPT = FD_ACCEPT;
+%constant long FD_CONNECT = FD_CONNECT;
+%constant long FD_CLOSE = FD_CLOSE;
+%constant long FD_QOS = FD_QOS;
+%constant long FD_GROUP_QOS = FD_GROUP_QOS;
+%constant long FD_ROUTING_INTERFACE_CHANGE = FD_ROUTING_INTERFACE_CHANGE;
+%constant long FD_ADDRESS_LIST_CHANGE = FD_ADDRESS_LIST_CHANGE;
 
 
 %native (DCB) PyWinMethod_NewDCB;
@@ -5607,7 +5607,7 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 
 	PyDateTime_IMPORT;
 
-	for (PyMethodDef *pmd = win32fileMethods;pmd->ml_name;pmd++)
+	for (PyMethodDef *pmd = SwigMethods;pmd->ml_name;pmd++)
 		if   ((strcmp(pmd->ml_name, "CreateFileW")==0)
 			||(strcmp(pmd->ml_name, "DeleteFileW")==0)
 			||(strcmp(pmd->ml_name, "MoveFileWithProgress")==0)
@@ -5644,100 +5644,100 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 			pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
 %}
 
-#define EV_BREAK EV_BREAK // A break was detected on input.
-#define EV_CTS EV_CTS // The CTS (clear-to-send) signal changed state.
-#define EV_DSR EV_DSR // The DSR (data-set-ready) signal changed state.
-#define EV_ERR EV_ERR // A line-status error occurred. Line-status errors are CE_FRAME, CE_OVERRUN, and CE_RXPARITY.
-#define EV_RING EV_RING // A ring indicator was detected.
-#define EV_RLSD EV_RLSD // The RLSD (receive-line-signal-detect) signal changed state.
-#define EV_RXCHAR EV_RXCHAR // A character was received and placed in the input buffer.
-#define EV_RXFLAG EV_RXFLAG // The event character was received and placed in the input buffer. The event character is specified in the device's DCB structure, which is applied to a serial port by using the SetCommState function.
-#define EV_TXEMPTY EV_TXEMPTY // The last character in the output buffer was sent.
-#define CBR_110 CBR_110
-#define CBR_19200 CBR_19200
-#define CBR_300 CBR_300
-#define CBR_38400 CBR_38400
-#define CBR_600 CBR_600
-#define CBR_56000 CBR_56000
-#define CBR_1200 CBR_1200
-#define CBR_57600 CBR_57600
-#define CBR_2400 CBR_2400
-#define CBR_115200 CBR_115200
-#define CBR_4800 CBR_4800
-#define CBR_128000 CBR_128000
-#define CBR_9600 CBR_9600
-#define CBR_256000 CBR_256000
-#define CBR_14400 CBR_14400
-#define DTR_CONTROL_DISABLE DTR_CONTROL_DISABLE // Disables the DTR line when the device is opened and leaves it disabled.
-#define DTR_CONTROL_ENABLE DTR_CONTROL_ENABLE // Enables the DTR line when the device is opened and leaves it on.
-#define DTR_CONTROL_HANDSHAKE DTR_CONTROL_HANDSHAKE // Enables DTR handshaking. If handshaking is enabled, it is an error for the application to adjust the line by using the EscapeCommFunction function.
-#define RTS_CONTROL_DISABLE RTS_CONTROL_DISABLE // Disables the RTS line when the device is opened and leaves it disabled.
-#define RTS_CONTROL_ENABLE RTS_CONTROL_ENABLE // Enables the RTS line when the device is opened and leaves it on.
-#define RTS_CONTROL_HANDSHAKE RTS_CONTROL_HANDSHAKE // Enables RTS handshaking. The driver raises the RTS line when the "type-ahead" (input) buffer is less than one-half full and lowers the RTS line when the buffer is more than three-quarters full. If handshaking is enabled, it is an error for the application to adjust the line by using the EscapeCommFunction function.
-#define RTS_CONTROL_TOGGLE RTS_CONTROL_TOGGLE // Specifies that the RTS line will be high if bytes are available for transmission. After all buffered bytes have been sent, the RTS line will be low.
-#define EVENPARITY EVENPARITY
-#define MARKPARITY MARKPARITY
-#define NOPARITY NOPARITY
-#define ODDPARITY ODDPARITY
-#define SPACEPARITY SPACEPARITY
-#define ONESTOPBIT ONESTOPBIT
-#define ONE5STOPBITS ONE5STOPBITS
-#define TWOSTOPBITS TWOSTOPBITS
-#define CLRDTR CLRDTR // Clears the DTR (data-terminal-ready) signal.
-#define CLRRTS CLRRTS // Clears the RTS (request-to-send) signal.
-#define SETDTR SETDTR // Sends the DTR (data-terminal-ready) signal.
-#define SETRTS SETRTS // Sends the RTS (request-to-send) signal.
-#define SETXOFF SETXOFF // Causes transmission to act as if an XOFF character has been received.
-#define SETXON SETXON // Causes transmission to act as if an XON character has been received.
-#define SETBREAK SETBREAK // Suspends character transmission and places the transmission line in a break state until the ClearCommBreak function is called (or EscapeCommFunction is called with the CLRBREAK extended function code). The SETBREAK extended function code is identical to the SetCommBreak function. Note that this extended function does not flush data that has not been transmitted.
-#define CLRBREAK CLRBREAK // Restores character transmission and places the transmission line in a nonbreak state. The CLRBREAK extended function code is identical to the ClearCommBreak function.
-#define PURGE_TXABORT PURGE_TXABORT // Terminates all outstanding overlapped write operations and returns immediately, even if the write operations have not been completed.
-#define PURGE_RXABORT PURGE_RXABORT // Terminates all outstanding overlapped read operations and returns immediately, even if the read operations have not been completed.
-#define PURGE_TXCLEAR PURGE_TXCLEAR // Clears the output buffer (if the device driver has one).
-#define PURGE_RXCLEAR PURGE_RXCLEAR // Clears the input buffer (if the device driver has one).
+%constant long EV_BREAK = EV_BREAK; // A break was detected on input.
+%constant long EV_CTS = EV_CTS; // The CTS (clear-to-send) signal changed state.
+%constant long EV_DSR = EV_DSR; // The DSR (data-set-ready) signal changed state.
+%constant long EV_ERR = EV_ERR; // A line-status error occurred. Line-status errors are CE_FRAME, CE_OVERRUN, and CE_RXPARITY.
+%constant long EV_RING = EV_RING; // A ring indicator was detected.
+%constant long EV_RLSD = EV_RLSD; // The RLSD (receive-line-signal-detect) signal changed state.
+%constant long EV_RXCHAR = EV_RXCHAR; // A character was received and placed in the input buffer.
+%constant long EV_RXFLAG = EV_RXFLAG; // The event character was received and placed in the input buffer. The event character is specified in the device's DCB structure, which is applied to a serial port by using the SetCommState function.
+%constant long EV_TXEMPTY = EV_TXEMPTY; // The last character in the output buffer was sent.
+%constant long CBR_110 = CBR_110;
+%constant long CBR_19200 = CBR_19200;
+%constant long CBR_300 = CBR_300;
+%constant long CBR_38400 = CBR_38400;
+%constant long CBR_600 = CBR_600;
+%constant long CBR_56000 = CBR_56000;
+%constant long CBR_1200 = CBR_1200;
+%constant long CBR_57600 = CBR_57600;
+%constant long CBR_2400 = CBR_2400;
+%constant long CBR_115200 = CBR_115200;
+%constant long CBR_4800 = CBR_4800;
+%constant long CBR_128000 = CBR_128000;
+%constant long CBR_9600 = CBR_9600;
+%constant long CBR_256000 = CBR_256000;
+%constant long CBR_14400 = CBR_14400;
+%constant long DTR_CONTROL_DISABLE = DTR_CONTROL_DISABLE; // Disables the DTR line when the device is opened and leaves it disabled.
+%constant long DTR_CONTROL_ENABLE = DTR_CONTROL_ENABLE; // Enables the DTR line when the device is opened and leaves it on.
+%constant long DTR_CONTROL_HANDSHAKE = DTR_CONTROL_HANDSHAKE; // Enables DTR handshaking. If handshaking is enabled, it is an error for the application to adjust the line by using the EscapeCommFunction function.
+%constant long RTS_CONTROL_DISABLE = RTS_CONTROL_DISABLE; // Disables the RTS line when the device is opened and leaves it disabled.
+%constant long RTS_CONTROL_ENABLE = RTS_CONTROL_ENABLE; // Enables the RTS line when the device is opened and leaves it on.
+%constant long RTS_CONTROL_HANDSHAKE = RTS_CONTROL_HANDSHAKE; // Enables RTS handshaking. The driver raises the RTS line when the "type-ahead" (input) buffer is less than one-half full and lowers the RTS line when the buffer is more than three-quarters full. If handshaking is enabled, it is an error for the application to adjust the line by using the EscapeCommFunction function.
+%constant long RTS_CONTROL_TOGGLE = RTS_CONTROL_TOGGLE; // Specifies that the RTS line will be high if bytes are available for transmission. After all buffered bytes have been sent, the RTS line will be low.
+%constant long EVENPARITY = EVENPARITY;
+%constant long MARKPARITY = MARKPARITY;
+%constant long NOPARITY = NOPARITY;
+%constant long ODDPARITY = ODDPARITY;
+%constant long SPACEPARITY = SPACEPARITY;
+%constant long ONESTOPBIT = ONESTOPBIT;
+%constant long ONE5STOPBITS = ONE5STOPBITS;
+%constant long TWOSTOPBITS = TWOSTOPBITS;
+%constant long CLRDTR = CLRDTR; // Clears the DTR (data-terminal-ready) signal.
+%constant long CLRRTS = CLRRTS; // Clears the RTS (request-to-send) signal.
+%constant long SETDTR = SETDTR; // Sends the DTR (data-terminal-ready) signal.
+%constant long SETRTS = SETRTS; // Sends the RTS (request-to-send) signal.
+%constant long SETXOFF = SETXOFF; // Causes transmission to act as if an XOFF character has been received.
+%constant long SETXON = SETXON; // Causes transmission to act as if an XON character has been received.
+%constant long SETBREAK = SETBREAK; // Suspends character transmission and places the transmission line in a break state until the ClearCommBreak function is called (or EscapeCommFunction is called with the CLRBREAK extended function code). The SETBREAK extended function code is identical to the SetCommBreak function. Note that this extended function does not flush data that has not been transmitted.
+%constant long CLRBREAK = CLRBREAK; // Restores character transmission and places the transmission line in a nonbreak state. The CLRBREAK extended function code is identical to the ClearCommBreak function.
+%constant long PURGE_TXABORT = PURGE_TXABORT; // Terminates all outstanding overlapped write operations and returns immediately, even if the write operations have not been completed.
+%constant long PURGE_RXABORT = PURGE_RXABORT; // Terminates all outstanding overlapped read operations and returns immediately, even if the read operations have not been completed.
+%constant long PURGE_TXCLEAR = PURGE_TXCLEAR; // Clears the output buffer (if the device driver has one).
+%constant long PURGE_RXCLEAR = PURGE_RXCLEAR; // Clears the input buffer (if the device driver has one).
 
-#define FILE_ENCRYPTABLE FILE_ENCRYPTABLE
-#define FILE_IS_ENCRYPTED FILE_IS_ENCRYPTED
-#define FILE_SYSTEM_ATTR FILE_SYSTEM_ATTR
-#define FILE_ROOT_DIR FILE_ROOT_DIR
-#define FILE_SYSTEM_DIR FILE_SYSTEM_DIR
-#define FILE_UNKNOWN FILE_UNKNOWN
-#define FILE_SYSTEM_NOT_SUPPORT FILE_SYSTEM_NOT_SUPPORT
-#define FILE_USER_DISALLOWED FILE_USER_DISALLOWED
-#define FILE_READ_ONLY FILE_READ_ONLY
+%constant long FILE_ENCRYPTABLE = FILE_ENCRYPTABLE;
+%constant long FILE_IS_ENCRYPTED = FILE_IS_ENCRYPTED;
+%constant long FILE_SYSTEM_ATTR = FILE_SYSTEM_ATTR;
+%constant long FILE_ROOT_DIR = FILE_ROOT_DIR;
+%constant long FILE_SYSTEM_DIR = FILE_SYSTEM_DIR;
+%constant long FILE_UNKNOWN = FILE_UNKNOWN;
+%constant long FILE_SYSTEM_NOT_SUPPORT = FILE_SYSTEM_NOT_SUPPORT;
+%constant long FILE_USER_DISALLOWED = FILE_USER_DISALLOWED;
+%constant long FILE_READ_ONLY = FILE_READ_ONLY;
 
-#define TF_DISCONNECT TF_DISCONNECT
-#define TF_REUSE_SOCKET TF_REUSE_SOCKET
-#define TF_WRITE_BEHIND TF_WRITE_BEHIND
-#define TF_USE_DEFAULT_WORKER TF_USE_DEFAULT_WORKER
-#define TF_USE_SYSTEM_THREAD TF_USE_SYSTEM_THREAD
-#define TF_USE_KERNEL_APC TF_USE_KERNEL_APC
+%constant long TF_DISCONNECT = TF_DISCONNECT;
+%constant long TF_REUSE_SOCKET = TF_REUSE_SOCKET;
+%constant long TF_WRITE_BEHIND = TF_WRITE_BEHIND;
+%constant long TF_USE_DEFAULT_WORKER = TF_USE_DEFAULT_WORKER;
+%constant long TF_USE_SYSTEM_THREAD = TF_USE_SYSTEM_THREAD;
+%constant long TF_USE_KERNEL_APC = TF_USE_KERNEL_APC;
 
 // flags used with CopyFileEx
-#define COPY_FILE_ALLOW_DECRYPTED_DESTINATION COPY_FILE_ALLOW_DECRYPTED_DESTINATION
-#define COPY_FILE_FAIL_IF_EXISTS COPY_FILE_FAIL_IF_EXISTS
-#define COPY_FILE_RESTARTABLE COPY_FILE_RESTARTABLE
-#define COPY_FILE_OPEN_SOURCE_FOR_WRITE COPY_FILE_OPEN_SOURCE_FOR_WRITE
+%constant long COPY_FILE_ALLOW_DECRYPTED_DESTINATION = COPY_FILE_ALLOW_DECRYPTED_DESTINATION;
+%constant long COPY_FILE_FAIL_IF_EXISTS = COPY_FILE_FAIL_IF_EXISTS;
+%constant long COPY_FILE_RESTARTABLE = COPY_FILE_RESTARTABLE;
+%constant long COPY_FILE_OPEN_SOURCE_FOR_WRITE = COPY_FILE_OPEN_SOURCE_FOR_WRITE;
 #define COPY_FILE_COPY_SYMLINK
 
 // return codes from CopyFileEx progress routine
-#define PROGRESS_CONTINUE PROGRESS_CONTINUE
-#define PROGRESS_CANCEL PROGRESS_CANCEL
-#define PROGRESS_STOP PROGRESS_STOP
-#define PROGRESS_QUIET PROGRESS_QUIET
+%constant long PROGRESS_CONTINUE = PROGRESS_CONTINUE;
+%constant long PROGRESS_CANCEL = PROGRESS_CANCEL;
+%constant long PROGRESS_STOP = PROGRESS_STOP;
+%constant long PROGRESS_QUIET = PROGRESS_QUIET;
 
 // callback reasons from CopyFileEx
-#define CALLBACK_CHUNK_FINISHED CALLBACK_CHUNK_FINISHED
-#define CALLBACK_STREAM_SWITCH CALLBACK_STREAM_SWITCH
+%constant long CALLBACK_CHUNK_FINISHED = CALLBACK_CHUNK_FINISHED;
+%constant long CALLBACK_STREAM_SWITCH = CALLBACK_STREAM_SWITCH;
 
 // flags used with ReplaceFile
-#define REPLACEFILE_IGNORE_MERGE_ERRORS REPLACEFILE_IGNORE_MERGE_ERRORS
-#define REPLACEFILE_WRITE_THROUGH REPLACEFILE_WRITE_THROUGH
+%constant long REPLACEFILE_IGNORE_MERGE_ERRORS = REPLACEFILE_IGNORE_MERGE_ERRORS;
+%constant long REPLACEFILE_WRITE_THROUGH = REPLACEFILE_WRITE_THROUGH;
 
 // flags for OpenEncryptedFileRaw
-#define CREATE_FOR_IMPORT CREATE_FOR_IMPORT
-#define CREATE_FOR_DIR CREATE_FOR_DIR
-#define OVERWRITE_HIDDEN OVERWRITE_HIDDEN
+%constant long CREATE_FOR_IMPORT = CREATE_FOR_IMPORT;
+%constant long CREATE_FOR_DIR = CREATE_FOR_DIR;
+%constant long OVERWRITE_HIDDEN = OVERWRITE_HIDDEN;
 
 // Info level for GetFileAttributesEx and GetFileAttributesTransacted (GET_FILEEX_INFO_LEVELS enum)
 #define GetFileExInfoStandard 1
@@ -5747,24 +5747,24 @@ PyCFunction pfnpy_OpenFileById=(PyCFunction)py_OpenFileById;
 #define SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE 2
 
 // FILE_INFO_BY_HANDLE_CLASS used with GetFileInformationByHandleEx
-#define FileBasicInfo FileBasicInfo
-#define FileStandardInfo FileStandardInfo
-#define FileNameInfo FileNameInfo
-#define FileRenameInfo FileRenameInfo
-#define FileDispositionInfo FileDispositionInfo
-#define FileAllocationInfo FileAllocationInfo
-#define FileEndOfFileInfo FileEndOfFileInfo
-#define FileStreamInfo FileStreamInfo
-#define FileCompressionInfo FileCompressionInfo
-#define FileAttributeTagInfo FileAttributeTagInfo
-#define FileIdBothDirectoryInfo FileIdBothDirectoryInfo
-#define FileIdBothDirectoryRestartInfo FileIdBothDirectoryRestartInfo
-#define FileIoPriorityHintInfo FileIoPriorityHintInfo
+%constant long FileBasicInfo = FileBasicInfo;
+%constant long FileStandardInfo = FileStandardInfo;
+%constant long FileNameInfo = FileNameInfo;
+%constant long FileRenameInfo = FileRenameInfo;
+%constant long FileDispositionInfo = FileDispositionInfo;
+%constant long FileAllocationInfo = FileAllocationInfo;
+%constant long FileEndOfFileInfo = FileEndOfFileInfo;
+%constant long FileStreamInfo = FileStreamInfo;
+%constant long FileCompressionInfo = FileCompressionInfo;
+%constant long FileAttributeTagInfo = FileAttributeTagInfo;
+%constant long FileIdBothDirectoryInfo = FileIdBothDirectoryInfo;
+%constant long FileIdBothDirectoryRestartInfo = FileIdBothDirectoryRestartInfo;
+%constant long FileIoPriorityHintInfo = FileIoPriorityHintInfo;
 
-#define IoPriorityHintVeryLow IoPriorityHintVeryLow
-#define IoPriorityHintLow IoPriorityHintLow
-#define IoPriorityHintNormal IoPriorityHintNormal
+%constant long IoPriorityHintVeryLow = IoPriorityHintVeryLow;
+%constant long IoPriorityHintLow = IoPriorityHintLow;
+%constant long IoPriorityHintNormal = IoPriorityHintNormal;
 
 // used with OpenFileById
-#define FileIdType FileIdType
-#define ObjectIdType ObjectIdType
+%constant long FileIdType = FileIdType;
+%constant long ObjectIdType = ObjectIdType;

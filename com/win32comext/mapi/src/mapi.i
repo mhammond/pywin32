@@ -244,377 +244,377 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 %}
 
 // IExchangeManageStore::CreateStoreEntryID flags
-#define OPENSTORE_USE_ADMIN_PRIVILEGE OPENSTORE_USE_ADMIN_PRIVILEGE
-#define OPENSTORE_PUBLIC OPENSTORE_PUBLIC
-#define OPENSTORE_HOME_LOGON OPENSTORE_HOME_LOGON
-#define OPENSTORE_TAKE_OWNERSHIP OPENSTORE_TAKE_OWNERSHIP
-#define OPENSTORE_OVERRIDE_HOME_MDB OPENSTORE_OVERRIDE_HOME_MDB
+%constant long OPENSTORE_USE_ADMIN_PRIVILEGE = OPENSTORE_USE_ADMIN_PRIVILEGE;
+%constant long OPENSTORE_PUBLIC = OPENSTORE_PUBLIC;
+%constant long OPENSTORE_HOME_LOGON = OPENSTORE_HOME_LOGON;
+%constant long OPENSTORE_TAKE_OWNERSHIP = OPENSTORE_TAKE_OWNERSHIP;
+%constant long OPENSTORE_OVERRIDE_HOME_MDB = OPENSTORE_OVERRIDE_HOME_MDB;
 
-#define NO_ATTACHMENT NO_ATTACHMENT // The attachment has just been created.
-#define ATTACH_BY_VALUE ATTACH_BY_VALUE // The PR_ATTACH_DATA_BIN property contains the attachment data.
-#define ATTACH_BY_REFERENCE ATTACH_BY_REFERENCE // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment to recipients with access to a common file server.
-#define ATTACH_BY_REF_RESOLVE ATTACH_BY_REF_RESOLVE // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment.
-#define ATTACH_BY_REF_ONLY ATTACH_BY_REF_ONLY // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment.
-#define ATTACH_EMBEDDED_MSG ATTACH_EMBEDDED_MSG // The PR_ATTACH_DATA_OBJ property contains an embedded object that supports the IMessage interface.
-#define ATTACH_OLE ATTACH_OLE // The attachment is an embedded OLE object
+%constant long NO_ATTACHMENT = NO_ATTACHMENT; // The attachment has just been created.
+%constant long ATTACH_BY_VALUE = ATTACH_BY_VALUE; // The PR_ATTACH_DATA_BIN property contains the attachment data.
+%constant long ATTACH_BY_REFERENCE = ATTACH_BY_REFERENCE; // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment to recipients with access to a common file server.
+%constant long ATTACH_BY_REF_RESOLVE = ATTACH_BY_REF_RESOLVE; // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment.
+%constant long ATTACH_BY_REF_ONLY = ATTACH_BY_REF_ONLY; // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment.
+%constant long ATTACH_EMBEDDED_MSG = ATTACH_EMBEDDED_MSG; // The PR_ATTACH_DATA_OBJ property contains an embedded object that supports the IMessage interface.
+%constant long ATTACH_OLE = ATTACH_OLE; // The attachment is an embedded OLE object
 
-#define CONVENIENT_DEPTH CONVENIENT_DEPTH // Fills the hierarchy table with containers from multiple levels. If CONVENIENT_DEPTH is not set, the hierarchy table contains only the container's immediate child containers.
+%constant long CONVENIENT_DEPTH = CONVENIENT_DEPTH; // Fills the hierarchy table with containers from multiple levels. If CONVENIENT_DEPTH is not set, the hierarchy table contains only the container's immediate child containers.
 
-#define FOLDER_GENERIC FOLDER_GENERIC // A generic folder should be created.
-#define FOLDER_SEARCH FOLDER_SEARCH // A search-results folder should be created.
-#define FORCE_SAVE FORCE_SAVE // Changes should be written to the object, overriding any previous changes made to the object, and the object closed. Read/write access must have been set for the operation to succeed. The FORCE_SAVE flag is used after a previous call to SaveChanges returned MAPI_E_OBJECT_CHANGED.
+%constant long FOLDER_GENERIC = FOLDER_GENERIC; // A generic folder should be created.
+%constant long FOLDER_SEARCH = FOLDER_SEARCH; // A search-results folder should be created.
+%constant long FORCE_SAVE = FORCE_SAVE; // Changes should be written to the object, overriding any previous changes made to the object, and the object closed. Read/write access must have been set for the operation to succeed. The FORCE_SAVE flag is used after a previous call to SaveChanges returned MAPI_E_OBJECT_CHANGED.
 
-#define KEEP_OPEN_READONLY KEEP_OPEN_READONLY // Changes should be committed and the object should be kept open for reading. No further changes will be made.
-#define KEEP_OPEN_READWRITE KEEP_OPEN_READWRITE // Changes should be committed and the object should be kept open for read/write access. This flag is usually set when the object was initially opened for read/write access. Subsequent changes to the object are allowed.
+%constant long KEEP_OPEN_READONLY = KEEP_OPEN_READONLY; // Changes should be committed and the object should be kept open for reading. No further changes will be made.
+%constant long KEEP_OPEN_READWRITE = KEEP_OPEN_READWRITE; // Changes should be committed and the object should be kept open for read/write access. This flag is usually set when the object was initially opened for read/write access. Subsequent changes to the object are allowed.
 
-#define MAPI_DIALOG MAPI_DIALOG
-#define MAPI_MOVE MAPI_MOVE // Perform a move operation instead of a copy.
-#define MAPI_NOREPLACE MAPI_NOREPLACE // Existing objects in the destination object should not be overwritten.
-#define MAPI_ASSOCIATED MAPI_ASSOCIATED // The container's associated contents table should be returned rather than the standard contents table. This flag is used only with folders. The messages that are included in the associated contents table were created with the MAPI_ASSOCIATED flag set in the call to IMAPIFolder::CreateMessage. Clients typically use the associated contents table to retrieve forms and views.
-#define MAPI_APP_PROFILE MAPI_APP_PROFILE // Include "app" profiles in the profile table. If this flag is not set, "app" profiles are not included. This flag may not be recognized or supported in all MAPI implementations.
-#define MAPI_ALLOW_OTHERS MAPI_ALLOW_OTHERS // The shared session should be returned, allowing subsequent clients to acquire the session without providing any user credentials.
-#define MAPI_EXPLICIT_PROFILE MAPI_EXPLICIT_PROFILE // The default profile should not be used, and the user should be required to supply a profile.
-#define MAPI_EXTENDED MAPI_EXTENDED // Log on with extended capabilities. This flag should always be set. The older MAPILogon function is no longer available.
-#define MAPI_FORCE_DOWNLOAD MAPI_FORCE_DOWNLOAD // An attempt should be made to download all of the user's messages before returning. If the MAPI_FORCE_DOWNLOAD flag is not set, messages can be downloaded in the background after the call to MAPILogonEx returns.
-#define MAPI_LOGON_UI MAPI_LOGON_UI // A dialog box should be displayed to prompt the user for logon information if required. When the MAPI_LOGON_UI flag is not set, the calling client does not display a logon dialog box and returns an error value if the user is not logged on. MAPI_LOGON_UI and MAPI_PASSWORD_UI are mutually exclusive.
-#define MAPI_NEW_SESSION MAPI_NEW_SESSION // An attempt should be made to create a new MAPI session rather than acquire the shared session. If the MAPI_NEW_SESSION flag is not set, MAPILogonEx uses an existing shared session even if the lpszprofileName parameter is not NULL.
-#define MAPI_NO_MAIL MAPI_NO_MAIL // MAPI should not inform the MAPI spooler of the session's existence. The result is that no messages can be sent or received within the session except through a tightly coupled store and transport pair. A calling client sets this flag if it is acting as an agent, if configuration work must be done, or if the client is browsing the available message stores.
-#define MAPI_MULTITHREAD_NOTIFICATIONS MAPI_MULTITHREAD_NOTIFICATIONS // MAPI should generate notifications using a thread dedicated to notification handling rather than the first thread used to call <om mapi.MAPIInitialize>.
-#define MAPI_NT_SERVICE MAPI_NT_SERVICE // The caller is running as a Windows NT service. Callers that are not running as a Windows NT service should not set this flag; callers that are running as a service must set this flag.
-#define MAPI_PASSWORD_UI MAPI_PASSWORD_UI // A dialog box should be displayed to prompt the user for the profile password. MAPI_PASSWORD_UI cannot be set if MAPI_LOGON_UI is set because the calling client can only present one of the two dialog boxes. This dialog box does not allow the profile name to be changed; the lpszProfileName parameter must be non-NULL.
-#define MAPI_SERVICE_UI_ALWAYS MAPI_SERVICE_UI_ALWAYS // MAPILogonEx should display a configuration dialog box for each message service in the profile. The dialog boxes are displayed after the profile has been chosen but before any message service is logged on. The MAPI common dialog box for logon also contains a check box that requests the same operation.
-#define MAPI_TIMEOUT_SHORT MAPI_TIMEOUT_SHORT // The logon should fail if blocked for more than a few seconds.
-#define MAPI_UNICODE MAPI_UNICODE // The passed-in strings are in Unicode format. If the MAPI_UNICODE flag is not set, the strings are in ANSI format.
-#define MAPI_USE_DEFAULT MAPI_USE_DEFAULT // The messaging subsystem should substitute the profile name of the default profile for the lpszProfileName parameter. The MAPI_EXPLICIT_PROFILE flag is ignored unless lpszProfileName is NULL or empty.
-#define MAPI_BEST_ACCESS MAPI_BEST_ACCESS
-#define MAPI_MODIFY MAPI_MODIFY
+%constant long MAPI_DIALOG = MAPI_DIALOG;
+%constant long MAPI_MOVE = MAPI_MOVE; // Perform a move operation instead of a copy.
+%constant long MAPI_NOREPLACE = MAPI_NOREPLACE; // Existing objects in the destination object should not be overwritten.
+%constant long MAPI_ASSOCIATED = MAPI_ASSOCIATED; // The container's associated contents table should be returned rather than the standard contents table. This flag is used only with folders. The messages that are included in the associated contents table were created with the MAPI_ASSOCIATED flag set in the call to IMAPIFolder::CreateMessage. Clients typically use the associated contents table to retrieve forms and views.
+%constant long MAPI_APP_PROFILE = MAPI_APP_PROFILE; // Include "app" profiles in the profile table. If this flag is not set, "app" profiles are not included. This flag may not be recognized or supported in all MAPI implementations.
+%constant long MAPI_ALLOW_OTHERS = MAPI_ALLOW_OTHERS; // The shared session should be returned, allowing subsequent clients to acquire the session without providing any user credentials.
+%constant long MAPI_EXPLICIT_PROFILE = MAPI_EXPLICIT_PROFILE; // The default profile should not be used, and the user should be required to supply a profile.
+%constant long MAPI_EXTENDED = MAPI_EXTENDED; // Log on with extended capabilities. This flag should always be set. The older MAPILogon function is no longer available.
+%constant long MAPI_FORCE_DOWNLOAD = MAPI_FORCE_DOWNLOAD; // An attempt should be made to download all of the user's messages before returning. If the MAPI_FORCE_DOWNLOAD flag is not set, messages can be downloaded in the background after the call to MAPILogonEx returns.
+%constant long MAPI_LOGON_UI = MAPI_LOGON_UI; // A dialog box should be displayed to prompt the user for logon information if required. When the MAPI_LOGON_UI flag is not set, the calling client does not display a logon dialog box and returns an error value if the user is not logged on. MAPI_LOGON_UI and MAPI_PASSWORD_UI are mutually exclusive.
+%constant long MAPI_NEW_SESSION = MAPI_NEW_SESSION; // An attempt should be made to create a new MAPI session rather than acquire the shared session. If the MAPI_NEW_SESSION flag is not set, MAPILogonEx uses an existing shared session even if the lpszprofileName parameter is not NULL.
+%constant long MAPI_NO_MAIL = MAPI_NO_MAIL; // MAPI should not inform the MAPI spooler of the session's existence. The result is that no messages can be sent or received within the session except through a tightly coupled store and transport pair. A calling client sets this flag if it is acting as an agent, if configuration work must be done, or if the client is browsing the available message stores.
+%constant long MAPI_MULTITHREAD_NOTIFICATIONS = MAPI_MULTITHREAD_NOTIFICATIONS; // MAPI should generate notifications using a thread dedicated to notification handling rather than the first thread used to call <om mapi.MAPIInitialize>.
+%constant long MAPI_NT_SERVICE = MAPI_NT_SERVICE; // The caller is running as a Windows NT service. Callers that are not running as a Windows NT service should not set this flag; callers that are running as a service must set this flag.
+%constant long MAPI_PASSWORD_UI = MAPI_PASSWORD_UI; // A dialog box should be displayed to prompt the user for the profile password. MAPI_PASSWORD_UI cannot be set if MAPI_LOGON_UI is set because the calling client can only present one of the two dialog boxes. This dialog box does not allow the profile name to be changed; the lpszProfileName parameter must be non-NULL.
+%constant long MAPI_SERVICE_UI_ALWAYS = MAPI_SERVICE_UI_ALWAYS; // MAPILogonEx should display a configuration dialog box for each message service in the profile. The dialog boxes are displayed after the profile has been chosen but before any message service is logged on. The MAPI common dialog box for logon also contains a check box that requests the same operation.
+%constant long MAPI_TIMEOUT_SHORT = MAPI_TIMEOUT_SHORT; // The logon should fail if blocked for more than a few seconds.
+%constant long MAPI_UNICODE = MAPI_UNICODE; // The passed-in strings are in Unicode format. If the MAPI_UNICODE flag is not set, the strings are in ANSI format.
+%constant long MAPI_USE_DEFAULT = MAPI_USE_DEFAULT; // The messaging subsystem should substitute the profile name of the default profile for the lpszProfileName parameter. The MAPI_EXPLICIT_PROFILE flag is ignored unless lpszProfileName is NULL or empty.
+%constant long MAPI_BEST_ACCESS = MAPI_BEST_ACCESS;
+%constant long MAPI_MODIFY = MAPI_MODIFY;
 
-#define	LOGOFF_NO_WAIT LOGOFF_NO_WAIT
-#define	LOGOFF_ORDERLY LOGOFF_ORDERLY
-#define	LOGOFF_PURGE LOGOFF_PURGE
-#define LOGOFF_ABORT LOGOFF_ABORT
-#define LOGOFF_QUIET LOGOFF_QUIET
-#define LOGOFF_COMPLETE LOGOFF_COMPLETE
-#define	LOGOFF_INBOUND LOGOFF_INBOUND
-#define LOGOFF_OUTBOUND LOGOFF_OUTBOUND
-#define LOGOFF_OUTBOUND_QUEUE LOGOFF_OUTBOUND_QUEUE
+%constant long LOGOFF_NO_WAIT = LOGOFF_NO_WAIT;
+%constant long LOGOFF_ORDERLY = LOGOFF_ORDERLY;
+%constant long LOGOFF_PURGE = LOGOFF_PURGE;
+%constant long LOGOFF_ABORT = LOGOFF_ABORT;
+%constant long LOGOFF_QUIET = LOGOFF_QUIET;
+%constant long LOGOFF_COMPLETE = LOGOFF_COMPLETE;
+%constant long LOGOFF_INBOUND = LOGOFF_INBOUND;
+%constant long LOGOFF_OUTBOUND = LOGOFF_OUTBOUND;
+%constant long LOGOFF_OUTBOUND_QUEUE = LOGOFF_OUTBOUND_QUEUE;
 
-#define MAPI_DEFERRED_ERRORS MAPI_DEFERRED_ERRORS // Allows a method to return successfully, possibly before the changes have been fully committed.
-#define MAPI_INIT_VERSION MAPI_INIT_VERSION
+%constant long MAPI_DEFERRED_ERRORS = MAPI_DEFERRED_ERRORS; // Allows a method to return successfully, possibly before the changes have been fully committed.
+%constant long MAPI_INIT_VERSION = MAPI_INIT_VERSION;
 
-#define MDB_NO_DIALOG MDB_NO_DIALOG // Prevents the display of logon dialog boxes. If this flag is set, and OpenMsgStore does not have enough configuration information to open the message store without the user's help, it returns MAPI_E_LOGON_FAILED. If this flag is not set, the message store provider can prompt the user to correct a name or password, to insert a disk, or to perform other actions necessary to establish connection to the message store.
-#define MDB_NO_MAIL MDB_NO_MAIL // The message store should not be used for sending or receiving mail. When this flag is set, MAPI does not notify the MAPI spooler that this message store is being opened.
-#define MDB_TEMPORARY MDB_TEMPORARY // Instructs MAPI that the message store is not permanent and should not be added to the message store table. This flag is used to log on the message store so that information can be retrieved programmatically from the profile section.
-#define MDB_WRITE MDB_WRITE // Requests read/write access to the message store.
+%constant long MDB_NO_DIALOG = MDB_NO_DIALOG; // Prevents the display of logon dialog boxes. If this flag is set, and OpenMsgStore does not have enough configuration information to open the message store without the user's help, it returns MAPI_E_LOGON_FAILED. If this flag is not set, the message store provider can prompt the user to correct a name or password, to insert a disk, or to perform other actions necessary to establish connection to the message store.
+%constant long MDB_NO_MAIL = MDB_NO_MAIL; // The message store should not be used for sending or receiving mail. When this flag is set, MAPI does not notify the MAPI spooler that this message store is being opened.
+%constant long MDB_TEMPORARY = MDB_TEMPORARY; // Instructs MAPI that the message store is not permanent and should not be added to the message store table. This flag is used to log on the message store so that information can be retrieved programmatically from the profile section.
+%constant long MDB_WRITE = MDB_WRITE; // Requests read/write access to the message store.
 
-#define OPEN_IF_EXISTS OPEN_IF_EXISTS // Does not fail if the specified folder already exists.
-#define RTF_SYNC_BODY_CHANGED RTF_SYNC_BODY_CHANGED // The plain text version of the message has changed.
-#define RTF_SYNC_RTF_CHANGED RTF_SYNC_RTF_CHANGED // The RTF version of the message has changed.
+%constant long OPEN_IF_EXISTS = OPEN_IF_EXISTS; // Does not fail if the specified folder already exists.
+%constant long RTF_SYNC_BODY_CHANGED = RTF_SYNC_BODY_CHANGED; // The plain text version of the message has changed.
+%constant long RTF_SYNC_RTF_CHANGED = RTF_SYNC_RTF_CHANGED; // The RTF version of the message has changed.
 
-#define DEL_FOLDERS DEL_FOLDERS // All subfolders of the subfolder pointed to by lpEntryID should be deleted.
-#define DEL_MESSAGES DEL_MESSAGES // All messages in the subfolder pointed to by lpEntryID should be deleted.
-#define FOLDER_DIALOG FOLDER_DIALOG // A progress indicator should be displayed while the operation proceeds.
-#define MESSAGE_DIALOG MESSAGE_DIALOG // Displays a progress indicator as the operation proceeds.
-#define SHOW_SOFT_DELETES ((ULONG) 0x00000002) // Shows items that are currently marked as soft deleted.
-#define DELETE_HARD_DELETE ((ULONG) 0x00000010) // Permanently removes all messages, including soft-deleted ones.
+%constant long DEL_FOLDERS = DEL_FOLDERS; // All subfolders of the subfolder pointed to by lpEntryID should be deleted.
+%constant long DEL_MESSAGES = DEL_MESSAGES; // All messages in the subfolder pointed to by lpEntryID should be deleted.
+%constant long FOLDER_DIALOG = FOLDER_DIALOG; // A progress indicator should be displayed while the operation proceeds.
+%constant long MESSAGE_DIALOG = MESSAGE_DIALOG; // Displays a progress indicator as the operation proceeds.
+%constant long SHOW_SOFT_DELETES = ((ULONG) 0x00000002); // Shows items that are currently marked as soft deleted.
+%constant long DELETE_HARD_DELETE = ((ULONG) 0x00000010); // Permanently removes all messages, including soft-deleted ones.
 
-#define MAPI_CREATE MAPI_CREATE // The object will be created if necessary.
-#define MAPI_E_CALL_FAILED MAPI_E_CALL_FAILED
-#define MAPI_E_NOT_ENOUGH_MEMORY MAPI_E_NOT_ENOUGH_MEMORY
-#define MAPI_E_INVALID_PARAMETER MAPI_E_INVALID_PARAMETER
-#define MAPI_E_INTERFACE_NOT_SUPPORTED MAPI_E_INTERFACE_NOT_SUPPORTED
-#define MAPI_E_NO_ACCESS MAPI_E_NO_ACCESS
+%constant long MAPI_CREATE = MAPI_CREATE; // The object will be created if necessary.
+%constant long MAPI_E_CALL_FAILED = MAPI_E_CALL_FAILED;
+%constant long MAPI_E_NOT_ENOUGH_MEMORY = MAPI_E_NOT_ENOUGH_MEMORY;
+%constant long MAPI_E_INVALID_PARAMETER = MAPI_E_INVALID_PARAMETER;
+%constant long MAPI_E_INTERFACE_NOT_SUPPORTED = MAPI_E_INTERFACE_NOT_SUPPORTED;
+%constant long MAPI_E_NO_ACCESS = MAPI_E_NO_ACCESS;
 
-#define MAPI_E_NO_SUPPORT MAPI_E_NO_SUPPORT
-#define	MAPI_E_BAD_CHARWIDTH MAPI_E_BAD_CHARWIDTH
-#define MAPI_E_STRING_TOO_LONG MAPI_E_STRING_TOO_LONG
-#define MAPI_E_UNKNOWN_FLAGS MAPI_E_UNKNOWN_FLAGS
-#define MAPI_E_INVALID_ENTRYID MAPI_E_INVALID_ENTRYID
-#define MAPI_E_INVALID_OBJECT MAPI_E_INVALID_OBJECT
-#define MAPI_E_OBJECT_CHANGED MAPI_E_OBJECT_CHANGED
-#define MAPI_E_OBJECT_DELETED MAPI_E_OBJECT_DELETED
-#define MAPI_E_BUSY MAPI_E_BUSY
-#define MAPI_E_NOT_ENOUGH_DISK MAPI_E_NOT_ENOUGH_DISK
-#define MAPI_E_NOT_ENOUGH_RESOURCES MAPI_E_NOT_ENOUGH_RESOURCES
-#define MAPI_E_NOT_FOUND MAPI_E_NOT_FOUND
-#define MAPI_E_VERSION MAPI_E_VERSION
-#define MAPI_E_LOGON_FAILED MAPI_E_LOGON_FAILED
-#define MAPI_E_SESSION_LIMIT MAPI_E_SESSION_LIMIT
-#define MAPI_E_USER_CANCEL MAPI_E_USER_CANCEL
-#define MAPI_E_UNABLE_TO_ABORT MAPI_E_UNABLE_TO_ABORT
-#define MAPI_E_NETWORK_ERROR MAPI_E_NETWORK_ERROR
-#define MAPI_E_DISK_ERROR MAPI_E_DISK_ERROR
-#define MAPI_E_TOO_COMPLEX MAPI_E_TOO_COMPLEX
-#define MAPI_E_BAD_COLUMN MAPI_E_BAD_COLUMN
-#define MAPI_E_EXTENDED_ERROR MAPI_E_EXTENDED_ERROR
-#define MAPI_E_COMPUTED MAPI_E_COMPUTED
-#define MAPI_E_CORRUPT_DATA MAPI_E_CORRUPT_DATA
-#define MAPI_E_UNCONFIGURED MAPI_E_UNCONFIGURED
-#define MAPI_E_FAILONEPROVIDER MAPI_E_FAILONEPROVIDER
-#define MAPI_E_UNKNOWN_CPID MAPI_E_UNKNOWN_CPID
-#define MAPI_E_UNKNOWN_LCID MAPI_E_UNKNOWN_LCID
+%constant long MAPI_E_NO_SUPPORT = MAPI_E_NO_SUPPORT;
+%constant long MAPI_E_BAD_CHARWIDTH = MAPI_E_BAD_CHARWIDTH;
+%constant long MAPI_E_STRING_TOO_LONG = MAPI_E_STRING_TOO_LONG;
+%constant long MAPI_E_UNKNOWN_FLAGS = MAPI_E_UNKNOWN_FLAGS;
+%constant long MAPI_E_INVALID_ENTRYID = MAPI_E_INVALID_ENTRYID;
+%constant long MAPI_E_INVALID_OBJECT = MAPI_E_INVALID_OBJECT;
+%constant long MAPI_E_OBJECT_CHANGED = MAPI_E_OBJECT_CHANGED;
+%constant long MAPI_E_OBJECT_DELETED = MAPI_E_OBJECT_DELETED;
+%constant long MAPI_E_BUSY = MAPI_E_BUSY;
+%constant long MAPI_E_NOT_ENOUGH_DISK = MAPI_E_NOT_ENOUGH_DISK;
+%constant long MAPI_E_NOT_ENOUGH_RESOURCES = MAPI_E_NOT_ENOUGH_RESOURCES;
+%constant long MAPI_E_NOT_FOUND = MAPI_E_NOT_FOUND;
+%constant long MAPI_E_VERSION = MAPI_E_VERSION;
+%constant long MAPI_E_LOGON_FAILED = MAPI_E_LOGON_FAILED;
+%constant long MAPI_E_SESSION_LIMIT = MAPI_E_SESSION_LIMIT;
+%constant long MAPI_E_USER_CANCEL = MAPI_E_USER_CANCEL;
+%constant long MAPI_E_UNABLE_TO_ABORT = MAPI_E_UNABLE_TO_ABORT;
+%constant long MAPI_E_NETWORK_ERROR = MAPI_E_NETWORK_ERROR;
+%constant long MAPI_E_DISK_ERROR = MAPI_E_DISK_ERROR;
+%constant long MAPI_E_TOO_COMPLEX = MAPI_E_TOO_COMPLEX;
+%constant long MAPI_E_BAD_COLUMN = MAPI_E_BAD_COLUMN;
+%constant long MAPI_E_EXTENDED_ERROR = MAPI_E_EXTENDED_ERROR;
+%constant long MAPI_E_COMPUTED = MAPI_E_COMPUTED;
+%constant long MAPI_E_CORRUPT_DATA = MAPI_E_CORRUPT_DATA;
+%constant long MAPI_E_UNCONFIGURED = MAPI_E_UNCONFIGURED;
+%constant long MAPI_E_FAILONEPROVIDER = MAPI_E_FAILONEPROVIDER;
+%constant long MAPI_E_UNKNOWN_CPID = MAPI_E_UNKNOWN_CPID;
+%constant long MAPI_E_UNKNOWN_LCID = MAPI_E_UNKNOWN_LCID;
 
 /* IMAPIAdviseSink Interface */
 
-#define fnevCriticalError fnevCriticalError
-#define fnevNewMail fnevNewMail
-#define fnevObjectCreated fnevObjectCreated
-#define fnevObjectDeleted fnevObjectDeleted
-#define fnevObjectModified fnevObjectModified
-#define fnevObjectMoved fnevObjectMoved
-#define fnevObjectCopied fnevObjectCopied
-#define fnevSearchComplete fnevSearchComplete
-#define fnevTableModified fnevTableModified
-#define fnevStatusObjectModified fnevStatusObjectModified
-#define fnevReservedForMapi fnevReservedForMapi
-#define fnevExtended fnevExtended
+%constant long fnevCriticalError = fnevCriticalError;
+%constant long fnevNewMail = fnevNewMail;
+%constant long fnevObjectCreated = fnevObjectCreated;
+%constant long fnevObjectDeleted = fnevObjectDeleted;
+%constant long fnevObjectModified = fnevObjectModified;
+%constant long fnevObjectMoved = fnevObjectMoved;
+%constant long fnevObjectCopied = fnevObjectCopied;
+%constant long fnevSearchComplete = fnevSearchComplete;
+%constant long fnevTableModified = fnevTableModified;
+%constant long fnevStatusObjectModified = fnevStatusObjectModified;
+%constant long fnevReservedForMapi = fnevReservedForMapi;
+%constant long fnevExtended = fnevExtended;
 
 /* TABLE_NOTIFICATION event types passed in ulTableEvent */
 
-#define TABLE_CHANGED TABLE_CHANGED
-#define TABLE_ERROR TABLE_ERROR
-#define TABLE_ROW_ADDED TABLE_ROW_ADDED
-#define TABLE_ROW_DELETED TABLE_ROW_DELETED
-#define TABLE_ROW_MODIFIED TABLE_ROW_MODIFIED
-#define TABLE_SORT_DONE TABLE_SORT_DONE
-#define TABLE_RESTRICT_DONE TABLE_RESTRICT_DONE
-#define TABLE_SETCOL_DONE TABLE_SETCOL_DONE
-#define TABLE_RELOAD TABLE_RELOAD
+%constant long TABLE_CHANGED = TABLE_CHANGED;
+%constant long TABLE_ERROR = TABLE_ERROR;
+%constant long TABLE_ROW_ADDED = TABLE_ROW_ADDED;
+%constant long TABLE_ROW_DELETED = TABLE_ROW_DELETED;
+%constant long TABLE_ROW_MODIFIED = TABLE_ROW_MODIFIED;
+%constant long TABLE_SORT_DONE = TABLE_SORT_DONE;
+%constant long TABLE_RESTRICT_DONE = TABLE_RESTRICT_DONE;
+%constant long TABLE_SETCOL_DONE = TABLE_SETCOL_DONE;
+%constant long TABLE_RELOAD = TABLE_RELOAD;
 
 /* Object type */
 
-#define MAPI_STORE MAPI_STORE
-#define MAPI_ADDRBOOK MAPI_ADDRBOOK
-#define MAPI_FOLDER MAPI_FOLDER
-#define MAPI_ABCONT MAPI_ABCONT
-#define MAPI_MESSAGE MAPI_MESSAGE
-#define MAPI_MAILUSER MAPI_MAILUSER
-#define MAPI_ATTACH MAPI_ATTACH
-#define MAPI_DISTLIST MAPI_DISTLIST
-#define MAPI_PROFSECT MAPI_PROFSECT
-#define MAPI_STATUS MAPI_STATUS
-#define MAPI_SESSION MAPI_SESSION
-#define MAPI_FORMINFO MAPI_FORMINFO
+%constant long MAPI_STORE = MAPI_STORE;
+%constant long MAPI_ADDRBOOK = MAPI_ADDRBOOK;
+%constant long MAPI_FOLDER = MAPI_FOLDER;
+%constant long MAPI_ABCONT = MAPI_ABCONT;
+%constant long MAPI_MESSAGE = MAPI_MESSAGE;
+%constant long MAPI_MAILUSER = MAPI_MAILUSER;
+%constant long MAPI_ATTACH = MAPI_ATTACH;
+%constant long MAPI_DISTLIST = MAPI_DISTLIST;
+%constant long MAPI_PROFSECT = MAPI_PROFSECT;
+%constant long MAPI_STATUS = MAPI_STATUS;
+%constant long MAPI_SESSION = MAPI_SESSION;
+%constant long MAPI_FORMINFO = MAPI_FORMINFO;
 
 /* Flavors of E_ACCESSDENIED, used at logon */
 
-#define MAPI_E_PASSWORD_CHANGE_REQUIRED MAPI_E_PASSWORD_CHANGE_REQUIRED
-#define MAPI_E_PASSWORD_EXPIRED MAPI_E_PASSWORD_EXPIRED
-#define MAPI_E_INVALID_WORKSTATION_ACCOUNT MAPI_E_INVALID_WORKSTATION_ACCOUNT
-#define MAPI_E_INVALID_ACCESS_TIME MAPI_E_INVALID_ACCESS_TIME
-#define MAPI_E_ACCOUNT_DISABLED MAPI_E_ACCOUNT_DISABLED
+%constant long MAPI_E_PASSWORD_CHANGE_REQUIRED = MAPI_E_PASSWORD_CHANGE_REQUIRED;
+%constant long MAPI_E_PASSWORD_EXPIRED = MAPI_E_PASSWORD_EXPIRED;
+%constant long MAPI_E_INVALID_WORKSTATION_ACCOUNT = MAPI_E_INVALID_WORKSTATION_ACCOUNT;
+%constant long MAPI_E_INVALID_ACCESS_TIME = MAPI_E_INVALID_ACCESS_TIME;
+%constant long MAPI_E_ACCOUNT_DISABLED = MAPI_E_ACCOUNT_DISABLED;
 
 /* MAPI base function and status object specific errors and warnings */
 
-#define MAPI_E_END_OF_SESSION MAPI_E_END_OF_SESSION
-#define MAPI_E_UNKNOWN_ENTRYID MAPI_E_UNKNOWN_ENTRYID
-#define MAPI_E_MISSING_REQUIRED_COLUMN MAPI_E_MISSING_REQUIRED_COLUMN
-#define MAPI_W_NO_SERVICE MAPI_W_NO_SERVICE
+%constant long MAPI_E_END_OF_SESSION = MAPI_E_END_OF_SESSION;
+%constant long MAPI_E_UNKNOWN_ENTRYID = MAPI_E_UNKNOWN_ENTRYID;
+%constant long MAPI_E_MISSING_REQUIRED_COLUMN = MAPI_E_MISSING_REQUIRED_COLUMN;
+%constant long MAPI_W_NO_SERVICE = MAPI_W_NO_SERVICE;
 
 /* Property specific errors and warnings */
 
-#define MAPI_E_BAD_VALUE MAPI_E_BAD_VALUE
-#define MAPI_E_INVALID_TYPE MAPI_E_INVALID_TYPE
-#define MAPI_E_TYPE_NO_SUPPORT MAPI_E_TYPE_NO_SUPPORT
-#define MAPI_E_UNEXPECTED_TYPE MAPI_E_UNEXPECTED_TYPE
-#define MAPI_E_TOO_BIG MAPI_E_TOO_BIG
-#define MAPI_E_DECLINE_COPY MAPI_E_DECLINE_COPY
-#define MAPI_E_UNEXPECTED_ID MAPI_E_UNEXPECTED_ID
+%constant long MAPI_E_BAD_VALUE = MAPI_E_BAD_VALUE;
+%constant long MAPI_E_INVALID_TYPE = MAPI_E_INVALID_TYPE;
+%constant long MAPI_E_TYPE_NO_SUPPORT = MAPI_E_TYPE_NO_SUPPORT;
+%constant long MAPI_E_UNEXPECTED_TYPE = MAPI_E_UNEXPECTED_TYPE;
+%constant long MAPI_E_TOO_BIG = MAPI_E_TOO_BIG;
+%constant long MAPI_E_DECLINE_COPY = MAPI_E_DECLINE_COPY;
+%constant long MAPI_E_UNEXPECTED_ID = MAPI_E_UNEXPECTED_ID;
 
-#define MAPI_W_ERRORS_RETURNED MAPI_W_ERRORS_RETURNED
+%constant long MAPI_W_ERRORS_RETURNED = MAPI_W_ERRORS_RETURNED;
 
 /* Table specific errors and warnings */
 
-#define MAPI_E_UNABLE_TO_COMPLETE MAPI_E_UNABLE_TO_COMPLETE
-#define MAPI_E_TIMEOUT MAPI_E_TIMEOUT
-#define MAPI_E_TABLE_EMPTY MAPI_E_TABLE_EMPTY
-#define MAPI_E_TABLE_TOO_BIG MAPI_E_TABLE_TOO_BIG
+%constant long MAPI_E_UNABLE_TO_COMPLETE = MAPI_E_UNABLE_TO_COMPLETE;
+%constant long MAPI_E_TIMEOUT = MAPI_E_TIMEOUT;
+%constant long MAPI_E_TABLE_EMPTY = MAPI_E_TABLE_EMPTY;
+%constant long MAPI_E_TABLE_TOO_BIG = MAPI_E_TABLE_TOO_BIG;
 
-#define MAPI_E_INVALID_BOOKMARK MAPI_E_INVALID_BOOKMARK
+%constant long MAPI_E_INVALID_BOOKMARK = MAPI_E_INVALID_BOOKMARK;
 
-#define MAPI_W_POSITION_CHANGED MAPI_W_POSITION_CHANGED
-#define MAPI_W_APPROX_COUNT MAPI_W_APPROX_COUNT
+%constant long MAPI_W_POSITION_CHANGED = MAPI_W_POSITION_CHANGED;
+%constant long MAPI_W_APPROX_COUNT = MAPI_W_APPROX_COUNT;
 
 /* Transport specific errors and warnings */
 
-#define MAPI_E_WAIT MAPI_E_WAIT
-#define MAPI_E_CANCEL MAPI_E_CANCEL
-#define MAPI_E_NOT_ME MAPI_E_NOT_ME
+%constant long MAPI_E_WAIT = MAPI_E_WAIT;
+%constant long MAPI_E_CANCEL = MAPI_E_CANCEL;
+%constant long MAPI_E_NOT_ME = MAPI_E_NOT_ME;
 
-#define MAPI_W_CANCEL_MESSAGE MAPI_W_CANCEL_MESSAGE
+%constant long MAPI_W_CANCEL_MESSAGE = MAPI_W_CANCEL_MESSAGE;
 
 /* Message Store, Folder, and Message specific errors and warnings */
 
-#define MAPI_E_CORRUPT_STORE MAPI_E_CORRUPT_STORE
-#define MAPI_E_NOT_IN_QUEUE MAPI_E_NOT_IN_QUEUE
-#define MAPI_E_NO_SUPPRESS MAPI_E_NO_SUPPRESS
-#define MAPI_E_COLLISION MAPI_E_COLLISION
-#define MAPI_E_NOT_INITIALIZED MAPI_E_NOT_INITIALIZED
-#define MAPI_E_NON_STANDARD MAPI_E_NON_STANDARD
-#define MAPI_E_NO_RECIPIENTS MAPI_E_NO_RECIPIENTS
-#define MAPI_E_SUBMITTED MAPI_E_SUBMITTED
-#define MAPI_E_HAS_FOLDERS MAPI_E_HAS_FOLDERS
-#define MAPI_E_HAS_MESSAGES MAPI_E_HAS_MESSAGES
-#define MAPI_E_FOLDER_CYCLE MAPI_E_FOLDER_CYCLE
+%constant long MAPI_E_CORRUPT_STORE = MAPI_E_CORRUPT_STORE;
+%constant long MAPI_E_NOT_IN_QUEUE = MAPI_E_NOT_IN_QUEUE;
+%constant long MAPI_E_NO_SUPPRESS = MAPI_E_NO_SUPPRESS;
+%constant long MAPI_E_COLLISION = MAPI_E_COLLISION;
+%constant long MAPI_E_NOT_INITIALIZED = MAPI_E_NOT_INITIALIZED;
+%constant long MAPI_E_NON_STANDARD = MAPI_E_NON_STANDARD;
+%constant long MAPI_E_NO_RECIPIENTS = MAPI_E_NO_RECIPIENTS;
+%constant long MAPI_E_SUBMITTED = MAPI_E_SUBMITTED;
+%constant long MAPI_E_HAS_FOLDERS = MAPI_E_HAS_FOLDERS;
+%constant long MAPI_E_HAS_MESSAGES = MAPI_E_HAS_MESSAGES;
+%constant long MAPI_E_FOLDER_CYCLE = MAPI_E_FOLDER_CYCLE;
 
-#define MAPI_W_PARTIAL_COMPLETION MAPI_W_PARTIAL_COMPLETION
+%constant long MAPI_W_PARTIAL_COMPLETION = MAPI_W_PARTIAL_COMPLETION;
 
 /* Address Book specific errors and warnings */
 
-#define MAPI_E_AMBIGUOUS_RECIP MAPI_E_AMBIGUOUS_RECIP
+%constant long MAPI_E_AMBIGUOUS_RECIP = MAPI_E_AMBIGUOUS_RECIP;
 
-#define MODRECIP_ADD MODRECIP_ADD // The recipients should be added to the recipient list.
+%constant long MODRECIP_ADD = MODRECIP_ADD; // The recipients should be added to the recipient list.
 
-#define MODRECIP_MODIFY MODRECIP_MODIFY // The recipients should replace existing recipients. All of the existing properties are replaced by those in the corresponding ADRENTRY structure.
+%constant long MODRECIP_MODIFY = MODRECIP_MODIFY; // The recipients should replace existing recipients. All of the existing properties are replaced by those in the corresponding ADRENTRY structure.
 
-#define MODRECIP_REMOVE MODRECIP_REMOVE // Existing recipients should be removed from the recipient list using as an index the PR_ROWID property included in the property value array of each recipient entry in the mods parameter.
+%constant long MODRECIP_REMOVE = MODRECIP_REMOVE; // Existing recipients should be removed from the recipient list using as an index the PR_ROWID property included in the property value array of each recipient entry in the mods parameter.
 
-#define MAPI_TO MAPI_TO // The recipient is a primary (To) recipient. Clients are required to handle primary recipients; all other types are optional.
+%constant long MAPI_TO = MAPI_TO; // The recipient is a primary (To) recipient. Clients are required to handle primary recipients; all other types are optional.
 
-#define MAPI_CC MAPI_CC // The recipient is a carbon copy (CC) recipient, a recipient that receives a message in addition to the primary recipients.
+%constant long MAPI_CC = MAPI_CC; // The recipient is a carbon copy (CC) recipient, a recipient that receives a message in addition to the primary recipients.
 
-#define MAPI_BCC MAPI_BCC // The recipient is a blind carbon copy (BCC) recipient. Primary and carbon copy recipients are unaware of the existence of BCC recipients.
+%constant long MAPI_BCC = MAPI_BCC; // The recipient is a blind carbon copy (BCC) recipient. Primary and carbon copy recipients are unaware of the existence of BCC recipients.
 
-#define MAPI_P1 MAPI_P1 // The recipient did not successfully receive the message on the previous attempt. This is a resend of an earlier transmission.
+%constant long MAPI_P1 = MAPI_P1; // The recipient did not successfully receive the message on the previous attempt. This is a resend of an earlier transmission.
 
-#define MAPI_SUBMITTED MAPI_SUBMITTED // The recipient has already received the message and does not need to receive it again. This is a resend of an earlier transmission. This flag is set in conjunction with the MAPI_TO, MAPI_CC, and MAPI_BCC values.
+%constant long MAPI_SUBMITTED = MAPI_SUBMITTED; // The recipient has already received the message and does not need to receive it again. This is a resend of an earlier transmission. This flag is set in conjunction with the MAPI_TO, MAPI_CC, and MAPI_BCC values.
 
-#define MAPI_DEFAULT_SERVICES MAPI_DEFAULT_SERVICES // MAPI should populate the new profile with the message services that are included in the [Default Services] section of the MAPISVC.INF file.
+%constant long MAPI_DEFAULT_SERVICES = MAPI_DEFAULT_SERVICES; // MAPI should populate the new profile with the message services that are included in the [Default Services] section of the MAPISVC.INF file.
 
-#define MAPI_NO_IDS MAPI_NO_IDS // Requests that only names stored as Unicode strings be returned.
+%constant long MAPI_NO_IDS = MAPI_NO_IDS; // Requests that only names stored as Unicode strings be returned.
 
-#define MAPI_NO_STRINGS MAPI_NO_STRINGS // Requests that only names stored as numeric identifiers be returned.
+%constant long MAPI_NO_STRINGS = MAPI_NO_STRINGS; // Requests that only names stored as numeric identifiers be returned.
 
 // #define MSG_SERVICE_UI_READ_ONLY MSG_SERVICE_UI_READ_ONLY // The message service should display its configuration property sheet but not enable the user to change it. Most message services ignore this flag.
 
-#define SERVICE_UI_ALLOWED SERVICE_UI_ALLOWED // The message service should display its configuration property sheet only if the service is not completely configured.
+%constant long SERVICE_UI_ALLOWED = SERVICE_UI_ALLOWED; // The message service should display its configuration property sheet only if the service is not completely configured.
 
-#define SERVICE_UI_ALWAYS SERVICE_UI_ALWAYS // The message service must always display its configuration property sheet. If SERVICE_UI_ALWAYS is not set, a configuration property sheet can still be displayed if SERVICE_UI_ALLOWED is set and valid configuration information is not available from the property value array in the lpProps parameter. Either SERVICE_UI_ALLOWED or SERVICE_UI_ALWAYS must be set for a property sheet to be displayed.
+%constant long SERVICE_UI_ALWAYS = SERVICE_UI_ALWAYS; // The message service must always display its configuration property sheet. If SERVICE_UI_ALWAYS is not set, a configuration property sheet can still be displayed if SERVICE_UI_ALLOWED is set and valid configuration information is not available from the property value array in the lpProps parameter. Either SERVICE_UI_ALLOWED or SERVICE_UI_ALWAYS must be set for a property sheet to be displayed.
 
-#define AB_NO_DIALOG AB_NO_DIALOG
+%constant long AB_NO_DIALOG = AB_NO_DIALOG;
 
-#define BOOKMARK_BEGINNING BOOKMARK_BEGINNING // Starts the seek operation from the beginning of the table.
-#define BOOKMARK_CURRENT BOOKMARK_CURRENT // Starts the seek operation from the row in the table where the cursor is located.
-#define BOOKMARK_END BOOKMARK_END // Starts the seek operation from the end of the table.
+%constant long BOOKMARK_BEGINNING = BOOKMARK_BEGINNING; // Starts the seek operation from the beginning of the table.
+%constant long BOOKMARK_CURRENT = BOOKMARK_CURRENT; // Starts the seek operation from the row in the table where the cursor is located.
+%constant long BOOKMARK_END = BOOKMARK_END; // Starts the seek operation from the end of the table.
 
-#define TBL_ASYNC TBL_ASYNC // Starts the operation asynchronously and returns before the operation completes.
+%constant long TBL_ASYNC = TBL_ASYNC; // Starts the operation asynchronously and returns before the operation completes.
 
-#define TBL_BATCH TBL_BATCH // Defers evaluation of the filter until the data in the table is required.
+%constant long TBL_BATCH = TBL_BATCH; // Defers evaluation of the filter until the data in the table is required.
 
-#define RES_AND RES_AND // SRestriction structure describes an AND restriction, which applies a bitwise AND operation to a restriction.
+%constant long RES_AND = RES_AND; // SRestriction structure describes an AND restriction, which applies a bitwise AND operation to a restriction.
 
-#define RES_BITMASK RES_BITMASK // SRestriction structure describes a bitmask restriction, which applies a bitmask to a property value.
+%constant long RES_BITMASK = RES_BITMASK; // SRestriction structure describes a bitmask restriction, which applies a bitmask to a property value.
 
-#define RES_COMMENT RES_COMMENT // SRestriction structure describes a comment restriction, which associates a comment with a restriction.
+%constant long RES_COMMENT = RES_COMMENT; // SRestriction structure describes a comment restriction, which associates a comment with a restriction.
 
-#define RES_COMPAREPROPS RES_COMPAREPROPS // SRestriction structure describes a compare properties restriction, which compares two property values.
+%constant long RES_COMPAREPROPS = RES_COMPAREPROPS; // SRestriction structure describes a compare properties restriction, which compares two property values.
 
-#define RES_CONTENT RES_CONTENT // SRestriction structure describes a content restriction, which searches a property value for specific content.
+%constant long RES_CONTENT = RES_CONTENT; // SRestriction structure describes a content restriction, which searches a property value for specific content.
 
-#define RES_EXIST RES_EXIST // SRestriction structure describes an exist restriction, which determines if a property is supported.
+%constant long RES_EXIST = RES_EXIST; // SRestriction structure describes an exist restriction, which determines if a property is supported.
 
-#define RES_NOT RES_NOT // SRestriction structure describes a NOT restriction, which applies a logical NOT operation to a restriction.
+%constant long RES_NOT = RES_NOT; // SRestriction structure describes a NOT restriction, which applies a logical NOT operation to a restriction.
 
-#define RES_OR RES_OR // SRestriction structure describes an OR restriction, which applies a logical OR operation to a restriction.
+%constant long RES_OR = RES_OR; // SRestriction structure describes an OR restriction, which applies a logical OR operation to a restriction.
 
-#define RES_PROPERTY RES_PROPERTY // SRestriction structure describes a property restriction, which determines if a property value matches a particular value.
+%constant long RES_PROPERTY = RES_PROPERTY; // SRestriction structure describes a property restriction, which determines if a property value matches a particular value.
 
-#define RES_SIZE RES_SIZE // SRestriction structure describes a size restriction, which determines if a property value is a particular size.
+%constant long RES_SIZE = RES_SIZE; // SRestriction structure describes a size restriction, which determines if a property value is a particular size.
 
-#define RES_SUBRESTRICTION RES_SUBRESTRICTION // SRestriction structure describes a subobject restriction, which applies a restriction to a message's attachments or recipients.
+%constant long RES_SUBRESTRICTION = RES_SUBRESTRICTION; // SRestriction structure describes a subobject restriction, which applies a restriction to a message's attachments or recipients.
 
-#define RELOP_GE RELOP_GE // The comparison is made based on a greater or equal first value.
+%constant long RELOP_GE = RELOP_GE; // The comparison is made based on a greater or equal first value.
 
-#define RELOP_GT RELOP_GT // The comparison is made based on a greater first value.
+%constant long RELOP_GT = RELOP_GT; // The comparison is made based on a greater first value.
 
-#define RELOP_LE RELOP_LE // The comparison is made based on a lesser or equal first value.
+%constant long RELOP_LE = RELOP_LE; // The comparison is made based on a lesser or equal first value.
 
-#define RELOP_LT RELOP_LT // The comparison is made based on a lesser first value.
+%constant long RELOP_LT = RELOP_LT; // The comparison is made based on a lesser first value.
 
-#define RELOP_NE RELOP_NE // The comparison is made based on unequal values.
+%constant long RELOP_NE = RELOP_NE; // The comparison is made based on unequal values.
 
-#define RELOP_RE RELOP_RE // The comparison is made based on LIKE (regular expression) values.
+%constant long RELOP_RE = RELOP_RE; // The comparison is made based on LIKE (regular expression) values.
 
-#define RELOP_EQ RELOP_EQ // The comparison is made based on equal values.
+%constant long RELOP_EQ = RELOP_EQ; // The comparison is made based on equal values.
 
-#define BMR_EQZ BMR_EQZ // Perform a bitwise AND operation of the mask in the ulMask member with the property represented by the ulPropTag member and test for being equal to zero.
+%constant long BMR_EQZ = BMR_EQZ; // Perform a bitwise AND operation of the mask in the ulMask member with the property represented by the ulPropTag member and test for being equal to zero.
 
-#define BMR_NEZ BMR_NEZ // Perform a bitwise AND operation of the mask in the ulMask member with the property represented by the ulPropTag member and test for being not equal to zero.
+%constant long BMR_NEZ = BMR_NEZ; // Perform a bitwise AND operation of the mask in the ulMask member with the property represented by the ulPropTag member and test for being not equal to zero.
 
-#define DIR_BACKWARD DIR_BACKWARD // Searches backward from the row identified by the bookmark.
+%constant long DIR_BACKWARD = DIR_BACKWARD; // Searches backward from the row identified by the bookmark.
 
-#define FL_FULLSTRING FL_FULLSTRING // To match, the lpProp search string must be completely contained in the property identified by ulPropTag.
+%constant long FL_FULLSTRING = FL_FULLSTRING; // To match, the lpProp search string must be completely contained in the property identified by ulPropTag.
 
-#define FL_PREFIX FL_PREFIX // To match, the lpProp search string must appear at the beginning of the property identified by ulPropTag. The two strings should be compared only up to the length of the search string indicated by lpProp.
+%constant long FL_PREFIX = FL_PREFIX; // To match, the lpProp search string must appear at the beginning of the property identified by ulPropTag. The two strings should be compared only up to the length of the search string indicated by lpProp.
 
-#define FL_SUBSTRING FL_SUBSTRING // To match, the lpProp search string must be contained anywhere within the property identified by ulPropTag.
+%constant long FL_SUBSTRING = FL_SUBSTRING; // To match, the lpProp search string must be contained anywhere within the property identified by ulPropTag.
 
-#define FL_IGNORECASE FL_IGNORECASE // The comparison should be made without considering case.
+%constant long FL_IGNORECASE = FL_IGNORECASE; // The comparison should be made without considering case.
 
-#define FL_IGNORENONSPACE FL_IGNORENONSPACE // The comparison should ignore Unicode-defined nonspacing characters such as diacritical marks.
+%constant long FL_IGNORENONSPACE = FL_IGNORENONSPACE; // The comparison should ignore Unicode-defined nonspacing characters such as diacritical marks.
 
-#define FL_LOOSE FL_LOOSE // The comparison should result in a match whenever possible, ignoring case and nonspacing characters
+%constant long FL_LOOSE = FL_LOOSE; // The comparison should result in a match whenever possible, ignoring case and nonspacing characters
 
-#define STATUS_DEFAULT_STORE STATUS_DEFAULT_STORE
+%constant long STATUS_DEFAULT_STORE = STATUS_DEFAULT_STORE;
 
-#define TABLE_SORT_ASCEND TABLE_SORT_ASCEND // The table should be sorted in ascending order.
+%constant long TABLE_SORT_ASCEND = TABLE_SORT_ASCEND; // The table should be sorted in ascending order.
 
-#define TABLE_SORT_COMBINE TABLE_SORT_COMBINE // The sort operation should create a category that combines the property identified as the sort key column in the ulPropTag member with the sort key column specified in the previous SSortOrder structure.<nl>TABLE_SORT_COMBINE can only be used when the SSortOrder structure is being used as an entry in an SSortOrderSet structure to specify multiple sort orders for a categorized sort. TABLE_SORT_COMBINE cannot be used in the first SSortOrder structure in an SSortOrderSet structure.
+%constant long TABLE_SORT_COMBINE = TABLE_SORT_COMBINE; // The sort operation should create a category that combines the property identified as the sort key column in the ulPropTag member with the sort key column specified in the previous SSortOrder structure.<nl>TABLE_SORT_COMBINE can only be used when the SSortOrder structure is being used as an entry in an SSortOrderSet structure to specify multiple sort orders for a categorized sort. TABLE_SORT_COMBINE cannot be used in the first SSortOrder structure in an SSortOrderSet structure.
 
-#define TABLE_SORT_DESCEND TABLE_SORT_DESCEND // The table should be sorted in descending order.
+%constant long TABLE_SORT_DESCEND = TABLE_SORT_DESCEND; // The table should be sorted in descending order.
 
-#define TBL_ALL_COLUMNS TBL_ALL_COLUMNS  // The table should return all available columns.
+%constant long TBL_ALL_COLUMNS = TBL_ALL_COLUMNS;  // The table should return all available columns.
 
 // IMAPIStatus consts.
-#define STATUS_FLUSH_QUEUES STATUS_FLUSH_QUEUES
-#define STATUS_INBOUND_FLUSH STATUS_INBOUND_FLUSH
-#define STATUS_OUTBOUND_FLUSH STATUS_OUTBOUND_FLUSH
-#define FLUSH_UPLOAD FLUSH_UPLOAD
-#define FLUSH_DOWNLOAD FLUSH_DOWNLOAD
-#define FLUSH_FORCE FLUSH_FORCE
-#define FLUSH_NO_UI FLUSH_NO_UI
-#define FLUSH_ASYNC_OK FLUSH_ASYNC_OK
+%constant long STATUS_FLUSH_QUEUES = STATUS_FLUSH_QUEUES;
+%constant long STATUS_INBOUND_FLUSH = STATUS_INBOUND_FLUSH;
+%constant long STATUS_OUTBOUND_FLUSH = STATUS_OUTBOUND_FLUSH;
+%constant long FLUSH_UPLOAD = FLUSH_UPLOAD;
+%constant long FLUSH_DOWNLOAD = FLUSH_DOWNLOAD;
+%constant long FLUSH_FORCE = FLUSH_FORCE;
+%constant long FLUSH_NO_UI = FLUSH_NO_UI;
+%constant long FLUSH_ASYNC_OK = FLUSH_ASYNC_OK;
 
 // IConverterSession Constants - http://msdn2.microsoft.com/en-us/library/bb905201.aspx
 // TODO: Update to
 // https://learn.microsoft.com/en-us/previous-versions/office/developer/office-2007/bb905201(v=office.12)
 // https://learn.microsoft.com/en-us/previous-versions/office/developer/office-2010/hh204509(v=office.14)#mapi-mime-conversion-api
-#define CCSF_SMTP             CCSF_SMTP // the converter is being passed an SMTP message
-#define CCSF_NOHEADERS        CCSF_NOHEADERS // the converter should ignore the headers on the outside message
-#define CCSF_USE_TNEF         CCSF_USE_TNEF // the converter should embed TNEF in the MIME message
-#define CCSF_INCLUDE_BCC      CCSF_INCLUDE_BCC // the converter should include Bcc recipients
-#define CCSF_8BITHEADERS      CCSF_8BITHEADERS // the converter should allow 8 bit headers
-#define CCSF_USE_RTF          CCSF_USE_RTF // the converter should do HTML->RTF conversion
-#define CCSF_PLAIN_TEXT_ONLY  CCSF_PLAIN_TEXT_ONLY // the converter should just send plain text
-#define CCSF_NO_MSGID         CCSF_NO_MSGID // don't include Message-Id field in outgoing messages
-#define CCSF_EMBEDDED_MESSAGE CCSF_EMBEDDED_MESSAGE // sent/unsent information is persisted in X-Unsent
-#define CCSF_PRESERVE_SOURCE  CCSF_PRESERVE_SOURCE // don't modify the source message
+%constant long CCSF_SMTP = CCSF_SMTP; // the converter is being passed an SMTP message
+%constant long CCSF_NOHEADERS = CCSF_NOHEADERS; // the converter should ignore the headers on the outside message
+%constant long CCSF_USE_TNEF = CCSF_USE_TNEF; // the converter should embed TNEF in the MIME message
+%constant long CCSF_INCLUDE_BCC = CCSF_INCLUDE_BCC; // the converter should include Bcc recipients
+%constant long CCSF_8BITHEADERS = CCSF_8BITHEADERS; // the converter should allow 8 bit headers
+%constant long CCSF_USE_RTF = CCSF_USE_RTF; // the converter should do HTML->RTF conversion
+%constant long CCSF_PLAIN_TEXT_ONLY = CCSF_PLAIN_TEXT_ONLY; // the converter should just send plain text
+%constant long CCSF_NO_MSGID = CCSF_NO_MSGID; // don't include Message-Id field in outgoing messages
+%constant long CCSF_EMBEDDED_MESSAGE = CCSF_EMBEDDED_MESSAGE; // sent/unsent information is persisted in X-Unsent
+%constant long CCSF_PRESERVE_SOURCE = CCSF_PRESERVE_SOURCE; // don't modify the source message
 
 // StreamOnFile (SOF)
-#define SOF_UNIQUEFILENAME	SOF_UNIQUEFILENAME // A temporary file is to be created for the IStream object
+%constant long SOF_UNIQUEFILENAME = SOF_UNIQUEFILENAME; // A temporary file is to be created for the IStream object
 
 // IMessage::SetReadFlag and IMAPIFolder::SetReadFlags
-#define CLEAR_READ_FLAG CLEAR_READ_FLAG // The MSGFLAG_READ flag should be cleared in PR_MESSAGE_FLAGS and a read report should not be sent.
-#define CLEAR_NRN_PENDING CLEAR_NRN_PENDING // The MSGFLAG_NRN_PENDING flag should be cleared in PR_MESSAGE_FLAGS and an unread report should not be sent.
-#define CLEAR_RN_PENDING CLEAR_RN_PENDING // The MSGFLAG_RN_PENDING flag should be cleared in PR_MESSAGE_FLAGS and a read report should not be sent.
-#define GENERATE_RECEIPT_ONLY GENERATE_RECEIPT_ONLY // A read report should be sent if one is pending, but there should be no change in the state of the MSGFLAG_READ flag.
-#define SUPPRESS_RECEIPT SUPPRESS_RECEIPT // A pending read report should be cancelled if a read report had been requested and this call changes the state of the message from unread to read.
+%constant long CLEAR_READ_FLAG = CLEAR_READ_FLAG; // The MSGFLAG_READ flag should be cleared in PR_MESSAGE_FLAGS and a read report should not be sent.
+%constant long CLEAR_NRN_PENDING = CLEAR_NRN_PENDING; // The MSGFLAG_NRN_PENDING flag should be cleared in PR_MESSAGE_FLAGS and an unread report should not be sent.
+%constant long CLEAR_RN_PENDING = CLEAR_RN_PENDING; // The MSGFLAG_RN_PENDING flag should be cleared in PR_MESSAGE_FLAGS and a read report should not be sent.
+%constant long GENERATE_RECEIPT_ONLY = GENERATE_RECEIPT_ONLY; // A read report should be sent if one is pending, but there should be no change in the state of the MSGFLAG_READ flag.
+%constant long SUPPRESS_RECEIPT = SUPPRESS_RECEIPT; // A pending read report should be cancelled if a read report had been requested and this call changes the state of the message from unread to read.
 
 // From extraMAPIDefs.h
-#define MAIL_E_NAMENOTFOUND MAIL_E_NAMENOTFOUND
-#define MAPI_E_STORE_FULL MAPI_E_STORE_FULL
-#define MAPI_E_LOCKID_LIMIT MAPI_E_LOCKID_LIMIT
-#define MAPI_E_NAMED_PROP_QUOTA_EXCEEDED MAPI_E_NAMED_PROP_QUOTA_EXCEEDED
-#define MAPI_E_PROFILE_DELETED MAPI_E_PROFILE_DELETED
-#define MAPI_E_RECONNECTED MAPI_E_RECONNECTED
-#define MAPI_E_OFFLINE MAPI_E_OFFLINE
+%constant long MAIL_E_NAMENOTFOUND = MAIL_E_NAMENOTFOUND;
+%constant long MAPI_E_STORE_FULL = MAPI_E_STORE_FULL;
+%constant long MAPI_E_LOCKID_LIMIT = MAPI_E_LOCKID_LIMIT;
+%constant long MAPI_E_NAMED_PROP_QUOTA_EXCEEDED = MAPI_E_NAMED_PROP_QUOTA_EXCEEDED;
+%constant long MAPI_E_PROFILE_DELETED = MAPI_E_PROFILE_DELETED;
+%constant long MAPI_E_RECONNECTED = MAPI_E_RECONNECTED;
+%constant long MAPI_E_OFFLINE = MAPI_E_OFFLINE;
 
-#define MAPI_FORCE_ACCESS MAPI_FORCE_ACCESS
+%constant long MAPI_FORCE_ACCESS = MAPI_FORCE_ACCESS;
 
 // MSPST.h
-#define PSTF_NO_ENCRYPTION PSTF_NO_ENCRYPTION
-#define PSTF_COMPRESSABLE_ENCRYPTION PSTF_COMPRESSABLE_ENCRYPTION
-#define PSTF_BEST_ENCRYPTION PSTF_BEST_ENCRYPTION
+%constant long PSTF_NO_ENCRYPTION = PSTF_NO_ENCRYPTION;
+%constant long PSTF_COMPRESSABLE_ENCRYPTION = PSTF_COMPRESSABLE_ENCRYPTION;
+%constant long PSTF_BEST_ENCRYPTION = PSTF_BEST_ENCRYPTION;
 
 // @object MAPIINIT_0|A MAPIINIT_0 is represented as a tuple of:
 // @tupleitem 0|int|version|This must be MAPI_INIT_VERSION.
@@ -713,10 +713,10 @@ HRESULT WrapCompressedRTFStream(
 
 
 // WrapCompressedRTFStreamEx
-#define MAPI_NATIVE_BODY MAPI_NATIVE_BODY // Indicates whether the decompressed stream is also converted to its native body.
-#define MAPI_NATIVE_BODY_TYPE_RTF MAPI_NATIVE_BODY_TYPE_RTF // Native body is RTF.
-#define MAPI_NATIVE_BODY_TYPE_HTML MAPI_NATIVE_BODY_TYPE_HTML // Native body is HTML.
-#define MAPI_NATIVE_BODY_TYPE_PLAINTEXT MAPI_NATIVE_BODY_TYPE_PLAINTEXT // Native body is plain text.
+%constant long MAPI_NATIVE_BODY = MAPI_NATIVE_BODY; // Indicates whether the decompressed stream is also converted to its native body.
+%constant long MAPI_NATIVE_BODY_TYPE_RTF = MAPI_NATIVE_BODY_TYPE_RTF; // Native body is RTF.
+%constant long MAPI_NATIVE_BODY_TYPE_HTML = MAPI_NATIVE_BODY_TYPE_HTML; // Native body is HTML.
+%constant long MAPI_NATIVE_BODY_TYPE_PLAINTEXT = MAPI_NATIVE_BODY_TYPE_PLAINTEXT; // Native body is plain text.
 
 // @pyswig (<o PyIStream>, ULONG)|WrapCompressedRTFStreamEx|
 // @rdesc Result is a tuple of (bodyStream, bodyType);

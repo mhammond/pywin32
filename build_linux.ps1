@@ -3,7 +3,8 @@ if (-not $IsLinux) {
     exit 1
 }
 
-uv pip install build setuptools
+$buildRequires = python -c "import tomllib; print(*tomllib.load(open('pyproject.toml', 'rb'))['build-system']['requires'])"
+uv pip install $buildRequires
 
 $Msys2RepoUrl = 'https://repo.msys2.org/mingw/mingw64/'
 
@@ -94,7 +95,6 @@ $Env:_PYTHON_HOST_PLATFORM = 'win-amd64'
 $Env:RC = 'x86_64-w64-mingw32-windres'
 $Env:WINDRES = 'x86_64-w64-mingw32-windres'
 $Env:WINDMC = 'x86_64-w64-mingw32-windmc'
-$Env:SWIG = 'SWIG/swig.sh' | Resolve-Path
 
 # $WinProgramFilesSearchRoots = @($Env:HOME, '/mnt', '/media', '/run/media') | Where-Object { Test-Path $_ }
 # $Env:MFC_INCLUDE_PATH = Get-ChildItem -Path $WinProgramFilesSearchRoots -Recurse -Directory -Filter 'Program Files (x86)' -ErrorAction SilentlyContinue |

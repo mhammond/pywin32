@@ -83,9 +83,9 @@ PyObject *PyWinObject_FromEVT_HANDLE(HANDLE h, PyObject *context=NULL)
   Py_BEGIN_ALLOW_THREADS
   $function
   Py_END_ALLOW_THREADS
-  if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-    $cleanup
-    return PyWin_SetAPIError("$name");
+  if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+    PyWin_SetAPIError("$name");
+    SWIG_fail;
   }
 }
 
@@ -384,23 +384,23 @@ cleanup:
 
 %}
 
-#define EVENTLOG_FORWARDS_READ EVENTLOG_FORWARDS_READ
-#define EVENTLOG_BACKWARDS_READ EVENTLOG_BACKWARDS_READ
-#define EVENTLOG_SEEK_READ EVENTLOG_SEEK_READ
-#define EVENTLOG_SEQUENTIAL_READ EVENTLOG_SEQUENTIAL_READ
+%constant long EVENTLOG_FORWARDS_READ = EVENTLOG_FORWARDS_READ;
+%constant long EVENTLOG_BACKWARDS_READ = EVENTLOG_BACKWARDS_READ;
+%constant long EVENTLOG_SEEK_READ = EVENTLOG_SEEK_READ;
+%constant long EVENTLOG_SEQUENTIAL_READ = EVENTLOG_SEQUENTIAL_READ;
 
-#define EVENTLOG_SUCCESS EVENTLOG_SUCCESS
-#define EVENTLOG_ERROR_TYPE EVENTLOG_ERROR_TYPE
-#define EVENTLOG_WARNING_TYPE EVENTLOG_WARNING_TYPE
-#define EVENTLOG_INFORMATION_TYPE EVENTLOG_INFORMATION_TYPE
-#define EVENTLOG_AUDIT_SUCCESS EVENTLOG_AUDIT_SUCCESS
-#define EVENTLOG_AUDIT_FAILURE EVENTLOG_AUDIT_FAILURE
+%constant long EVENTLOG_SUCCESS = EVENTLOG_SUCCESS;
+%constant long EVENTLOG_ERROR_TYPE = EVENTLOG_ERROR_TYPE;
+%constant long EVENTLOG_WARNING_TYPE = EVENTLOG_WARNING_TYPE;
+%constant long EVENTLOG_INFORMATION_TYPE = EVENTLOG_INFORMATION_TYPE;
+%constant long EVENTLOG_AUDIT_SUCCESS = EVENTLOG_AUDIT_SUCCESS;
+%constant long EVENTLOG_AUDIT_FAILURE = EVENTLOG_AUDIT_FAILURE;
 
-#define EVENTLOG_START_PAIRED_EVENT EVENTLOG_START_PAIRED_EVENT
-#define EVENTLOG_END_PAIRED_EVENT EVENTLOG_END_PAIRED_EVENT
-#define EVENTLOG_END_ALL_PAIRED_EVENTS EVENTLOG_END_ALL_PAIRED_EVENTS
-#define EVENTLOG_PAIRED_EVENT_ACTIVE EVENTLOG_PAIRED_EVENT_ACTIVE
-#define EVENTLOG_PAIRED_EVENT_INACTIVE EVENTLOG_PAIRED_EVENT_INACTIVE
+%constant long EVENTLOG_START_PAIRED_EVENT = EVENTLOG_START_PAIRED_EVENT;
+%constant long EVENTLOG_END_PAIRED_EVENT = EVENTLOG_END_PAIRED_EVENT;
+%constant long EVENTLOG_END_ALL_PAIRED_EVENTS = EVENTLOG_END_ALL_PAIRED_EVENTS;
+%constant long EVENTLOG_PAIRED_EVENT_ACTIVE = EVENTLOG_PAIRED_EVENT_ACTIVE;
+%constant long EVENTLOG_PAIRED_EVENT_INACTIVE = EVENTLOG_PAIRED_EVENT_INACTIVE;
 
 // @pyswig |ClearEventLog|Clears the event log
 %name (ClearEventLog) BOOLAPI
@@ -1954,7 +1954,7 @@ PyCFunction pfnPyEvtGetObjectArrayProperty = (PyCFunction) PyEvtGetObjectArrayPr
     if (PyType_Ready(&PyEventLogRecordType) == -1)
         PYWIN_MODULE_INIT_RETURN_ERROR;
 
-    for (PyMethodDef *pmd = win32evtlogMethods;pmd->ml_name;pmd++)
+    for (PyMethodDef *pmd = SwigMethods;pmd->ml_name;pmd++)
         if   ((strcmp(pmd->ml_name, "EvtOpenChannelEnum")==0)
 			||(strcmp(pmd->ml_name, "EvtCreateRenderContext")==0)
 			||(strcmp(pmd->ml_name, "EvtFormatMessage")==0)
@@ -1991,199 +1991,199 @@ PyCFunction pfnPyEvtGetObjectArrayProperty = (PyCFunction) PyEvtGetObjectArrayPr
 %}
 
 // Used with EvtOpenLog
-#define EvtOpenChannelPath EvtOpenChannelPath
-#define EvtOpenFilePath EvtOpenFilePath
+%constant long EvtOpenChannelPath = EvtOpenChannelPath;
+%constant long EvtOpenFilePath = EvtOpenFilePath;
 
 // EVT_EXPORTLOG_FLAGS, used with EvtExportLog
-#define EvtExportLogChannelPath EvtExportLogChannelPath
-#define EvtExportLogFilePath EvtExportLogFilePath
-#define EvtExportLogTolerateQueryErrors EvtExportLogTolerateQueryErrors
+%constant long EvtExportLogChannelPath = EvtExportLogChannelPath;
+%constant long EvtExportLogFilePath = EvtExportLogFilePath;
+%constant long EvtExportLogTolerateQueryErrors = EvtExportLogTolerateQueryErrors;
 
 // EVT_FORMAT_MESSAGE_FLAGS, used with EvtFormatMessage
-#define EvtFormatMessageEvent EvtFormatMessageEvent
-#define EvtFormatMessageLevel EvtFormatMessageLevel
-#define EvtFormatMessageTask EvtFormatMessageTask
-#define EvtFormatMessageOpcode EvtFormatMessageOpcode
-#define EvtFormatMessageKeyword EvtFormatMessageKeyword
-#define EvtFormatMessageChannel EvtFormatMessageChannel
-#define EvtFormatMessageProvider EvtFormatMessageProvider
-#define EvtFormatMessageId EvtFormatMessageId
-#define EvtFormatMessageXml EvtFormatMessageXml
+%constant long EvtFormatMessageEvent = EvtFormatMessageEvent;
+%constant long EvtFormatMessageLevel = EvtFormatMessageLevel;
+%constant long EvtFormatMessageTask = EvtFormatMessageTask;
+%constant long EvtFormatMessageOpcode = EvtFormatMessageOpcode;
+%constant long EvtFormatMessageKeyword = EvtFormatMessageKeyword;
+%constant long EvtFormatMessageChannel = EvtFormatMessageChannel;
+%constant long EvtFormatMessageProvider = EvtFormatMessageProvider;
+%constant long EvtFormatMessageId = EvtFormatMessageId;
+%constant long EvtFormatMessageXml = EvtFormatMessageXml;
 
 //fields available when rendering events using EvtRenderEventValues with a EvtRenderContextSystem
-#define EvtSystemProviderName EvtSystemProviderName
-#define EvtSystemProviderGuid EvtSystemProviderGuid
-#define EvtSystemEventID EvtSystemEventID
-#define EvtSystemQualifiers EvtSystemQualifiers
-#define EvtSystemLevel EvtSystemLevel
-#define EvtSystemTask EvtSystemTask
-#define EvtSystemOpcode EvtSystemOpcode
-#define EvtSystemKeywords EvtSystemKeywords
-#define EvtSystemTimeCreated EvtSystemTimeCreated
-#define EvtSystemEventRecordId EvtSystemEventRecordId
-#define EvtSystemActivityID EvtSystemActivityID
-#define EvtSystemRelatedActivityID EvtSystemRelatedActivityID
-#define EvtSystemProcessID EvtSystemProcessID
-#define EvtSystemThreadID EvtSystemThreadID
-#define EvtSystemChannel EvtSystemChannel
-#define EvtSystemComputer EvtSystemComputer
-#define EvtSystemUserID EvtSystemUserID
-#define EvtSystemVersion EvtSystemVersion
-#define EvtSystemPropertyIdEND EvtSystemPropertyIdEND
+%constant long EvtSystemProviderName = EvtSystemProviderName;
+%constant long EvtSystemProviderGuid = EvtSystemProviderGuid;
+%constant long EvtSystemEventID = EvtSystemEventID;
+%constant long EvtSystemQualifiers = EvtSystemQualifiers;
+%constant long EvtSystemLevel = EvtSystemLevel;
+%constant long EvtSystemTask = EvtSystemTask;
+%constant long EvtSystemOpcode = EvtSystemOpcode;
+%constant long EvtSystemKeywords = EvtSystemKeywords;
+%constant long EvtSystemTimeCreated = EvtSystemTimeCreated;
+%constant long EvtSystemEventRecordId = EvtSystemEventRecordId;
+%constant long EvtSystemActivityID = EvtSystemActivityID;
+%constant long EvtSystemRelatedActivityID = EvtSystemRelatedActivityID;
+%constant long EvtSystemProcessID = EvtSystemProcessID;
+%constant long EvtSystemThreadID = EvtSystemThreadID;
+%constant long EvtSystemChannel = EvtSystemChannel;
+%constant long EvtSystemComputer = EvtSystemComputer;
+%constant long EvtSystemUserID = EvtSystemUserID;
+%constant long EvtSystemVersion = EvtSystemVersion;
+%constant long EvtSystemPropertyIdEND = EvtSystemPropertyIdEND;
 
 // EVT_QUERY_FLAGS used with EvtQuery
-#define EvtQueryChannelPath EvtQueryChannelPath
-#define EvtQueryFilePath EvtQueryFilePath
-#define EvtQueryForwardDirection EvtQueryForwardDirection
-#define EvtQueryReverseDirection EvtQueryReverseDirection
-#define EvtQueryTolerateQueryErrors EvtQueryTolerateQueryErrors
+%constant long EvtQueryChannelPath = EvtQueryChannelPath;
+%constant long EvtQueryFilePath = EvtQueryFilePath;
+%constant long EvtQueryForwardDirection = EvtQueryForwardDirection;
+%constant long EvtQueryReverseDirection = EvtQueryReverseDirection;
+%constant long EvtQueryTolerateQueryErrors = EvtQueryTolerateQueryErrors;
 
 // EVT_SEEK_FLAGS used with EvtSeek
-#define EvtSeekRelativeToFirst EvtSeekRelativeToFirst
-#define EvtSeekRelativeToLast EvtSeekRelativeToLast
-#define EvtSeekRelativeToCurrent EvtSeekRelativeToCurrent
-#define EvtSeekRelativeToBookmark EvtSeekRelativeToBookmark
-#define EvtSeekOriginMask EvtSeekOriginMask
-#define EvtSeekStrict EvtSeekStrict
+%constant long EvtSeekRelativeToFirst = EvtSeekRelativeToFirst;
+%constant long EvtSeekRelativeToLast = EvtSeekRelativeToLast;
+%constant long EvtSeekRelativeToCurrent = EvtSeekRelativeToCurrent;
+%constant long EvtSeekRelativeToBookmark = EvtSeekRelativeToBookmark;
+%constant long EvtSeekOriginMask = EvtSeekOriginMask;
+%constant long EvtSeekStrict = EvtSeekStrict;
 
 // EVT_RENDER_FLAGS
-#define EvtRenderEventValues EvtRenderEventValues
-#define EvtRenderEventXml EvtRenderEventXml
-#define EvtRenderBookmark EvtRenderBookmark
+%constant long EvtRenderEventValues = EvtRenderEventValues;
+%constant long EvtRenderEventXml = EvtRenderEventXml;
+%constant long EvtRenderBookmark = EvtRenderBookmark;
 
 // EVT_RENDER_CONTEXT_FLAGS
-#define EvtRenderContextValues EvtRenderContextValues
-#define EvtRenderContextSystem EvtRenderContextSystem
-#define EvtRenderContextUser EvtRenderContextUser
+%constant long EvtRenderContextValues = EvtRenderContextValues;
+%constant long EvtRenderContextSystem = EvtRenderContextSystem;
+%constant long EvtRenderContextUser = EvtRenderContextUser;
 
 // EvtSubscribe flags
-#define EvtSubscribeToFutureEvents EvtSubscribeToFutureEvents
-#define EvtSubscribeStartAtOldestRecord EvtSubscribeStartAtOldestRecord
-#define EvtSubscribeStartAfterBookmark EvtSubscribeStartAfterBookmark
-#define EvtSubscribeOriginMask EvtSubscribeOriginMask
-#define EvtSubscribeTolerateQueryErrors EvtSubscribeTolerateQueryErrors
-#define EvtSubscribeStrict EvtSubscribeStrict
+%constant long EvtSubscribeToFutureEvents = EvtSubscribeToFutureEvents;
+%constant long EvtSubscribeStartAtOldestRecord = EvtSubscribeStartAtOldestRecord;
+%constant long EvtSubscribeStartAfterBookmark = EvtSubscribeStartAfterBookmark;
+%constant long EvtSubscribeOriginMask = EvtSubscribeOriginMask;
+%constant long EvtSubscribeTolerateQueryErrors = EvtSubscribeTolerateQueryErrors;
+%constant long EvtSubscribeStrict = EvtSubscribeStrict;
 
 // EVT_SUBSCRIBE_NOTIFY_ACTION - passed as first parm to EvtSubscribe callback
-#define EvtSubscribeActionError EvtSubscribeActionError
-#define EvtSubscribeActionDeliver EvtSubscribeActionDeliver
+%constant long EvtSubscribeActionError = EvtSubscribeActionError;
+%constant long EvtSubscribeActionDeliver = EvtSubscribeActionDeliver;
 
 // EVT_VARIANT_TYPE
-#define EvtVarTypeNull EvtVarTypeNull
-#define EvtVarTypeString EvtVarTypeString
-#define EvtVarTypeAnsiString EvtVarTypeAnsiString
-#define EvtVarTypeSByte EvtVarTypeSByte
-#define EvtVarTypeByte EvtVarTypeByte
-#define EvtVarTypeInt16 EvtVarTypeInt16
-#define EvtVarTypeUInt16 EvtVarTypeUInt16
-#define EvtVarTypeInt32 EvtVarTypeInt32
-#define EvtVarTypeUInt32 EvtVarTypeUInt32
-#define EvtVarTypeInt64 EvtVarTypeInt64
-#define EvtVarTypeUInt64 EvtVarTypeUInt64
-#define EvtVarTypeSingle EvtVarTypeSingle
-#define EvtVarTypeDouble EvtVarTypeDouble
-#define EvtVarTypeBoolean EvtVarTypeBoolean
-#define EvtVarTypeBinary EvtVarTypeBinary
-#define EvtVarTypeGuid EvtVarTypeGuid
-#define EvtVarTypeSizeT EvtVarTypeSizeT
-#define EvtVarTypeFileTime EvtVarTypeFileTime
-#define EvtVarTypeSysTime EvtVarTypeSysTime
-#define EvtVarTypeSid EvtVarTypeSid
-#define EvtVarTypeHexInt32 EvtVarTypeHexInt32
-#define EvtVarTypeHexInt64 EvtVarTypeHexInt64
-#define EvtVarTypeEvtHandle EvtVarTypeEvtHandle
-#define EvtVarTypeEvtXml EvtVarTypeEvtXml
+%constant long EvtVarTypeNull = EvtVarTypeNull;
+%constant long EvtVarTypeString = EvtVarTypeString;
+%constant long EvtVarTypeAnsiString = EvtVarTypeAnsiString;
+%constant long EvtVarTypeSByte = EvtVarTypeSByte;
+%constant long EvtVarTypeByte = EvtVarTypeByte;
+%constant long EvtVarTypeInt16 = EvtVarTypeInt16;
+%constant long EvtVarTypeUInt16 = EvtVarTypeUInt16;
+%constant long EvtVarTypeInt32 = EvtVarTypeInt32;
+%constant long EvtVarTypeUInt32 = EvtVarTypeUInt32;
+%constant long EvtVarTypeInt64 = EvtVarTypeInt64;
+%constant long EvtVarTypeUInt64 = EvtVarTypeUInt64;
+%constant long EvtVarTypeSingle = EvtVarTypeSingle;
+%constant long EvtVarTypeDouble = EvtVarTypeDouble;
+%constant long EvtVarTypeBoolean = EvtVarTypeBoolean;
+%constant long EvtVarTypeBinary = EvtVarTypeBinary;
+%constant long EvtVarTypeGuid = EvtVarTypeGuid;
+%constant long EvtVarTypeSizeT = EvtVarTypeSizeT;
+%constant long EvtVarTypeFileTime = EvtVarTypeFileTime;
+%constant long EvtVarTypeSysTime = EvtVarTypeSysTime;
+%constant long EvtVarTypeSid = EvtVarTypeSid;
+%constant long EvtVarTypeHexInt32 = EvtVarTypeHexInt32;
+%constant long EvtVarTypeHexInt64 = EvtVarTypeHexInt64;
+%constant long EvtVarTypeEvtHandle = EvtVarTypeEvtHandle;
+%constant long EvtVarTypeEvtXml = EvtVarTypeEvtXml;
 
 // EVT_CHANNEL_CONFIG_PROPERTY_ID
-#define EvtChannelConfigEnabled EvtChannelConfigEnabled
-#define EvtChannelConfigIsolation EvtChannelConfigIsolation
-#define EvtChannelConfigType EvtChannelConfigType
-#define EvtChannelConfigOwningPublisher EvtChannelConfigOwningPublisher
-#define EvtChannelConfigClassicEventlog EvtChannelConfigClassicEventlog
-#define EvtChannelConfigAccess EvtChannelConfigAccess
-#define EvtChannelLoggingConfigRetention EvtChannelLoggingConfigRetention
-#define EvtChannelLoggingConfigAutoBackup EvtChannelLoggingConfigAutoBackup
-#define EvtChannelLoggingConfigMaxSize EvtChannelLoggingConfigMaxSize
-#define EvtChannelLoggingConfigLogFilePath EvtChannelLoggingConfigLogFilePath
-#define EvtChannelPublishingConfigLevel EvtChannelPublishingConfigLevel
-#define EvtChannelPublishingConfigKeywords EvtChannelPublishingConfigKeywords
-#define EvtChannelPublishingConfigControlGuid EvtChannelPublishingConfigControlGuid
-#define EvtChannelPublishingConfigBufferSize EvtChannelPublishingConfigBufferSize
-#define EvtChannelPublishingConfigMinBuffers EvtChannelPublishingConfigMinBuffers
-#define EvtChannelPublishingConfigMaxBuffers EvtChannelPublishingConfigMaxBuffers
-#define EvtChannelPublishingConfigLatency EvtChannelPublishingConfigLatency
-#define EvtChannelPublishingConfigClockType EvtChannelPublishingConfigClockType
-#define EvtChannelPublishingConfigSidType EvtChannelPublishingConfigSidType
-#define EvtChannelPublisherList EvtChannelPublisherList
+%constant long EvtChannelConfigEnabled = EvtChannelConfigEnabled;
+%constant long EvtChannelConfigIsolation = EvtChannelConfigIsolation;
+%constant long EvtChannelConfigType = EvtChannelConfigType;
+%constant long EvtChannelConfigOwningPublisher = EvtChannelConfigOwningPublisher;
+%constant long EvtChannelConfigClassicEventlog = EvtChannelConfigClassicEventlog;
+%constant long EvtChannelConfigAccess = EvtChannelConfigAccess;
+%constant long EvtChannelLoggingConfigRetention = EvtChannelLoggingConfigRetention;
+%constant long EvtChannelLoggingConfigAutoBackup = EvtChannelLoggingConfigAutoBackup;
+%constant long EvtChannelLoggingConfigMaxSize = EvtChannelLoggingConfigMaxSize;
+%constant long EvtChannelLoggingConfigLogFilePath = EvtChannelLoggingConfigLogFilePath;
+%constant long EvtChannelPublishingConfigLevel = EvtChannelPublishingConfigLevel;
+%constant long EvtChannelPublishingConfigKeywords = EvtChannelPublishingConfigKeywords;
+%constant long EvtChannelPublishingConfigControlGuid = EvtChannelPublishingConfigControlGuid;
+%constant long EvtChannelPublishingConfigBufferSize = EvtChannelPublishingConfigBufferSize;
+%constant long EvtChannelPublishingConfigMinBuffers = EvtChannelPublishingConfigMinBuffers;
+%constant long EvtChannelPublishingConfigMaxBuffers = EvtChannelPublishingConfigMaxBuffers;
+%constant long EvtChannelPublishingConfigLatency = EvtChannelPublishingConfigLatency;
+%constant long EvtChannelPublishingConfigClockType = EvtChannelPublishingConfigClockType;
+%constant long EvtChannelPublishingConfigSidType = EvtChannelPublishingConfigSidType;
+%constant long EvtChannelPublisherList = EvtChannelPublisherList;
 #ifdef EvtChannelPublishingConfigFileMax // this is only in SDK versions 7 and up
-#define EvtChannelPublishingConfigFileMax EvtChannelPublishingConfigFileMax
+%constant long EvtChannelPublishingConfigFileMax = EvtChannelPublishingConfigFileMax;
 #endif
-#define EvtChannelConfigPropertyIdEND EvtChannelConfigPropertyIdEND
+%constant long EvtChannelConfigPropertyIdEND = EvtChannelConfigPropertyIdEND;
 
 // Login type used with EvtOpenSession
-#define EvtRpcLogin EvtRpcLogin
+%constant long EvtRpcLogin = EvtRpcLogin;
 
 // Login flags using in Login param of EvtOpenSession
-#define EvtRpcLoginAuthDefault EvtRpcLoginAuthDefault
-#define EvtRpcLoginAuthNegotiate EvtRpcLoginAuthNegotiate
-#define EvtRpcLoginAuthKerberos EvtRpcLoginAuthKerberos
-#define EvtRpcLoginAuthNTLM EvtRpcLoginAuthNTLM
+%constant long EvtRpcLoginAuthDefault = EvtRpcLoginAuthDefault;
+%constant long EvtRpcLoginAuthNegotiate = EvtRpcLoginAuthNegotiate;
+%constant long EvtRpcLoginAuthKerberos = EvtRpcLoginAuthKerberos;
+%constant long EvtRpcLoginAuthNTLM = EvtRpcLoginAuthNTLM;
 
 // EVT_PUBLISHER_METADATA_PROPERTY_ID
-#define EvtPublisherMetadataPublisherGuid EvtPublisherMetadataPublisherGuid
-#define EvtPublisherMetadataResourceFilePath EvtPublisherMetadataResourceFilePath
-#define EvtPublisherMetadataParameterFilePath EvtPublisherMetadataParameterFilePath
-#define EvtPublisherMetadataMessageFilePath EvtPublisherMetadataMessageFilePath
-#define EvtPublisherMetadataHelpLink EvtPublisherMetadataHelpLink
-#define EvtPublisherMetadataPublisherMessageID EvtPublisherMetadataPublisherMessageID
-#define EvtPublisherMetadataChannelReferences EvtPublisherMetadataChannelReferences
-#define EvtPublisherMetadataChannelReferencePath EvtPublisherMetadataChannelReferencePath
-#define EvtPublisherMetadataChannelReferenceIndex EvtPublisherMetadataChannelReferenceIndex
-#define EvtPublisherMetadataChannelReferenceID EvtPublisherMetadataChannelReferenceID
-#define EvtPublisherMetadataChannelReferenceFlags EvtPublisherMetadataChannelReferenceFlags
-#define EvtPublisherMetadataChannelReferenceMessageID EvtPublisherMetadataChannelReferenceMessageID
-#define EvtPublisherMetadataLevels EvtPublisherMetadataLevels
-#define EvtPublisherMetadataLevelName EvtPublisherMetadataLevelName
-#define EvtPublisherMetadataLevelValue EvtPublisherMetadataLevelValue
-#define EvtPublisherMetadataLevelMessageID EvtPublisherMetadataLevelMessageID
-#define EvtPublisherMetadataTasks EvtPublisherMetadataTasks
-#define EvtPublisherMetadataTaskName EvtPublisherMetadataTaskName
-#define EvtPublisherMetadataTaskEventGuid EvtPublisherMetadataTaskEventGuid
-#define EvtPublisherMetadataTaskValue EvtPublisherMetadataTaskValue
-#define EvtPublisherMetadataTaskMessageID EvtPublisherMetadataTaskMessageID
-#define EvtPublisherMetadataOpcodes EvtPublisherMetadataOpcodes
-#define EvtPublisherMetadataOpcodeName EvtPublisherMetadataOpcodeName
-#define EvtPublisherMetadataOpcodeValue EvtPublisherMetadataOpcodeValue
-#define EvtPublisherMetadataOpcodeMessageID EvtPublisherMetadataOpcodeMessageID
-#define EvtPublisherMetadataKeywords EvtPublisherMetadataKeywords
-#define EvtPublisherMetadataKeywordName EvtPublisherMetadataKeywordName
-#define EvtPublisherMetadataKeywordValue EvtPublisherMetadataKeywordValue
-#define EvtPublisherMetadataKeywordMessageID EvtPublisherMetadataKeywordMessageID
-#define EvtPublisherMetadataPropertyIdEND EvtPublisherMetadataPropertyIdEND
+%constant long EvtPublisherMetadataPublisherGuid = EvtPublisherMetadataPublisherGuid;
+%constant long EvtPublisherMetadataResourceFilePath = EvtPublisherMetadataResourceFilePath;
+%constant long EvtPublisherMetadataParameterFilePath = EvtPublisherMetadataParameterFilePath;
+%constant long EvtPublisherMetadataMessageFilePath = EvtPublisherMetadataMessageFilePath;
+%constant long EvtPublisherMetadataHelpLink = EvtPublisherMetadataHelpLink;
+%constant long EvtPublisherMetadataPublisherMessageID = EvtPublisherMetadataPublisherMessageID;
+%constant long EvtPublisherMetadataChannelReferences = EvtPublisherMetadataChannelReferences;
+%constant long EvtPublisherMetadataChannelReferencePath = EvtPublisherMetadataChannelReferencePath;
+%constant long EvtPublisherMetadataChannelReferenceIndex = EvtPublisherMetadataChannelReferenceIndex;
+%constant long EvtPublisherMetadataChannelReferenceID = EvtPublisherMetadataChannelReferenceID;
+%constant long EvtPublisherMetadataChannelReferenceFlags = EvtPublisherMetadataChannelReferenceFlags;
+%constant long EvtPublisherMetadataChannelReferenceMessageID = EvtPublisherMetadataChannelReferenceMessageID;
+%constant long EvtPublisherMetadataLevels = EvtPublisherMetadataLevels;
+%constant long EvtPublisherMetadataLevelName = EvtPublisherMetadataLevelName;
+%constant long EvtPublisherMetadataLevelValue = EvtPublisherMetadataLevelValue;
+%constant long EvtPublisherMetadataLevelMessageID = EvtPublisherMetadataLevelMessageID;
+%constant long EvtPublisherMetadataTasks = EvtPublisherMetadataTasks;
+%constant long EvtPublisherMetadataTaskName = EvtPublisherMetadataTaskName;
+%constant long EvtPublisherMetadataTaskEventGuid = EvtPublisherMetadataTaskEventGuid;
+%constant long EvtPublisherMetadataTaskValue = EvtPublisherMetadataTaskValue;
+%constant long EvtPublisherMetadataTaskMessageID = EvtPublisherMetadataTaskMessageID;
+%constant long EvtPublisherMetadataOpcodes = EvtPublisherMetadataOpcodes;
+%constant long EvtPublisherMetadataOpcodeName = EvtPublisherMetadataOpcodeName;
+%constant long EvtPublisherMetadataOpcodeValue = EvtPublisherMetadataOpcodeValue;
+%constant long EvtPublisherMetadataOpcodeMessageID = EvtPublisherMetadataOpcodeMessageID;
+%constant long EvtPublisherMetadataKeywords = EvtPublisherMetadataKeywords;
+%constant long EvtPublisherMetadataKeywordName = EvtPublisherMetadataKeywordName;
+%constant long EvtPublisherMetadataKeywordValue = EvtPublisherMetadataKeywordValue;
+%constant long EvtPublisherMetadataKeywordMessageID = EvtPublisherMetadataKeywordMessageID;
+%constant long EvtPublisherMetadataPropertyIdEND = EvtPublisherMetadataPropertyIdEND;
 
 // EVT_EVENT_METADATA_PROPERTY_ID used with EvtGetEventMetadataProperty
-#define EventMetadataEventID EventMetadataEventID
-#define EventMetadataEventVersion EventMetadataEventVersion
-#define EventMetadataEventChannel EventMetadataEventChannel
-#define EventMetadataEventLevel EventMetadataEventLevel
-#define EventMetadataEventOpcode EventMetadataEventOpcode
-#define EventMetadataEventTask EventMetadataEventTask
-#define EventMetadataEventKeyword EventMetadataEventKeyword
-#define EventMetadataEventMessageID EventMetadataEventMessageID
-#define EventMetadataEventTemplate EventMetadataEventTemplate
-#define EvtEventMetadataPropertyIdEND EvtEventMetadataPropertyIdEND
+%constant long EventMetadataEventID = EventMetadataEventID;
+%constant long EventMetadataEventVersion = EventMetadataEventVersion;
+%constant long EventMetadataEventChannel = EventMetadataEventChannel;
+%constant long EventMetadataEventLevel = EventMetadataEventLevel;
+%constant long EventMetadataEventOpcode = EventMetadataEventOpcode;
+%constant long EventMetadataEventTask = EventMetadataEventTask;
+%constant long EventMetadataEventKeyword = EventMetadataEventKeyword;
+%constant long EventMetadataEventMessageID = EventMetadataEventMessageID;
+%constant long EventMetadataEventTemplate = EventMetadataEventTemplate;
+%constant long EvtEventMetadataPropertyIdEND = EvtEventMetadataPropertyIdEND;
 
 // EVT_LOG_PROPERTY_ID, used with EvtGetLogInfo
-#define EvtLogCreationTime EvtLogCreationTime
-#define EvtLogLastAccessTime EvtLogLastAccessTime
-#define EvtLogLastWriteTime EvtLogLastWriteTime
-#define EvtLogFileSize EvtLogFileSize
-#define EvtLogAttributes EvtLogAttributes
-#define EvtLogNumberOfLogRecords EvtLogNumberOfLogRecords
-#define EvtLogOldestRecordNumber EvtLogOldestRecordNumber
-#define EvtLogFull EvtLogFull
+%constant long EvtLogCreationTime = EvtLogCreationTime;
+%constant long EvtLogLastAccessTime = EvtLogLastAccessTime;
+%constant long EvtLogLastWriteTime = EvtLogLastWriteTime;
+%constant long EvtLogFileSize = EvtLogFileSize;
+%constant long EvtLogAttributes = EvtLogAttributes;
+%constant long EvtLogNumberOfLogRecords = EvtLogNumberOfLogRecords;
+%constant long EvtLogOldestRecordNumber = EvtLogOldestRecordNumber;
+%constant long EvtLogFull = EvtLogFull;
 
 // EVT_EVENT_PROPERTY_ID used with EvtGetEventInfo
-#define EvtEventQueryIDs EvtEventQueryIDs
-#define EvtEventPath EvtEventPath
-#define EvtEventPropertyIdEND EvtEventPropertyIdEND
+%constant long EvtEventQueryIDs = EvtEventQueryIDs;
+%constant long EvtEventPath = EvtEventPath;
+%constant long EvtEventPropertyIdEND = EvtEventPropertyIdEND;

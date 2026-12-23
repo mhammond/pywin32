@@ -12,6 +12,10 @@ than the one you are looking at - please forward any changes on, and I'll send y
 a new integrated one!
 */
 
+// Like SWIG 1.1, wrap functions with default arguments as a single function
+// with optional arguments, instead of overloads (which need typecheck typemaps).
+%feature("compactdefaultargs");
+
 typedef char * LPCSTR;
 %apply char * {LPCSTR};
 
@@ -35,7 +39,9 @@ typedef unsigned long ULONG;
 
 
 %{
+#ifndef PyInt_FromLong // SWIG's runtime may already define it
 #define PyInt_FromLong PyLong_FromLong // py3k pain.
+#endif
 
 #include "PyWinTypes.h"
 #ifdef NEED_PYWINOBJECTS_H
@@ -45,13 +51,46 @@ typedef unsigned long ULONG;
 %}
 
 // DWORDs can use longs so long as they fit in 32 unsigned bits
-%typemap(python,in) DWORD {
+// Like SWIG 1.1 did, other unsigned ints also accept negative values (eg: -1 for 0xFFFFFFFF)
+%typemap(python,in) DWORD, ULONG, unsigned long, unsigned int {
 	// PyLong_AsUnsignedLongMask isn't ideal - no overflow checking - but
 	// this is what the 'k' format specifier in PyArg_ParseTuple uses, and
 	// that is what much of pywin32 uses for DWORDS, so we use it here too
 	$target = PyLong_AsUnsignedLongMask($source);
 	if ($target==(DWORD)-1 && PyErr_Occurred())
 		return NULL;
+}
+
+// Like SWIG 1.1 did, return unsigned ints as signed, so failure values like
+// INVALID_FILE_ATTRIBUTES and WAIT_FAILED (0xFFFFFFFF) still compare equal to -1
+// and to our constants
+%typemap(python,out) DWORD, ULONG, unsigned long, unsigned int {
+	$target = PyLong_FromLong((long)$source);
+}
+
+// Parse other numbers with the same PyArg_ParseTuple formats SWIG 1.1 used.
+// SWIG's own conversions only accept int and float subclasses,
+// but we also accept objects implementing __index__ (eg: NumPy integers).
+// The %apply'd typedefs above copied SWIG's typemaps, so we list them too.
+%typemap(python,in) int, BOOL {
+	if (!PyArg_Parse($source, "i", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) long, LONG {
+	if (!PyArg_Parse($source, "l", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) short, unsigned short, WORD {
+	if (!PyArg_Parse($source, "h", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) char {
+	if (!PyArg_Parse($source, "c", &$target))
+		SWIG_fail;
+}
+%typemap(python,in) float {
+	if (!PyArg_Parse($source, "f", &$target))
+		SWIG_fail;
 }
 
 // Override the SWIG default for this.
@@ -64,7 +103,7 @@ typedef unsigned long ULONG;
 // Map API functions that return BOOL to
 // functions that return None, but raise exceptions.
 // These functions must set the win32 LastError.
-%typedef BOOL BOOLAPI
+%inline %{ typedef BOOL BOOLAPI; %}
 
 %typemap(python,out) BOOLAPI {
 	$target = Py_None;
@@ -75,13 +114,13 @@ typedef unsigned long ULONG;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if (!$source)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if (!$1)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
-%typedef DWORD DWORDAPI
+%inline %{ typedef DWORD DWORDAPI; %}
 
 %typemap(python,out) DWORDAPI {
 	$target = Py_None;
@@ -92,9 +131,9 @@ typedef unsigned long ULONG;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source!=0)  {
-           $cleanup
-           return PyWin_SetAPIError("$name", $source);
+      if ($1!=0)  {
+           PyWin_SetAPIError("$name", $1);
+           SWIG_fail;
       }
 }
 
@@ -278,9 +317,9 @@ typedef unsigned long ULONG;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
@@ -288,9 +327,9 @@ typedef unsigned long ULONG;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
@@ -298,9 +337,9 @@ typedef unsigned long ULONG;
       Py_BEGIN_ALLOW_THREADS
       $function
       Py_END_ALLOW_THREADS
-      if ($source==0 || $source==INVALID_HANDLE_VALUE)  {
-           $cleanup
-           return PyWin_SetAPIError("$name");
+      if ($1==0 || $1==INVALID_HANDLE_VALUE)  {
+           PyWin_SetAPIError("$name");
+           SWIG_fail;
       }
 }
 
@@ -350,7 +389,8 @@ typedef HANDLE PyHANDLE;
   $target = PyWinObject_FromHKEY($source);
 }
 %typemap(python,out) HANDLE {
-  $target = PyWinLong_FromHANDLE($source);
+  // Cast, as typedefs of HANDLE in our .i files (eg: LRESULT) needn't be one in C
+  $target = PyWinLong_FromHANDLE((HANDLE)$source);
 }
 
 %typemap(python,argout) PyHANDLE *OUTPUT {
@@ -589,6 +629,12 @@ typedef float HWND;
 //
 //---------------------------------------------------------------------------
 %init %{
+#ifdef Py_GIL_DISABLED
+  PyUnstable_Module_SetGIL(m, Py_MOD_GIL_NOT_USED);
+#endif
+  // SWIG adds this for its proxy classes, which we don't use (-noproxy)
+  if (PyDict_DelItemString(d, "SWIG_PyInstanceMethod_New") < 0)
+    PyErr_Clear();
 #ifndef SWIG_PYTHONCOM
 /* This code only valid if non COM SWIG builds */
   PyWinGlobals_Ensure();

@@ -58,6 +58,11 @@ def make_doc_summary(inFile, outFile):
                 cname = line.split()[1]
                 doc, lineNo = GetComments(line, lineNo, lines)
                 constants.append((cname, doc))
+            elif line[:9] == "%constant" and not bInRawBlock:
+                # %constant type NAME = value;
+                cname = line.split("=")[0].split()[-1]
+                doc, lineNo = GetComments(line, lineNo, lines)
+                constants.append((cname, doc))
             else:
                 try:
                     pos = line.index("//")
