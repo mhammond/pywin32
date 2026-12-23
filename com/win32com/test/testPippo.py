@@ -47,6 +47,9 @@ class PippoTester(unittest.TestCase):
 
         # ctypes, because pywin32 has no client for IPippo's vtable:
         # its calls go through IDispatch::Invoke, bypassing the universal gateway.
+        Release = ctypes.WINFUNCTYPE(ctypes.c_ulong)(2, "Release")
+        # Vtable slot 7: after IUnknown's 3 and IDispatch's 4 methods
+        Method1 = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p)(7, "Method1")
         pippo, result = ctypes.c_void_p(), ctypes.c_void_p()
         ctypes.oledll.ole32.CoCreateInstance(
             uuid.UUID(CPippo._reg_clsid_).bytes_le,
@@ -55,14 +58,11 @@ class PippoTester(unittest.TestCase):
             uuid.UUID(str(iid)).bytes_le,
             ctypes.byref(pippo),
         )
-        # Vtable slot 7: after IUnknown's 3 and IDispatch's 4 methods
-        Method1 = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p)(7, "Method1")
-        Release = ctypes.WINFUNCTYPE(ctypes.c_ulong)(2, "Release")
+        self.addCleanup(Release, pippo)
         Method1(pippo, ctypes.byref(result))
-        Release(pippo)
+        self.addCleanup(Release, result)
         # IPippo is dual, so also an IDispatch
         disp = pythoncom.ObjectFromAddress(result.value, pythoncom.IID_IDispatch)
-        Release(result)
         self.assertEqual(Dispatch(disp).Method2(123, 111), (123, 222))
 
     def testResults(self):
