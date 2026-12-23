@@ -419,6 +419,209 @@ PYTHON_STYLES = [
     ),
 ]
 
+_HTML_STYLES = {
+    STYLE_DEFAULT: (
+        scintillacon.SCE_HJ_START,
+        scintillacon.SCE_HJ_DEFAULT,
+        scintillacon.SCE_HJA_START,
+        scintillacon.SCE_HJA_DEFAULT,
+        scintillacon.SCE_HB_START,
+        scintillacon.SCE_HB_DEFAULT,
+        scintillacon.SCE_HBA_START,
+        scintillacon.SCE_HBA_DEFAULT,
+        scintillacon.SCE_HP_START,
+        scintillacon.SCE_HP_DEFAULT,
+        scintillacon.SCE_HPA_START,
+        scintillacon.SCE_HPA_DEFAULT,
+        scintillacon.SCE_HPHP_DEFAULT,
+        scintillacon.SCE_H_SGML_DEFAULT,
+        scintillacon.SCE_H_SGML_BLOCK_DEFAULT,
+        scintillacon.SCE_H_CDATA,
+    ),
+    STYLE_COMMENT: (
+        scintillacon.SCE_H_XCCOMMENT,
+        scintillacon.SCE_H_SGML_COMMENT,
+        scintillacon.SCE_H_SGML_1ST_PARAM_COMMENT,
+        scintillacon.SCE_HJ_COMMENT,
+        scintillacon.SCE_HJ_COMMENTLINE,
+        scintillacon.SCE_HJ_COMMENTDOC,
+        scintillacon.SCE_HJA_COMMENT,
+        scintillacon.SCE_HJA_COMMENTLINE,
+        scintillacon.SCE_HJA_COMMENTDOC,
+        scintillacon.SCE_HB_COMMENTLINE,
+        scintillacon.SCE_HBA_COMMENTLINE,
+        scintillacon.SCE_HP_COMMENTLINE,
+        scintillacon.SCE_HPA_COMMENTLINE,
+        scintillacon.SCE_HPHP_COMMENT,
+        scintillacon.SCE_HPHP_COMMENTLINE,
+    ),
+    STYLE_NUMBER: (
+        scintillacon.SCE_HJ_NUMBER,
+        scintillacon.SCE_HJA_NUMBER,
+        scintillacon.SCE_HB_NUMBER,
+        scintillacon.SCE_HBA_NUMBER,
+        scintillacon.SCE_HP_NUMBER,
+        scintillacon.SCE_HPA_NUMBER,
+        scintillacon.SCE_HPHP_NUMBER,
+    ),
+    STYLE_STRING: (
+        scintillacon.SCE_H_VALUE,
+        scintillacon.SCE_H_SGML_DOUBLESTRING,
+        scintillacon.SCE_H_SGML_SIMPLESTRING,
+        scintillacon.SCE_HJ_DOUBLESTRING,
+        scintillacon.SCE_HJ_SINGLESTRING,
+        scintillacon.SCE_HJ_REGEX,
+        scintillacon.SCE_HJA_DOUBLESTRING,
+        scintillacon.SCE_HJA_SINGLESTRING,
+        scintillacon.SCE_HJA_REGEX,
+        scintillacon.SCE_HB_STRING,
+        scintillacon.SCE_HBA_STRING,
+        scintillacon.SCE_HP_STRING,
+        scintillacon.SCE_HP_CHARACTER,
+        scintillacon.SCE_HP_TRIPLE,
+        scintillacon.SCE_HP_TRIPLEDOUBLE,
+        scintillacon.SCE_HPA_STRING,
+        scintillacon.SCE_HPA_CHARACTER,
+        scintillacon.SCE_HPA_TRIPLE,
+        scintillacon.SCE_HPA_TRIPLEDOUBLE,
+        scintillacon.SCE_HPHP_HSTRING,
+        scintillacon.SCE_HPHP_SIMPLESTRING,
+        scintillacon.SCE_HPHP_HSTRING_VARIABLE,
+    ),
+    STYLE_STRINGEOL: (
+        scintillacon.SCE_HJ_STRINGEOL,
+        scintillacon.SCE_HJA_STRINGEOL,
+        scintillacon.SCE_HB_STRINGEOL,
+        scintillacon.SCE_HBA_STRINGEOL,
+    ),
+    STYLE_KEYWORD: (
+        scintillacon.SCE_H_SCRIPT,
+        scintillacon.SCE_H_ASP,
+        scintillacon.SCE_H_ASPAT,
+        scintillacon.SCE_H_QUESTION,
+        scintillacon.SCE_H_SGML_COMMAND,
+        scintillacon.SCE_HJ_KEYWORD,
+        scintillacon.SCE_HJA_KEYWORD,
+        scintillacon.SCE_HB_WORD,
+        scintillacon.SCE_HBA_WORD,
+        scintillacon.SCE_HP_WORD,
+        scintillacon.SCE_HPA_WORD,
+        scintillacon.SCE_HPHP_WORD,
+    ),
+    STYLE_CLASS: (
+        scintillacon.SCE_HP_CLASSNAME,
+        scintillacon.SCE_HPA_CLASSNAME,
+    ),
+    STYLE_METHOD: (
+        scintillacon.SCE_HP_DEFNAME,
+        scintillacon.SCE_HPA_DEFNAME,
+    ),
+    STYLE_OPERATOR: (
+        scintillacon.SCE_HJ_SYMBOLS,
+        scintillacon.SCE_HJA_SYMBOLS,
+        scintillacon.SCE_HP_OPERATOR,
+        scintillacon.SCE_HPA_OPERATOR,
+        scintillacon.SCE_HPHP_OPERATOR,
+    ),
+    STYLE_IDENTIFIER: (
+        scintillacon.SCE_H_SGML_1ST_PARAM,
+        scintillacon.SCE_H_SGML_ERROR,
+        scintillacon.SCE_H_SGML_SPECIAL,
+        scintillacon.SCE_H_SGML_ENTITY,
+        scintillacon.SCE_HJ_WORD,
+        scintillacon.SCE_HJA_WORD,
+        scintillacon.SCE_HB_IDENTIFIER,
+        scintillacon.SCE_HBA_IDENTIFIER,
+        scintillacon.SCE_HP_IDENTIFIER,
+        scintillacon.SCE_HPA_IDENTIFIER,
+        scintillacon.SCE_HPHP_VARIABLE,
+        scintillacon.SCE_HPHP_COMPLEX_VARIABLE,
+    ),
+}
+
+# The other lexers share the style IDs of PYTHON_STYLES, for better or worse.
+# These are the IDs beyond those, which would otherwise be left without any formatting.
+# {lexer: {name of the style to look like: scintilla ids}}
+LEXER_STYLES = {
+    scintillacon.SCLEX_HTML: _HTML_STYLES,
+    scintillacon.SCLEX_XML: _HTML_STYLES,
+    scintillacon.SCLEX_CPP: {
+        STYLE_COMMENT: (
+            scintillacon.SCE_C_COMMENTLINEDOC,
+            scintillacon.SCE_C_COMMENTDOCKEYWORD,
+            scintillacon.SCE_C_COMMENTDOCKEYWORDERROR,
+        ),
+        STYLE_STRING: (scintillacon.SCE_C_REGEX,),
+        STYLE_KEYWORD: (scintillacon.SCE_C_WORD2,),
+        STYLE_CLASS: (scintillacon.SCE_C_GLOBALCLASS,),
+    },
+    scintillacon.SCLEX_VB: {
+        STYLE_NUMBER: (
+            scintillacon.SCE_B_HEXNUMBER,
+            scintillacon.SCE_B_BINNUMBER,
+        ),
+        STYLE_KEYWORD: (scintillacon.SCE_B_ASM,),
+        STYLE_IDENTIFIER: (
+            scintillacon.SCE_B_LABEL,
+            scintillacon.SCE_B_ERROR,
+        ),
+    },
+    scintillacon.SCLEX_PERL: {
+        STYLE_DEFAULT: (scintillacon.SCE_PL_DATASECTION,),
+        STYLE_COMMENT: (scintillacon.SCE_PL_POD_VERB,),
+        STYLE_STRING: (
+            scintillacon.SCE_PL_REGEX,
+            scintillacon.SCE_PL_REGSUBST,
+            scintillacon.SCE_PL_LONGQUOTE,
+            scintillacon.SCE_PL_BACKTICKS,
+            scintillacon.SCE_PL_HERE_DELIM,
+            scintillacon.SCE_PL_HERE_Q,
+            scintillacon.SCE_PL_HERE_QQ,
+            scintillacon.SCE_PL_HERE_QX,
+            scintillacon.SCE_PL_STRING_Q,
+            scintillacon.SCE_PL_STRING_QQ,
+            scintillacon.SCE_PL_STRING_QX,
+            scintillacon.SCE_PL_STRING_QR,
+            scintillacon.SCE_PL_STRING_QW,
+            scintillacon.SCE_PL_FORMAT,
+        ),
+        STYLE_IDENTIFIER: (
+            scintillacon.SCE_PL_HASH,
+            scintillacon.SCE_PL_SYMBOLTABLE,
+            scintillacon.SCE_PL_VARIABLE_INDEXER,
+            scintillacon.SCE_PL_SUB_PROTOTYPE,
+            scintillacon.SCE_PL_FORMAT_IDENT,
+        ),
+    },
+    scintillacon.SCLEX_SQL: {
+        STYLE_COMMENT: (
+            scintillacon.SCE_SQL_COMMENTLINEDOC,
+            scintillacon.SCE_SQL_COMMENTDOCKEYWORD,
+            scintillacon.SCE_SQL_COMMENTDOCKEYWORDERROR,
+        ),
+        STYLE_KEYWORD: (
+            scintillacon.SCE_SQL_WORD2,
+            scintillacon.SCE_SQL_USER1,
+            scintillacon.SCE_SQL_USER2,
+            scintillacon.SCE_SQL_USER3,
+            scintillacon.SCE_SQL_USER4,
+        ),
+        STYLE_IDENTIFIER: (scintillacon.SCE_SQL_QUOTEDIDENTIFIER,),
+    },
+    scintillacon.SCLEX_ERRORLIST: {
+        STYLE_DEFAULT: (
+            scintillacon.SCE_ERR_PHP,
+            scintillacon.SCE_ERR_ELF,
+            scintillacon.SCE_ERR_IFC,
+            scintillacon.SCE_ERR_IFORT,
+            scintillacon.SCE_ERR_ABSF,
+            scintillacon.SCE_ERR_TIDY,
+            scintillacon.SCE_ERR_JAVA_STACK,
+            scintillacon.SCE_ERR_VALUE,
+        ),
+    },
+}
+
 # These styles _always_ have this specific style number, regardless of
 # internal or external formatter.
 SPECIAL_STYLES = [
@@ -681,15 +884,16 @@ class BuiltinSourceFormatter(FormatterBase):
         self.styles[style.name] = style
         self.styles_by_id[stylenum] = style
 
+    def GetLexer(self):
+        """The `SCLEX_*` constant for this file extension, defaulting to Python"""
+        for exts, lexer in source_formatter_extensions:
+            if self.ext in exts:
+                return lexer
+        return scintillacon.SCLEX_PYTHON
+
     def HookFormatter(self, parent=None):
         sc = self.scintilla
-        for exts, formatter in source_formatter_extensions:
-            if self.ext in exts:
-                formatter_use = formatter
-                break
-        else:
-            formatter_use = scintillacon.SCLEX_PYTHON
-        sc.SendScintilla(scintillacon.SCI_SETLEXER, formatter_use)
+        sc.SendScintilla(scintillacon.SCI_SETLEXER, self.GetLexer())
         keywords = " ".join(kwlist)
         sc.SCISetKeywords(keywords)
 
@@ -704,6 +908,9 @@ class BuiltinPythonSourceFormatter(BuiltinSourceFormatter):
     def SetStyles(self):
         for name, format, bg, sc_id in PYTHON_STYLES:
             self.RegisterStyle(Style(name, format, bg), sc_id)
+        for aliased, sc_ids in LEXER_STYLES.get(self.GetLexer(), {}).items():
+            for sc_id in sc_ids:
+                self.RegisterStyle(Style(f"{aliased} ({sc_id})", aliased), sc_id)
         for name, format, bg, sc_id in SPECIAL_STYLES:
             self.RegisterStyle(Style(name, format, bg), sc_id)
 
