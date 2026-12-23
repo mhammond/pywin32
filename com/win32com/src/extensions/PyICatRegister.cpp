@@ -145,7 +145,7 @@ PyObject *PyICatRegister::RegisterClassImplCategories(PyObject *self, PyObject *
 {
     PyObject *obCLSID, *obCatIds;
     if (!PyArg_ParseTuple(args, "OO:RegisterClassImplCategories",
-                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevent class
+                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevant class
                           &obCatIds))  // @pyparm [<o PyIID>, ...]|[catId, ...]||A sequence of category IDs to be
                                        // associated with the class.
         return NULL;
@@ -183,7 +183,7 @@ PyObject *PyICatRegister::UnRegisterClassImplCategories(PyObject *self, PyObject
 {
     PyObject *obCLSID, *obCatIds;
     if (!PyArg_ParseTuple(args, "OO:UnRegisterClassImplCategories",
-                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevent class
+                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevant class
                           &obCatIds))  // @pyparm [<o PyIID>, ...]|[catId, ...]||A sequence of category IDs to be
                                        // unregistered from the class.
         return NULL;
@@ -221,7 +221,7 @@ PyObject *PyICatRegister::RegisterClassReqCategories(PyObject *self, PyObject *a
 {
     PyObject *obCLSID, *obCatIds;
     if (!PyArg_ParseTuple(args, "OO:RegisterClassReqCategories",
-                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevent class
+                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevant class
                           &obCatIds))  // @pyparm [<o PyIID>, ...]|[catId, ...]||A sequence of category IDs to be
                                        // associated with the class.
         return NULL;
@@ -259,7 +259,7 @@ PyObject *PyICatRegister::UnRegisterClassReqCategories(PyObject *self, PyObject 
 {
     PyObject *obCLSID, *obCatIds;
     if (!PyArg_ParseTuple(args, "OO:UnRegisterClassReqCategories",
-                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevent class
+                          &obCLSID,    // @pyparm <o PyIID>|clsid||Class ID of the relevant class
                           &obCatIds))  // @pyparm [<o PyIID>, ...]|[catId, ...]||A sequence of category IDs to be
                                        // unregistered for the class.
         return NULL;

@@ -2,6 +2,8 @@
 Various utilities for running/importing a script
 """
 
+from __future__ import annotations
+
 import bdb
 import linecache
 import os
@@ -436,7 +438,7 @@ def ImportFile():
     # note that some packages (*cough* email *cough*) use "lazy importers"
     # meaning sys.modules can change as a side-effect of looking at
     # module.__file__ - so we must take a copy (ie, list(items()))
-    for key, mod in sys.modules.items():
+    for key, mod in list(sys.modules.items()):
         if fname := getattr(mod, "__file__", ""):
             if fname.endswith(".pyc"):
                 fname = fname[:-1]
@@ -493,19 +495,22 @@ def CheckFile():
         pathName = GetActiveFileName()
     except KeyboardInterrupt:
         return
+    if pathName is None:
+        win32ui.SetStatusText("No saved file is active to check")
+        return
 
     what = "check"
     win32ui.SetStatusText(what.capitalize() + "ing module...", 1)
     win32ui.DoWaitCursor(1)
+    # Read as bytes so compile() decodes according to the file's encoding
+    # declaration (PEP 263), defaulting to UTF-8, rather than the locale encoding.
     try:
-        f = open(pathName)
+        with open(pathName, "rb") as f:
+            code = f.read() + b"\n"
     except OSError as details:
         print(f"Can't open file '{pathName}' - {details}")
+        win32ui.DoWaitCursor(0)
         return
-    try:
-        code = f.read() + "\n"
-    finally:
-        f.close()
     try:
         codeObj = compile(code, pathName, "exec")
         if RunTabNanny(pathName):
@@ -542,14 +547,13 @@ def RunTabNanny(filename):
     data = newout.getvalue()
     if data:
         try:
-            lineno = data.split()[1]
-            lineno = int(lineno)
+            lineno = int(data.split()[1])
             _JumpToPosition(filename, lineno)
             try:  # Try and display whitespace
                 GetActiveEditControl().SCISetViewWS(1)
             except:
                 pass
-            win32ui.SetStatusText("The TabNanny found trouble at line %d" % lineno)
+            win32ui.SetStatusText(f"The TabNanny found trouble at line {lineno}")
         except (IndexError, TypeError, ValueError):
             print("The tab nanny complained, but I can't see where!")
             print(data)
@@ -597,21 +601,19 @@ def JumpToDocument(fileName, lineno=0, col=1, nChars=0, bScrollToTop=0):
     return view
 
 
-def _HandlePythonFailure(what, syntaxErrorPathName=None):
-    typ, details, tb = sys.exc_info()
+def _HandlePythonFailure(what: str, syntaxErrorPathName: str | None = None) -> None:
+    details = sys.exc_info()[1]
     if isinstance(details, SyntaxError):
+        filename = details.filename
+        if (not filename or filename == "<string>") and syntaxErrorPathName:
+            filename = syntaxErrorPathName
         try:
-            msg, (fileName, line, col, text) = details
-            if (not fileName or fileName == "<string>") and syntaxErrorPathName:
-                fileName = syntaxErrorPathName
-            _JumpToPosition(fileName, line, col)
+            _JumpToPosition(filename, details.lineno, details.offset)
         except (TypeError, ValueError):
-            msg = str(details)
-        win32ui.SetStatusText(f"Failed to {what} - syntax error - {msg}")
+            pass
     else:
         traceback.print_exc()
-        win32ui.SetStatusText(f"Failed to {what} - {details}")
-    tb = None  # Clean up a cycle.
+    win32ui.SetStatusText(f"Failed to {what} - {type(details)} - {details}")
 
 
 # Find the Python TabNanny in either the standard library or the Python Tools/Scripts directory.

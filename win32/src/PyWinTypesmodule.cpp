@@ -541,6 +541,17 @@ BOOL PyWinLong_AsVoidPtr(PyObject *ob, void **pptr)
         PyErr_Format(PyExc_TypeError, "Unable to convert %s to pointer-sized value", Py_TYPE(ob)->tp_name);
         return FALSE;
     }
+    // PyNumber_Long also parses str, bytes and buffers, the same as int() does, so
+    // "201920" or b"201920" was silently used as an address, and a float was truncated (mhammond#2132).
+    // Warn for now; two releases from build 313, raise TypeError for anything that is not an int.
+    if ((!PyNumber_Check(ob) || PyFloat_Check(ob)) &&
+        PyErr_WarnFormat(PyExc_FutureWarning, 1,
+                         "Passing a %s where a handle is expected is deprecated and will raise TypeError "
+                         "in a future release; pass an int or PyHANDLE instead",
+                         Py_TYPE(ob)->tp_name) < 0) {
+        Py_DECREF(longob);
+        return FALSE;
+    }
     *pptr = (void *)SIGNED_CONVERTER(longob);
     if (*pptr == (void *)-1 && PyErr_Occurred()) {
         PyErr_Clear();
@@ -562,6 +573,26 @@ PyObject *PyWinLong_FromVoidPtr(const void *ptr)
 #else
     return PyLong_FromLong((LONG_PTR)ptr);
 #endif
+}
+
+/* PyType_Ready assures that the type's tp_base is ready, but it does *not* call
+    itself for entries in tp_bases, leading to a crash or indecipherable errors
+    if one of multiple bases is not itself ready.
+    https://github.com/python/cpython/issues/47703
+*/
+int PyWinType_Ready(PyTypeObject *pT)
+{
+    if (pT->tp_flags & Py_TPFLAGS_READY)
+        return 0;
+    if (pT->tp_bases) {
+        for (Py_ssize_t b = 0; b < PyTuple_GET_SIZE(pT->tp_bases); b++) {
+            PyTypeObject *base_type = (PyTypeObject *)PyTuple_GET_ITEM(pT->tp_bases, b);
+            if (PyWinType_Ready(base_type) == -1)
+                return -1;
+        }
+    }
+    // CPython readies a type on its first attribute lookup, PyPy doesn't
+    return PyType_Ready(pT);
 }
 
 // @object PyResourceId|Identifies a resource or function in a module.
@@ -982,7 +1013,7 @@ extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HANDLE hInstance, DWORD dwR
     switch (dwReason) {
         case DLL_PROCESS_ATTACH: {
             /*
-            ** One of threee situations is now occurring:
+            ** One of three situations is now occurring:
             **
             **   1) Python is loading this DLL as part of its standard import
             **      mechanism.  Python has been initialized already and will
