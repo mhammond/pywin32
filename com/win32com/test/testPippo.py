@@ -43,7 +43,10 @@ class PippoTester(unittest.TestCase):
 
         mod = gencache.EnsureModule(CPippo._typelib_guid_, 0, *CPippo._typelib_version_)
         iid = pywintypes.IID(mod.NamesToIIDMap["IPippo"])
-        self.assertEqual(mod.IPippo_vtables_[0][2][2][0][3], iid)  # Method1's arg
+        # Like universal.RegisterInterfaces, as bForDemand modules are packages
+        iface_mod = gencache.GetModuleForCLSID(iid)
+        assert iface_mod is not None
+        self.assertEqual(iface_mod.IPippo_vtables_[0][2][2][0][3], iid)  # Method1's arg
 
         # ctypes, because pywin32 has no client for IPippo's vtable:
         # its calls go through IDispatch::Invoke, bypassing the universal gateway.
