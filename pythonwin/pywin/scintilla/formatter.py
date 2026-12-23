@@ -354,6 +354,7 @@ STYLE_TQDSTRING = "TQD String"
 STYLE_KEYWORD = "Keyword"
 STYLE_CLASS = "Class"
 STYLE_METHOD = "Method"
+STYLE_DECORATOR = "Decorator"
 STYLE_OPERATOR = "Operator"
 STYLE_IDENTIFIER = "Identifier"
 STYLE_BRACE = "Brace/Paren - matching"
@@ -398,6 +399,12 @@ PYTHON_STYLES = [
     (STYLE_KEYWORD, (0, 1, 200, 0, 0x800000), CLR_INVALID, scintillacon.SCE_P_WORD),
     (STYLE_CLASS, (0, 1, 200, 0, 0xFF0000), CLR_INVALID, scintillacon.SCE_P_CLASSNAME),
     (STYLE_METHOD, (0, 1, 200, 0, 0x808000), CLR_INVALID, scintillacon.SCE_P_DEFNAME),
+    (
+        STYLE_DECORATOR,
+        (0, 0, 200, 0, 0x005080),
+        CLR_INVALID,
+        scintillacon.SCE_P_DECORATOR,
+    ),
     (
         STYLE_OPERATOR,
         (0, 0, 200, 0, 0x000000),
