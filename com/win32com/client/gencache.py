@@ -287,7 +287,7 @@ def GetModuleForCLSID(clsid):
     return mod
 
 
-def GetModuleForTypelib(typelibCLSID, lcid, major, minor):
+def GetModuleForTypelib(typelibCLSID, lcid, major, minor) -> ModuleType:
     """Get a Python module for a type library ID
 
     Given the CLSID of a typelibrary, return an imported Python module,
@@ -317,7 +317,7 @@ def MakeModuleForTypelib(
     progressInstance=None,
     bForDemand=bForDemandDefault,
     bBuildHidden=1,
-):
+) -> ModuleType:
     """Generate support for a type library.
 
     Given the IID, LCID and version information for a type library, generate
@@ -424,19 +424,24 @@ def ForgetAboutTypelibInterface(typelib_ob):
     major = tla[3]
     minor = tla[4]
     info = str(guid), lcid, major, minor
-    try:
+    if info in demandGeneratedTypeLibraries:
         del demandGeneratedTypeLibraries[info]
-    except KeyError:
+    else:
         # Not worth raising an exception - maybe they don't know we only remember for demand generated, etc.
         print(
-            "ForgetAboutTypelibInterface:: Warning - type library with info {} is not being remembered!".format(
-                info
-            )
+            f"ForgetAboutTypelibInterface:: Warning - type library with {info=} is not being remembered!"
         )
-    # and drop any version redirects to it
-    for key, val in versionRedirectMap.items():
-        if val == info:
-            del versionRedirectMap[key]
+    # and drop any version redirects to it.
+    # versionRedirectMap maps a *requested* version to the module of the version we actually have,
+    # so look for this typelib's module in the values, not only for its info in the keys.
+    versionRedirectMap.pop(info, None)
+    module = sys.modules.get(
+        "win32com.gen_py." + GetGeneratedFileName(guid, lcid, major, minor)
+    )
+    if module is not None:
+        for key, redirected_module in list(versionRedirectMap.items()):
+            if redirected_module is module:
+                del versionRedirectMap[key]
 
 
 def EnsureModule(
@@ -448,7 +453,7 @@ def EnsureModule(
     bValidateFile=not is_readonly,
     bForDemand=bForDemandDefault,
     bBuildHidden=1,
-):
+) -> ModuleType | None:
     """Ensure Python support is loaded for a type library, generating if necessary.
 
     Given the IID, LCID and version information for a type library, check and if
@@ -573,13 +578,13 @@ def EnsureModule(
                 try:
                     pyModTime = os.stat(filePath)[8]
                     fModTimeSet = 1
-                except OSError as e:
+                except OSError:
                     # If .py file fails, try .pyc file
                     # print("Trying pyc stat", filePathPyc)
                     try:
                         pyModTime = os.stat(filePathPyc)[8]
                         fModTimeSet = 1
-                    except OSError as e:
+                    except OSError:
                         pass
                 # print("Trying stat typelib", pyModTime)
                 # print(typLibPath)
@@ -603,7 +608,8 @@ def EnsureModule(
             # Find other candidates.
             items = []
             for desc in GetGeneratedInfos():
-                if key[0] == desc[0] and key[1] == desc[1] and key[2] == desc[2]:
+                # GetGeneratedInfos returns IIDs, which never compare equal to a str
+                if key[0] == str(desc[0]) and key[1] == desc[1] and key[2] == desc[2]:
                     items.append(desc)
             if items:
                 # Items are all identical, except for last tuple element
@@ -739,7 +745,7 @@ def GetGeneratedInfos():
         return ret
 
 
-def _GetModule(fname):
+def _GetModule(fname) -> ModuleType:
     """Given the name of a module in the gen_py directory, import and return it."""
     mod_name = "win32com.gen_py.%s" % fname
     with ModuleMutex(fname):

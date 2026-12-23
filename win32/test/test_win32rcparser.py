@@ -1,15 +1,16 @@
-import os
 import tempfile
 import unittest
+from pathlib import Path
 
 import win32con
 import win32rcparser
 
+RC_FILE = Path(__file__).parent / "win32rcparser" / "test.rc"
+
 
 class TestParser(unittest.TestCase):
     def setUp(self):
-        rc_file = os.path.join(os.path.dirname(__file__), "win32rcparser", "test.rc")
-        self.resources = win32rcparser.Parse(rc_file)
+        self.resources = win32rcparser.Parse(RC_FILE)
 
     def testStrings(self):
         for sid, expected in (
@@ -51,14 +52,10 @@ class TestParser(unittest.TestCase):
 class TestGenerated(TestParser):
     def setUp(self):
         # don't call base!
-        rc_file = os.path.join(os.path.dirname(__file__), "win32rcparser", "test.rc")
-        py_file = tempfile.mktemp("test_win32rcparser.py")
-        try:
-            win32rcparser.GenerateFrozenResource(rc_file, py_file)
-            py_source = open(py_file).read()
-        finally:
-            if os.path.isfile(py_file):
-                os.unlink(py_file)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            py_file = Path(temp_dir, "test_win32rcparser.py")
+            win32rcparser.GenerateFrozenResource(RC_FILE, py_file)
+            py_source = py_file.read_text()
 
         # poor-man's import :)
         globs = {}

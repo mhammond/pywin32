@@ -1,4 +1,4 @@
-From https://github.com/devdanzin/ft-review-toolkit:
+From <https://github.com/devdanzin/ft-review-toolkit>:
 
 ```
 
@@ -73,7 +73,7 @@ From https://github.com/devdanzin/ft-review-toolkit:
   #: 4
   Finding: g_callbackMap (ISAPI) and obHandleMap (win32ras) accessed concurrently from
     native thread pool / RAS callback and Python API; comment "As we hold the thread
-    lock, assume noone else can mod this dict" is invalid under free-threading
+    lock, assume no one else can mod this dict" is invalid under free-threading
   File:Line: isapi/PyExtensionObjects.cpp:42–127, win32rasmodule.cpp:19, 444–571
   Severity: CRITICAL
   Agents: shared-state, unsafe-api, stw-advisor
@@ -327,7 +327,7 @@ From https://github.com/devdanzin/ft-review-toolkit:
   _win32sysloader.cpp:79.
 ```
 
-From https://github.com/devdanzin/cext-review-toolkit:
+From <https://github.com/devdanzin/cext-review-toolkit>:
 
 ```
   C Extension Analysis Report
@@ -906,7 +906,7 @@ From https://github.com/devdanzin/cext-review-toolkit:
   treated as FIX-priority today.
 
   ---
-  Policy Decisions (POLICY) — 12
+  Policy Decisions (POLICY) — 13
 
   #: P1
   Finding: 31 PyErr_Fetch/PyErr_Restore/PyErr_NormalizeException call sites across 8
@@ -923,7 +923,7 @@ From https://github.com/devdanzin/cext-review-toolkit:
   ────────────────────────────────────────
   #: P3
   Finding: obHandleMap in win32rasmodule.cpp shared between RAS OS callback and
-    PyWinDial — comment "As we hold the thread lock, assume noone else can mod this
+    PyWinDial — comment "As we hold the thread lock, assume no one else can mod this
     dict" invalid under free-threading
   ────────────────────────────────────────
   #: P4
@@ -973,6 +973,20 @@ From https://github.com/devdanzin/cext-review-toolkit:
     a process-wide dict — unlike the IID maps (intentionally process-wide), this dict
   is
      interpreter-specific and should be separated once multi-phase init is adopted
+  ────────────────────────────────────────
+  #: P13 (added manually, not found by the agents)
+  Finding: FormatMessage can load a DLL to read its message resources, which takes the
+    Windows loader lock. Calling it with the GIL held can deadlock against a thread that
+    holds the loader lock and waits for the GIL. See mhammond/pywin32#639. Also affects
+    regular (GIL) builds, so it can be fixed independently of free-threading.
+    Not released around the call in: PyWinTypesmodule.cpp (PyWin_SetAPIError,
+    PyWin_SetBasicCOMError), ErrorUtils.cpp (GetScodeString), win32util.cpp
+    (GetAPIErrorString), win32apimodule.cpp (PyFormatMessageW, error code only path),
+    win32rasmodule.cpp, PythonService.cpp, Win32uiHostGlue.h, isapi/Utils.cpp
+    (FormatSysError).
+    Some of these can be called without the GIL (e.g. FormatSysError, from isapi's
+    ExtensionError and FilterError), where Py_BEGIN_ALLOW_THREADS is invalid. Check the
+    callers of each one first
 
   ---
   Strengths
@@ -1082,7 +1096,8 @@ From https://github.com/devdanzin/cext-review-toolkit:
   22. P10 (_Py_NewReference + ob_type = writes): Plan multi-sprint refactor of PyIBase
   and COM type hierarchy to tp_alloc/PyObject_Init.
   23. P9 (blocking Win32 calls without GIL release): Systematically audit remaining
-  non-Py_BEGIN_ALLOW_THREADS Win32 waits.
+  non-Py_BEGIN_ALLOW_THREADS Win32 waits. Include P13 (FormatMessage), after checking
+  which of its call sites always hold the GIL.
   24. Remove the #if PY_VERSION_HEX < 0x030b0000 block in AXDebug.cpp (20-line cleanup,
   zero risk at 3.9 min).
 ```

@@ -427,7 +427,6 @@ PyObject *py_DeviceIoControl(PyObject *self, PyObject *args, PyObject *kwargs)
 	DWORD numRead;
 	BOOL ok;
 	Py_BEGIN_ALLOW_THREADS
-
 	ok = DeviceIoControl(hDevice,
                          dwIoControlCode,
                          in_buf.ptr(),
@@ -1093,22 +1092,19 @@ PyObject *PyWinObject_FromQueuedOVERLAPPED(OVERLAPPED *p)
 		return Py_None;
 	}
 
-	// We know this is a pointer to an OVERLAPPED inside a PyObject
-	// extract it back out.
-	size_t off = offsetof(PyOVERLAPPED, m_overlapped);
-	PyOVERLAPPED *po = (PyOVERLAPPED *)(((LPBYTE)p) - off);
-	// Hope like hell it hasn't already died on us (PostQueuedCompletionStatus
-	// makes it impossible it has died, but other functions do not as they
-	// don't know if the OVERLAPPED will end up in a IOCP)
-	// Also check it is a valid write pointer (we don't write to it, but all
-	// PyObjects are writable, so that extra check is worthwhile)
-	// This is NOT foolproof - screw up reference counting and things may die!
-    if (Py_REFCNT(po)<=0 || Py_TYPE(po)==nullptr || IsBadWritePtr(po, sizeof(PyOVERLAPPED))) {
-		PyErr_SetString(PyExc_RuntimeError, "This overlapped object has lost all its references so was destroyed");
-		return NULL;
-	}
-	// consume reference added when it was posted, if added.
-	if (po->m_overlapped.isArtificialReference)
+    // We know this is a pointer to an OVERLAPPED inside a PyObject. Extract it back out.
+    size_t off = offsetof(PyOVERLAPPED, m_overlapped);
+    PyOVERLAPPED *po = (PyOVERLAPPED *)(((LPBYTE)p) - off);
+    // Check it hasn't already died on us (PostQueuedCompletionStatus makes it impossible it has died,
+    // but other functions do not as they don't know if the OVERLAPPED will end up in a IOCP)
+    // This only looks the pointer up, so it doesn't read the dead object's memory.
+    // An object that dies right after this check, while we are still taking our reference below, is not covered.
+    if (!PyOVERLAPPED::IsLive(po)) {
+        PyErr_SetString(PyExc_RuntimeError, "This overlapped object has lost all its references so was destroyed");
+        return NULL;
+    }
+    // consume reference added when it was posted, if added.
+    if (po->m_overlapped.isArtificialReference)
 		po->m_overlapped.isArtificialReference = FALSE;
 	else
 		// Overlapped we didn't actually queue so no artificial refcount
@@ -1673,10 +1669,10 @@ static PyObject *py_TransmitFile( PyObject *self, PyObject *args, PyObject *kwar
 		ptf_buffers = NULL;
 
 	rc=0;
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	if (!lpfnTransmitFile(s, hFile, bytes_to_write, bytes_per_send, pOverlapped, ptf_buffers, flags))
 		rc = WSAGetLastError();
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 
 	if (rc == 0 || rc == ERROR_IO_PENDING || rc == WSA_IO_PENDING)
 		return PyLong_FromLong(rc);
@@ -1800,10 +1796,10 @@ static PyObject *py_ConnectEx( PyObject *self, PyObject *args, PyObject *kwargs 
 	}
 
 	rc=0;
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	if (!lpfnConnectEx(sConnecting, res->ai_addr, (int)res->ai_addrlen, pybuf.ptr(), pybuf.len(), &sent, pOverlapped))
 		rc=WSAGetLastError();
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 	WspiapiFreeAddrInfo(res);
 	if (rc==0 || rc == ERROR_IO_PENDING)
 		return Py_BuildValue("ii", rc, sent);
@@ -2147,9 +2143,9 @@ PyObject* MyWSAEventSelect
 )
 {
 	int rc;
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = WSAEventSelect(*s, hEvent, lNetworkEvents);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 	if (rc == SOCKET_ERROR)
 	{
 		PyWin_SetAPIError("WSAEventSelect", WSAGetLastError());
@@ -2226,9 +2222,9 @@ MyWSAEnumNetworkEvents(PyObject *self, PyObject *args)
 		return NULL;
 	}
 
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = WSAEnumNetworkEvents(s, hEvent, &wsaevents);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 	if (rc == SOCKET_ERROR)
 	{
 		PyWin_SetAPIError("WSAEnumNetworkEvents", WSAGetLastError());
@@ -2269,9 +2265,9 @@ PyObject* MyWSAAsyncSelect
 )
 {
 	int rc;
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = WSAAsyncSelect(*s, hwnd, wMsg, lNetworkEvents);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 	if (rc == SOCKET_ERROR)
 	{
 		PyWin_SetAPIError("WSAAsyncSelect", WSAGetLastError());
@@ -2342,7 +2338,7 @@ PyObject *MyWSASend
 	wsBuf.buf = (CHAR *)pybuf.ptr();
 	wsBuf.len = pybuf.len();
 
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = WSASend(
 		s,
 		&wsBuf,
@@ -2351,7 +2347,7 @@ PyObject *MyWSASend
 		dwFlags,
 		pOverlapped,
 		NULL);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 
 	if (rc == SOCKET_ERROR)
 	{
@@ -2440,7 +2436,7 @@ PyObject *MyWSARecv
 	wsBuf.buf = (CHAR *)pybuf.ptr();
 	wsBuf.len = pybuf.len();
 
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = WSARecv(
 		s,
 		&wsBuf,
@@ -2449,7 +2445,7 @@ PyObject *MyWSARecv
 		&dwFlags,
 		pOverlapped,
 		NULL);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 
 	if (rc == SOCKET_ERROR)
 	{
@@ -2643,9 +2639,9 @@ static PyObject *PyClearCommError(PyObject *self, PyObject *args)
 	BOOL rc;
 	DWORD int_ret;
 	COMSTAT stat;
-	Py_BEGIN_ALLOW_THREADS;
+	Py_BEGIN_ALLOW_THREADS
 	rc = ClearCommError(handle, &int_ret, &stat);
-	Py_END_ALLOW_THREADS;
+	Py_END_ALLOW_THREADS
 	if (!rc)
 		return PyWin_SetAPIError("ClearCommError");
 	PyObject *obStat = PyWinObject_FromCOMSTAT(&stat);
