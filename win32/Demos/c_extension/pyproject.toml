@@ -1,0 +1,12 @@
+# A sample to show how to build your own extension module which extends pywintypes or pythoncom.
+#
+# Use 'python -m build' to build this extension.
+[build-system]
+# pywin32 provides the headers and import libraries to build against
+requires = ["meson-python", "pywin32"]
+build-backend = "mesonpy"
+
+[project]
+name = "win32-extension-sample"
+version = "0.1"
+dependencies = ["pywin32"]

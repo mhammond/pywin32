@@ -1,0 +1,56 @@
+{
+  "editor.rulers": [
+    120
+  ],
+  /*
+  * Git
+  */
+  "[git-commit]": {
+    "editor.rulers": [
+      72
+    ]
+  },
+  "[diff]": {
+    "files.trimTrailingWhitespace": false,
+  },
+  "git.openRepositoryInParentFolders": "always",
+  // In case the dev never ran `git config blame.ignoreRevsFile .git-blame-ignore-revs`
+  "gitlens.advanced.blame.customArguments": [
+    "--ignore-revs-file",
+    ".git-blame-ignore-revs"
+  ],
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": {
+      // Let Ruff lint fixes handle imports
+      "source.organizeImports": "never"
+    },
+    "editor.rulers": [
+      88,
+    ],
+  },
+  "[cpp]": {
+    "editor.defaultFormatter": "ms-vscode.cpptools"
+  },
+  "[meson]": {
+    "editor.defaultFormatter": "mesonbuild.mesonbuild",
+    "editor.tabSize": 2,
+  },
+  // Where `build_linux.py` configures the cross build
+  "mesonbuild.buildFolder": "build/meson-win-amd64",
+  // Otherwise it runs a native `meson setup` on open, without the cross file
+  "mesonbuild.configureOnOpen": false,
+  // Keep multi-line arrays as written (eg: pyproject.toml's dependency-groups) instead of joining short ones
+  "evenBetterToml.formatter.arrayAutoCollapse": false,
+  "[github-actions-workflow]": {
+    "editor.defaultFormatter": "redhat.vscode-yaml"
+  },
+  "files.associations": {
+    "*.json": "jsonc",
+    "**/.github/workflows/*.yml": "github-actions-workflow",
+    "*.rh": "c",
+    "*.pys": "python"
+  },
+  "isort.check": false,
+  "editor.formatOnSaveMode": "file",
+}

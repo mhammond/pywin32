@@ -1,0 +1,17 @@
+{
+  "recommendations": [
+    "bierner.github-markdown-preview",
+    "charliermarsh.ruff",
+    "davidanson.vscode-markdownlint",
+    "dt.ghlink",
+    "editorconfig.editorconfig",
+    "github.vscode-github-actions",
+    "mesonbuild.mesonbuild",
+    "ms-python.python",
+    "ms-vscode.cmake-tools",
+    "ms-vscode.cpptools",
+    "ms-vscode.makefile-tools",
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml",
+  ]
+}
