@@ -239,7 +239,7 @@ class SyntEditView(SyntEditViewParent):
         # values (ensuring tabwidth != indentwidth), ask it to guess, then
         # look at the values it has guessed, and re-configure
         if bSmartTabs:
-            ext.config(usetabs=1, tabwidth=5, indentwidth=4)
+            ext.config(usetabs=1, tabwidth=5, indentwidth=0)
             ext.set_indentation_params(1)
             if ext.indentwidth == 5:
                 # Either 5 literal spaces, or a single tab character. Assume a tab
@@ -247,8 +247,8 @@ class SyntEditView(SyntEditViewParent):
                 indentwidth = tabSize
             else:
                 # Either Indented with spaces, and indent size has been guessed or
-                # an empty file (or no context found - tough!)
-                if self.GetTextLength() == 0:  # emtpy
+                # an empty file or no context found
+                if ext.indentwidth == 0:  # nothing guessed
                     usetabs = bUseTabs
                     indentwidth = indentSize
                 else:  # guessed.
