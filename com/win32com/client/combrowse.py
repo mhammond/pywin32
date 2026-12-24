@@ -285,7 +285,16 @@ class HLICoClass(HLITypeLibEntry):
         attr = typeinfo.GetTypeAttr()
         for j in range(attr[8]):
             flags = typeinfo.GetImplTypeFlags(j)
-            refType = typeinfo.GetRefTypeInfo(typeinfo.GetRefTypeOfImplType(j))
+            try:
+                refType = typeinfo.GetRefTypeInfo(typeinfo.GetRefTypeOfImplType(j))
+            except pythoncom.com_error as details:
+                # The interface may come from an unregistered type library
+                ret.append(
+                    browser.HLIDocString(
+                        f"Unable to load interface: {details.strerror}"
+                    )
+                )
+                continue
             refAttr = refType.GetTypeAttr()
             ret.append(
                 browser.MakeHLI(refAttr[0], f"Name={refAttr[0]}, Flags = {flags}")
