@@ -184,9 +184,7 @@ class FileParser:
                     raise  # not one of the values we were expecting
 
     def _get_properties(self, properties):
-        """
-        Use OLE property sets to get base properties
-        """
+        """Use OLE property sets to get base properties"""
         try:
             pss = self.stg.QueryInterface(pythoncom.IID_IPropertySetStorage)
         except pythoncom.com_error as e:

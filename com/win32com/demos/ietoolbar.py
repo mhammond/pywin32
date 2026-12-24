@@ -176,9 +176,7 @@ class IEToolbarCtrl:
 
 
 class IEToolbar:
-    """
-    The actual COM server class
-    """
+    """The actual COM server class"""
 
     _com_interfaces_ = _ietoolbar_com_interfaces_
     _public_methods_ = _ietoolbar_methods_

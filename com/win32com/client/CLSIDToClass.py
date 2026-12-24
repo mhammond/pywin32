@@ -29,7 +29,6 @@ def RegisterCLSID(clsid, pythonClass):
     Certain module will automatically convert an IDispatch object to an
     instance of the associated class.
     """
-
     mapCLSIDToClass[str(clsid)] = pythonClass
 
 

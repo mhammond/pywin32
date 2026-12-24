@@ -23,7 +23,7 @@ MARKER_CURRENT = 2
 
 
 class SyntEditDocument(EditorDocumentBase):
-    "A SyntEdit document."
+    """A SyntEdit document."""
 
     def OnDebuggerStateChange(self, state):
         self._ApplyOptionalToViews("OnDebuggerStateChange", state)
@@ -39,7 +39,7 @@ class SyntEditDocument(EditorDocumentBase):
 
 
 class SyntEditView(SyntEditViewParent):
-    "A view of a SyntEdit.  Obtains data from document."
+    """A view of a SyntEdit.  Obtains data from document."""
 
     def __init__(self, doc):
         SyntEditViewParent.__init__(self, doc)
