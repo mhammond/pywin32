@@ -30,6 +30,7 @@ Coming in build 313, as yet unreleased
   * The COM browser now lists libraries with hex versions such as `2.c` under their latest version, instead of comparing them as decimals or skipping them
   * `win32com.client.CastTo` now accepts a `TypelibSpec` from `selecttlb.SelectTlb`, and `makepy` can load a `TypelibSpec` from `selecttlb.EnumTlbs` that has no DLL path
   * `makepy.GenerateFromTypeLibSpec` now names the generated module after the loaded type library's version when given a `TypelibSpec`, so `gencache` finds it. It used the unparsed registry version strings (eg, `x2xc` instead of `x2x12`). The given `TypelibSpec` is no longer modified
+* Fixed the COM browser failing to expand a CoClass when one of its interfaces can't be loaded (mhammond#613, [@Avasam][Avasam])
 * Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
 * Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
