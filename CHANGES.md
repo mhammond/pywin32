@@ -27,6 +27,8 @@ Coming in build 313, as yet unreleased
   * An empty string parameter was stored as a single space. (SF #27)
   * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
 * A `datetime.time` parameter raised `ValueError: Unknown timespec value`. It is now sent as text, or as a COM date on Jet/ACE (Access) (mhammond#2874)
+* A timezone-aware `datetime` parameter was rejected with "Application uses a value of the wrong type". On SQL Server it is now sent as ISO 8601 text with its UTC offset, which a `datetimeoffset` column keeps (a `datetime` column rejects it: pass a naive `datetime` there); other databases get the clock time, without the offset (mhammond#2882)
+* On ODBC connections (MySQL, PostgreSQL), a `datetime` parameter with whole seconds lost its time of day: ADO's ODBC bridge dropped it from an `adDate` parameter. Dates and datetimes are now sent as text there (mhammond#2882)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
@@ -68,6 +70,8 @@ Coming in build 313, as yet unreleased
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_A`
 * Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
+* Pythonwin: `scintilla.dll` no longer includes the OCaml lexer, which Pythonwin doesn't use and which is affected by [CVE-2019-16294](https://nvd.nist.gov/vuln/detail/CVE-2019-16294) (mhammond#2793, [@Avasam][Avasam])
+* Fixed Pythonwin crashing instead of raising `RecursionError` on deep recursion, on Python 3.13 and older (mhammond/pywin32#2069, [@Avasam][Avasam])
 
 Build 312, released 2026/06/04
 ------------------------------
