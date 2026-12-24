@@ -45,7 +45,7 @@ select = [
   # Helps prevent misuse of imports
   "TID", # flake8-tidy-imports
 
-  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
+  # "RUF069", # float-equality-comparison # TODO: Add with explicit-preview-rules
 ]
 extend-ignore = [
   # Docstring stylistic rules we don't care about

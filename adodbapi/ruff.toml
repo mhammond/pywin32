@@ -4,6 +4,8 @@ target-version = "py39"
 # Resolve first-party imports from the repo root
 src = [".."]
 [lint]
+preview =  true
+explicit-preview-rules = true
 extend-select = [
   # Ensure modern type annotation syntax and best practices
   "ANN002", # missing-type-args
@@ -13,6 +15,7 @@ extend-select = [
   "S101", # assert
   # Code modernization (strings, annotations, conditions, ...)
   "UP032", # Use f-string instead of format call
+  "RUF069", # float-equality-comparison
 ]
 extend-ignore = [
   # Only public API functions need explicit return annotations
