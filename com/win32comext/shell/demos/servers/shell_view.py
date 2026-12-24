@@ -199,8 +199,7 @@ class ShellFolderFileSystem(ShellFolderBase):
             typ, name = pidl.split("\0")
             flags = shellcon.SHGFI_ATTRIBUTES
             rc, info = shell.SHGetFileInfo(name, 0, flags)
-            # TODO: Remove once pyright bundles python/typeshed#17241
-            hIcon, iIcon, dwAttr, name, typeName = info  # pyright: ignore[reportGeneralTypeIssues]
+            hIcon, iIcon, dwAttr, name, typeName = info  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17241
             # All our items, even files, have sub-items
             extras = (
                 shellcon.SFGAO_HASSUBFOLDER

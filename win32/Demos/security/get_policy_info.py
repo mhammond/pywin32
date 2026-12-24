@@ -5,14 +5,13 @@ policy_handle = win32security.GetPolicyHandle("rupole", win32security.POLICY_ALL
 # mod_nbr, mod_time = win32security.LsaQueryInformationPolicy(policy_handle,win32security.PolicyModificationInformation)
 # print(mod_nbr, mod_time)
 
-# TODO: Remove once pyright bundles python/typeshed#17246
 (
     domain_name,
     dns_domain_name,
     dns_forest_name,
     domain_guid,
     domain_sid,
-) = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues]
+) = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
     policy_handle, win32security.PolicyDnsDomainInformation
 )
 print(domain_name, dns_domain_name, dns_forest_name, domain_guid, domain_sid)
@@ -22,14 +21,12 @@ event_audit_info = win32security.LsaQueryInformationPolicy(
 )
 print(event_audit_info)
 
-# TODO: Remove once pyright bundles python/typeshed#17246
-domain_name, sid = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues]
+domain_name, sid = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
     policy_handle, win32security.PolicyPrimaryDomainInformation
 )
 print(domain_name, sid)
 
-# TODO: Remove once pyright bundles python/typeshed#17246
-domain_name, sid = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues]
+domain_name, sid = win32security.LsaQueryInformationPolicy(  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
     policy_handle, win32security.PolicyAccountDomainInformation
 )
 print(domain_name, sid)

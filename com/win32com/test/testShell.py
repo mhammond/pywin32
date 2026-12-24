@@ -46,8 +46,7 @@ class ShellTester(win32com.test.util.TestCase):
     def testShellFolder(self):
         sf = shell.SHGetDesktopFolder()
         names_1 = []
-        # TODO: Remove once pyright bundles python/typeshed#17246
-        for i in sf:  # pyright: ignore[reportGeneralTypeIssues] # Magically calls EnumObjects
+        for i in sf:  # Magically calls EnumObjects # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
             name = sf.GetDisplayNameOf(i, SHGDN_NORMAL)
             names_1.append(name)
 
@@ -56,8 +55,7 @@ class ShellTester(win32com.test.util.TestCase):
             0, SHCONTF_FOLDERS | SHCONTF_NONFOLDERS | SHCONTF_INCLUDEHIDDEN
         )
         names_2 = []
-        # TODO: Remove once pyright bundles python/typeshed#17246
-        for i in enum:  # pyright: ignore[reportGeneralTypeIssues]
+        for i in enum:  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
             name = sf.GetDisplayNameOf(i, SHGDN_NORMAL)
             names_2.append(name)
         names_1.sort()
