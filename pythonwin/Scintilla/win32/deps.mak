@@ -769,20 +769,6 @@ LexBullant.o: \
 	../lexlib/StyleContext.h \
 	../lexlib/CharacterSet.h \
 	../lexlib/LexerModule.h
-LexCaml.o: \
-	../lexers/LexCaml.cxx \
-	../include/ILexer.h \
-	../include/Sci_Position.h \
-	../include/Scintilla.h \
-	../include/SciLexer.h \
-	../lexlib/PropSetSimple.h \
-	../lexlib/WordList.h \
-	../lexlib/LexAccessor.h \
-	../lexlib/Accessor.h \
-	../lexlib/StyleContext.h \
-	../lexlib/CharacterSet.h \
-	../lexlib/LexerModule.h \
-	../src/ExternalLexer.h
 LexCIL.o: \
 	../lexers/LexCIL.cxx \
 	../include/ILexer.h \
