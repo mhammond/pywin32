@@ -89,8 +89,8 @@ for a in sys.argv:
 
 threads = 1
 for a in sys.argv:
-    if a.startswith("--threads"):
-        threads = int(a.partition("=")[2] or os.cpu_count() or 1)
+    if a == "--threads" or a.startswith("--threads="):
+        threads = max(1, int(a.partition("=")[2] or os.cpu_count() or 1))
 
 doAllTests = "--all" in sys.argv
 doAccessTest = not ("--nojet" in sys.argv)
