@@ -448,6 +448,63 @@ class T(unittest.TestCase):
         self.assertEqual(s, r)
         doc.OnCloseDocument()
 
+    def _open_source(self, source, suffix):
+        import tempfile
+
+        fh, tfn = tempfile.mkstemp(suffix=suffix, prefix="pywintest-")
+        self.addCleanup(lambda: os.remove(tfn))
+        with os.fdopen(fh, "wb") as f:
+            f.write(source.replace("\n", "\r\n").encode())
+        scriptutils.JumpToDocument(tfn)
+        view = scriptutils.GetActiveEditControl()
+        self.addCleanup(lambda: view.GetDocument().OnCloseDocument())
+        self.assertEqual(view.GetDocument().GetPathName().lower(), tfn.lower())
+        view.Colorize()
+        return view
+
+    def test_folding(self):
+        from pywin.scintilla import scintillacon
+
+        view = self._open_source(
+            """\
+class A:
+    def f(self):
+        pass
+
+        # end
+
+
+x = 1
+""",
+            ".py",
+        )
+
+        def visible_lines():
+            return [
+                line
+                for line in range(view.GetLineCount())
+                if view.SendScintilla(scintillacon.SCI_GETLINEVISIBLE, line)
+            ]
+
+        def click_fold_margin(line):
+            x = 2 + sum(
+                view.SendScintilla(scintillacon.SCI_GETMARGINWIDTHN, margin)
+                for margin in (0, 1)
+            )
+            y = 2 + view.SendScintilla(
+                scintillacon.SCI_POINTYFROMPOSITION, 0, view.LineIndex(line)
+            )
+            view.SendMessage(wc.WM_LBUTTONDOWN, wc.MK_LBUTTON, y << 16 | x)
+            view.SendMessage(wc.WM_LBUTTONUP, 0, y << 16 | x)
+
+        all_lines = list(range(view.GetLineCount()))
+        self.assertEqual(visible_lines(), all_lines)
+        click_fold_margin(1)
+        # The function's trailing blank line and comment are folded with it
+        self.assertEqual(visible_lines(), [0, 1, 6, 7, 8])
+        click_fold_margin(1)
+        self.assertEqual(visible_lines(), all_lines)
+
     def test_debugger(self):
         import pywin.debugger
 
