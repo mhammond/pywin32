@@ -1,0 +1,26 @@
+extend = "../ruff.toml"
+# Keep in sync with requires-python in pyproject.toml, Ruff does not infer it for nested configs
+target-version = "py39"
+# Resolve first-party imports from the repo root
+src = [".."]
+[lint]
+extend-select = [
+  # Ensure modern type annotation syntax and best practices
+  "ANN002", # missing-type-args
+  "ANN003", # missing-type-kwargs
+  "ANN2", # flake8-annotations return types
+  # Tests use unittest, prefer its assertion methods over bare assert
+  "S101", # assert
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP032", # Use f-string instead of format call
+]
+extend-ignore = [
+  # Only public API functions need explicit return annotations
+  "ANN202", # missing-return-type-private-function
+]
+
+[lint.per-file-ignores]
+# Only public API functions need explicit annotations
+"**/test/**" = ["ANN"]
+# S101 only applies to test suites.
+"!**/test/**" = ["S101"]

@@ -1,5 +1,5 @@
 # Tests assume query results are not None, and fail anyway if they are.
-# pyright: reportOptionalSubscript=false, reportOptionalMemberAccess=false
+# pyright: reportOptionalSubscript=false, reportOptionalMemberAccess=false, reportOptionalOperand=false
 """\
 Unit tests for adodbapi
 -----------------------
@@ -341,8 +341,10 @@ class CommonDBTests(unittest.TestCase):
                 self.assertEqual(iso1, iso2)
             elif compareAlmostEqual:
                 s = float(pyData)
-                v = float(rs[0])
-                self.assertAlmostEqual(v, s, delta=abs(s) * 0.00001)
+                v = rs[0]
+                if v is None:
+                    self.fail("fldData is unexpectedly NULL")
+                self.assertAlmostEqual(float(v), s, delta=abs(s) * 0.00001)
             else:
                 if allowedReturnValues:
                     self.assertIn(rs[0], allowedReturnValues)

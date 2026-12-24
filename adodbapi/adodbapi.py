@@ -84,7 +84,7 @@ def make_COM_connecter() -> CDispatch | DispatchBaseClass:
     return c
 
 
-def connect(*args, **kwargs) -> api.Connection:
+def connect(*args: object, **kwargs: object) -> Connection:
     """Connect to a database.
 
     call using:
@@ -530,7 +530,7 @@ class Connection:
             # turning autocommit off must start a transaction
             self.transaction_level = self.connector.BeginTrans()
 
-    def cursor(self) -> api.Cursor:
+    def cursor(self) -> Cursor:
         """Return a new Cursor Object using the connection."""
         self.messages = []
         return Cursor(self)
