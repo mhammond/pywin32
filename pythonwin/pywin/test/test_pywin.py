@@ -529,6 +529,19 @@ d = f'''4{x}'''
                 self.assertIsNotNone(view._GetColorizer().GetStringStyle(pos))
         self.assertEqual(style_name(view, "x"), formatter.STYLE_IDENTIFIER)
 
+        view = self._open_source(
+            """\
+#ifdef UNKNOWN
+int i = 12;
+#endif
+auto s = R"(raw)";
+""",
+            ".cpp",
+        )
+        # Raises KeyError if inactive code uses styles unknown to Pythonwin
+        style_name(view, "12")
+        self.assertEqual(style_name(view, "raw"), formatter.STYLE_STRING)
+
     def test_debugger(self):
         import pywin.debugger
 

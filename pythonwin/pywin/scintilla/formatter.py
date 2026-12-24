@@ -570,8 +570,14 @@ LEXER_STYLES = {
             scintillacon.SCE_C_COMMENTLINEDOC,
             scintillacon.SCE_C_COMMENTDOCKEYWORD,
             scintillacon.SCE_C_COMMENTDOCKEYWORDERROR,
+            scintillacon.SCE_C_PREPROCESSORCOMMENT,
+            scintillacon.SCE_C_PREPROCESSORCOMMENTDOC,
         ),
-        STYLE_STRING: (scintillacon.SCE_C_REGEX,),
+        STYLE_STRING: (
+            scintillacon.SCE_C_REGEX,
+            scintillacon.SCE_C_STRINGRAW,
+            scintillacon.SCE_C_USERLITERAL,
+        ),
         STYLE_KEYWORD: (scintillacon.SCE_C_WORD2,),
         STYLE_CLASS: (scintillacon.SCE_C_GLOBALCLASS,),
     },
@@ -604,6 +610,7 @@ LEXER_STYLES = {
             scintillacon.SCE_PL_STRING_QR,
             scintillacon.SCE_PL_STRING_QW,
             scintillacon.SCE_PL_FORMAT,
+            scintillacon.SCE_PL_STRING_VAR,
         ),
         STYLE_IDENTIFIER: (
             scintillacon.SCE_PL_HASH,
@@ -626,6 +633,7 @@ LEXER_STYLES = {
             scintillacon.SCE_SQL_USER3,
             scintillacon.SCE_SQL_USER4,
         ),
+        STYLE_STRING: (scintillacon.SCE_SQL_QOPERATOR,),
         STYLE_IDENTIFIER: (scintillacon.SCE_SQL_QUOTEDIDENTIFIER,),
     },
     scintillacon.SCLEX_ERRORLIST: {
@@ -638,6 +646,8 @@ LEXER_STYLES = {
             scintillacon.SCE_ERR_TIDY,
             scintillacon.SCE_ERR_JAVA_STACK,
             scintillacon.SCE_ERR_VALUE,
+            scintillacon.SCE_ERR_GCC_INCLUDED_FROM,
+            scintillacon.SCE_ERR_GCC_EXCERPT,
         ),
     },
 }
@@ -915,6 +925,9 @@ class BuiltinSourceFormatter(FormatterBase):
     def HookFormatter(self, parent=None):
         sc = self.scintilla
         sc.SendScintilla(scintillacon.SCI_SETLEXER, self.GetLexer())
+        # By default, the C++ lexer evaluates `#if` and offsets all style IDs in inactive
+        # branches by 0x40. We don't have styles for those, nor know the build's defines.
+        sc.SCISetProperty("lexer.cpp.track.preprocessor", 0)
         keywords = " ".join(kwlist)
         sc.SCISetKeywords(keywords)
 
