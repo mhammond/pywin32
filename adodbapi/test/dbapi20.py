@@ -128,7 +128,7 @@ class DatabaseAPI20Test(unittest.TestCase):
     xddl1 = "drop table %sbooze" % table_prefix
     xddl2 = "drop table %sbarflys" % table_prefix
 
-    lowerfunc = "lower"  # Name of stored procedure to convert string->lowercase
+    lower_func = "lower"  # Name of stored procedure to convert string->lowercase
 
     # Some drivers may need to override these helpers, for example adding
     # a 'commit' after the execute.
@@ -363,8 +363,6 @@ class DatabaseAPI20Test(unittest.TestCase):
             )
         finally:
             con.close()
-
-    lower_func = "lower"
 
     def test_callproc(self):
         con = self._connect()

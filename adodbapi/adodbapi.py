@@ -29,6 +29,7 @@ This module source should run correctly in CPython 3.9 or later.
 from __future__ import annotations
 
 import copy
+import datetime
 import decimal
 import os
 import weakref
@@ -152,13 +153,26 @@ def format_parameters(ADOparameters, show_value=False):
         return "[]"
 
 
-def _configure_parameter(p, value, adotype, settings_known, com_fractional_dates=False):
+def _configure_parameter(
+    p,
+    value,
+    adotype,
+    settings_known,
+    com_fractional_dates=False,
+    offset_as_text=False,
+    dates_as_text=False,
+):
     """Configure the given ADO Parameter 'p' with the Python 'value'.
 
     com_fractional_dates: send datetimes that have a sub-second part as COM dates.
     Jet/ACE (Access) needs this; it keeps the milliseconds of a COM date but rejects
     text with a fractional part. Other providers round COM dates to whole seconds,
     so they get the text instead.
+    offset_as_text: send a timezone-aware datetime as ISO 8601 text with its UTC offset,
+    for SQL Server's datetimeoffset. ADO has no parameter type that keeps the offset;
+    without this the offset is dropped and the clock time is sent.
+    dates_as_text: send every date and datetime as text. ADO's ODBC bridge (MSDASQL)
+    drops the time of day from an adDate parameter.
     """
     if adotype in api.adoBinaryTypes:
         p.Size = len(value)
@@ -197,19 +211,35 @@ def _configure_parameter(p, value, adotype, settings_known, com_fractional_dates
             p.Precision = digit_count + exponent
 
     elif type(value) in dateconverter.types:
+        if isinstance(value, datetime.datetime) and value.utcoffset() is not None:
+            if offset_as_text:
+                s = value.isoformat()
+                p.Type = adc.adVarWChar
+                p.Value = s
+                p.Size = len(s)
+                return
+            # ADO cannot parse an offset in text for an adDate parameter
+            value = value.replace(tzinfo=None)
         if settings_known and adotype in api.adoDateTimeTypes:
             p.Value = dateconverter.COMDate(value)
         else:  # probably a string
             # provide the date as a string in the format 'YYYY-MM-dd'
             s = dateconverter.DateObjectToIsoFormatString(value)
-            if "." in s[19:]:  # has milliseconds
+            if isinstance(value, datetime.time):
+                # A time of day alone. Jet/ACE takes it as a COM date (a fraction of
+                # a day); other providers get the text and let the server convert it.
+                if com_fractional_dates and adotype in api.adoDateTimeTypes:
+                    p.Value = dateconverter.COMDate(value)
+                    return
+                p.Type = adc.adVarWChar
+            elif "." in s[19:]:  # has milliseconds
                 if com_fractional_dates and adotype in api.adoDateTimeTypes:
                     p.Value = dateconverter.COMDate(value)
                     return
                 # ADO cannot parse fractional seconds into an adDate parameter, so send
                 # the text and let the server convert it.
                 p.Type = adc.adVarWChar
-            elif s[:10] < "1899-12-30" and not com_fractional_dates:
+            elif dates_as_text or (s[:10] < "1899-12-30" and not com_fractional_dates):
                 # Text in an adDate parameter becomes a negative COM date for dates before
                 # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day.
                 # Send the text itself. Jet/ACE handles these dates.
@@ -890,6 +920,12 @@ class Cursor:
         com_dates = (
             "jet" in dbms or "access" in dbms
         )  # Jet/ACE: see _configure_parameter
+        offset_text = "sql server" in dbms  # datetimeoffset: see _configure_parameter
+        try:
+            provider = str(self.connection.connector.Provider).lower()
+        except Exception:
+            provider = ""
+        dates_text = provider.startswith("msdasql")  # ODBC: see _configure_parameter
         if parameters is None:
             parameters = ()
 
@@ -932,6 +968,8 @@ class Cursor:
                                 p.Type,
                                 parameters_known,
                                 com_dates,
+                                offset_text,
+                                dates_text,
                             )
                         except Exception as e:
                             _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {parameters[pm_name]!r}\n"
@@ -948,7 +986,13 @@ class Cursor:
                             p = self.cmd.Parameters(i)
                         try:
                             _configure_parameter(
-                                p, value, p.Type, parameters_known, com_dates
+                                p,
+                                value,
+                                p.Type,
+                                parameters_known,
+                                com_dates,
+                                offset_text,
+                                dates_text,
                             )
                         except Exception as e:
                             _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {value!r}\n"
@@ -967,7 +1011,13 @@ class Cursor:
                             parm_name, adotype, adc.adParamInput
                         )
                         _configure_parameter(
-                            p, elem, adotype, parameters_known, com_dates
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
                         )
                         try:
                             self.cmd.Parameters.Append(p)
@@ -990,7 +1040,13 @@ class Cursor:
                             name, adotype, adc.adParamInput
                         )  # Name, Type, Direction, Size, Value
                         _configure_parameter(
-                            p, elem, adotype, parameters_known, com_dates
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
                         )
                         try:
                             self.cmd.Parameters.Append(p)
