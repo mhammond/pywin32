@@ -127,6 +127,7 @@ unittest_modules = [
         ".testROT",
         ".testxslt",
         ".testCollections",
+        ".testDynamic",
         ".errorSemantics:test",
         ".testClipboard",
         ".testConversionErrors",

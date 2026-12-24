@@ -2,6 +2,9 @@
 
 import pythoncom
 import pywintypes
+import win32com.client.dynamic
+import win32com.server.util
+import win32com.test.util
 import winerror
 from win32com.server.exception import COMException
 
@@ -40,6 +43,32 @@ class VeryPermissive:
         for arg in args[:-1]:
             print(arg, end=" ")
         print(args[-1])
+
+
+class NoMembers:
+    _public_methods_ = []
+
+
+class TestPropertyErrors(win32com.test.util.TestCase):
+    def test_vardesc_read_error(self):
+        # stdole's Font dispinterface declares its properties as VARDESC
+        stdole = pythoncom.LoadRegTypeLib(
+            "{00020430-0000-0000-C000-000000000046}", 2, 0, 0
+        )
+        typeinfo = stdole.GetTypeInfoOfGuid("{BEF6E003-A874-101A-8BBA-00AA00300CAB}")
+        # The server implements none of them, so reads fail with DISP_E_MEMBERNOTFOUND
+        client = win32com.client.dynamic.Dispatch(
+            win32com.server.util.wrap(NoMembers()), typeinfo=typeinfo
+        )
+        # The second read checks that the first didn't cache "Name" as a method
+        for _ in range(2):
+            with self.assertRaises(pythoncom.com_error) as cm:
+                client.Name
+            self.assertEqual(cm.exception.hresult, winerror.DISP_E_MEMBERNOTFOUND)
+        self.assertEqual(
+            client._olerepr_.propMap["Name"].desc.desckind,
+            pythoncom.DESCKIND_VARDESC,
+        )
 
 
 def Test():
