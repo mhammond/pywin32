@@ -624,6 +624,9 @@ class DispatchItem(build.DispatchItem, WritableItem):
 
         if specialItems["value"]:
             entry, invoketype, propArgs = specialItems["value"]
+            # "Item" is often the default member too: support both ob(key) and ob[key]
+            if specialItems["item"] is None and entry.names[0].lower() == "item":
+                specialItems["item"] = specialItems["value"]
             if propArgs is None:
                 typename = "method"
                 ret = self.MakeFuncMethod(entry, "__call__")
