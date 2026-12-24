@@ -550,9 +550,9 @@ class my_build_ext(build_ext):
         assert self.package is None
 
         if self.compiler.compiler_type == "msvc":
-            # We provide our own manifest, so pass in "/MANIFEST:NO",
-            # then remove "/MANIFESTFILE:", "/MANIFEST:EMBED", and "/MANIFESTUAC:"
-            # to avoid LNK4075 warning spam
+            # setuptools embeds a manifest by default (pypa/distutils#438) which breaks importing
+            # DLLs from long paths (python/cpython#126929), and ours don't need a manifest.
+            # Remove its manifest flags first to avoid LNK4075 warning spam
             for ext in self.extensions:
                 remove_manifest_flags(ext.extra_link_args)
                 ext.extra_link_args.append("/MANIFEST:NO")
