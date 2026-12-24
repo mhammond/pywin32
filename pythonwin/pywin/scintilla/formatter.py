@@ -141,6 +141,16 @@ class FormatterBase:
             ## self.scintilla.SendScintilla(scintillacon.SCI_SETSELFORE, clr != CLR_INVALID, clr)
             return
 
+        ## Fold margin (background only). Scintilla dithers both colors together.
+        if style.name == STYLE_FOLDMARGIN:
+            clr = style.background
+            for msg in (
+                scintillacon.SCI_SETFOLDMARGINCOLOUR,
+                scintillacon.SCI_SETFOLDMARGINHICOLOUR,
+            ):
+                self.scintilla.SendScintilla(msg, clr != CLR_INVALID, clr)
+            return
+
         assert style.stylenum is not None, "Unregistered style."
         # print("Reformat style", style.name, style.stylenum)
         scintilla = self.scintilla
@@ -363,6 +373,7 @@ STYLE_STRINGEOL = "String with no terminator"
 STYLE_LINENUMBER = "Line numbers"
 STYLE_INDENTGUIDE = "Indent guide"
 STYLE_SELECTION = "Selection"
+STYLE_FOLDMARGIN = "Fold margin"
 
 STRING_STYLES = [
     STYLE_STRING,
@@ -639,13 +650,14 @@ SPECIAL_STYLES = [
         CLR_INVALID,
         scintillacon.STYLE_INDENTGUIDE,
     ),
-    ## Not actually a style; requires special handling to send appropriate messages to scintilla
+    ## Not actually styles; require special handling to send appropriate messages to scintilla
     (
         STYLE_SELECTION,
         (0, 0, 200, 0, CLR_INVALID),
         win32api.RGB(0xC0, 0xC0, 0xC0),
         999999,
     ),
+    (STYLE_FOLDMARGIN, (0, 0, 200, 0, CLR_INVALID), CLR_INVALID, 999998),
 ]
 
 PythonSampleCode = """\
