@@ -845,12 +845,11 @@ class ScintillaShellView:
             None,
         )
 
-        message_map = {
-            win32con.WM_SIZE: self.OnSize,
-        }
-        #        win32gui.SetWindowLong(self.hwnd, win32con.GWL_WNDPROC, message_map)
+        # message_map = {win32con.WM_SIZE: self.OnSize}
+        # win32gui.SetWindowLong(self.hwnd, win32con.GWL_WNDPROC, message_map)
 
-        file_data = open(self.filename, "U").read()
+        with open(self.filename, "rb") as f:
+            file_data = f.read()
 
         self._SetupLexer()
         self._SendSci(scintillacon.SCI_ADDTEXT, len(file_data), file_data)
@@ -869,6 +868,10 @@ class ScintillaShellView:
             ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_CHARACTER),
             ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_TRIPLE),
             ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_TRIPLEDOUBLE),
+            ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_FSTRING),
+            ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_FCHARACTER),
+            ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_FTRIPLE),
+            ((0, 0, 200, 0, 0x008080), None, scintillacon.SCE_P_FTRIPLEDOUBLE),
             ((0, 0, 200, 0, 0x000000), 0x008080, scintillacon.SCE_P_STRINGEOL),
             ((0, 1, 200, 0, 0x800000), None, scintillacon.SCE_P_WORD),
             ((0, 1, 200, 0, 0xFF0000), None, scintillacon.SCE_P_CLASSNAME),

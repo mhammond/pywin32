@@ -56,7 +56,10 @@ class ScintillaNotification:
 
 class ScintillaControlInterface:
     def SCIUnpackNotifyMessage(self, msg):
-        format = "iiiiPiiiPPiiii"
+        # Everything after the `nmhdr` member of `struct SCNotification`, up to `margin`.
+        # See pythonwin/Scintilla/include/Scintilla.h
+        # `Sci_Position` is pointer-sized, hence "n".
+        format = "niiiPnniPPniii"
         bytes = win32ui.GetBytes(msg, struct.calcsize(format))
         (
             position,
@@ -282,6 +285,9 @@ class ScintillaControlInterface:
     def SCIAutoCSetAutoHide(self, hide):
         self.SendScintilla(scintillacon.SCI_AUTOCSETAUTOHIDE, hide)
 
+    def SCIAutoCSetCancelAtStart(self, cancel):
+        self.SendScintilla(scintillacon.SCI_AUTOCSETCANCELATSTART, cancel)
+
     def SCIAutoCSetFillups(self, fillups):
         self.SendScintilla(scintillacon.SCI_AUTOCSETFILLUPS, fillups)
 
@@ -353,7 +359,7 @@ class ScintillaControlInterface:
         self.SendScintilla(scintillacon.SCI_SETEDGECOLOUR, color)
 
     def SCIGetEdgeColor(self):
-        return self.SendScintilla(scintillacon.SCI_GETEDGECOLOR)
+        return self.SendScintilla(scintillacon.SCI_GETEDGECOLOUR)
 
     # Multi-doc
     def SCIGetDocPointer(self):

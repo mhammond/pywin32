@@ -615,6 +615,8 @@ class InteractiveCore:
     def OnEditCopyCode(self, command, code):
         """Sanitizes code from interactive window, removing prompts and output,
         and inserts it in the clipboard."""
+        from pywin.framework.editor import GetEditorOption
+
         code = self.GetSelText()
         lines = code.splitlines()
         out_lines = []
@@ -625,6 +627,13 @@ class InteractiveCore:
             elif line.startswith(sys.ps2):
                 line = line[len(sys.ps2) :]
                 out_lines.append(line)
+        if not GetEditorOption("Use Tabs", 0):
+            # The interactive window always indents with tabs
+            indentSize = GetEditorOption("Indent Size", 4, 2)
+            out_lines = [
+                re.sub(r"^[ \t]+", lambda m: m[0].expandtabs(indentSize), line)
+                for line in out_lines
+            ]
         out_code = os.linesep.join(out_lines)
         win32clipboard.OpenClipboard()
         try:

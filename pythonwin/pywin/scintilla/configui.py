@@ -156,6 +156,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
             self.GetDlgItem(win32ui.IDC_RADIO1).GetCheck() != 0
             self.scintilla._GetColorizer().bUseFixed = bUseFixed
             self.scintilla.ApplyFormattingStyles(0)
+            self.SetModified(1)
             return 1
 
     def OnButThisFont(self, id, code):
@@ -174,6 +175,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
             if d.DoModal() == win32con.IDOK:
                 style.format = d.GetCharFormat()
                 self.scintilla.ApplyFormattingStyles(0)
+                self.SetModified(1)
             return 1
 
     def OnButUseDefaultFont(self, id, code):
@@ -185,6 +187,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
                 style.ForceAgainstDefault()
                 self.UpdateUIForStyle(style)
                 self.scintilla.ApplyFormattingStyles(0)
+                self.SetModified(1)
             else:
                 # User wants to override default -
                 # do nothing!
@@ -200,6 +203,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
             if d.DoModal() == win32con.IDOK:
                 style.background = d.GetColor()
                 self.scintilla.ApplyFormattingStyles(0)
+                self.SetModified(1)
             return 1
 
     def OnButUseDefaultBackground(self, id, code):
@@ -211,6 +215,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
                 style.background = style.default_background
                 self.UpdateUIForStyle(style)
                 self.scintilla.ApplyFormattingStyles(0)
+                self.SetModified(1)
             else:
                 # User wants to override default -
                 # do nothing!
@@ -252,6 +257,7 @@ class ScintillaFormatPropertyPage(dialog.PropertyPage):
             style = self.GetSelectedStyle()
             self.ApplyUIFormatToStyle(style)
             self.scintilla.ApplyFormattingStyles(0)
+            self.SetModified(1)
             return 0
         return 1
 

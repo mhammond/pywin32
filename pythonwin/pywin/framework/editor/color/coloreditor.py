@@ -216,6 +216,9 @@ class SyntEditView(SyntEditViewParent):
                 fold_flags = 16
 
         self.SCISetProperty("fold", self.bFolding)
+        # Fold trailing blank lines along with their block.
+        # Off by default in several lexers, including Python.
+        self.SCISetProperty("fold.compact", 1)
         self.SCISetFoldFlags(fold_flags)
 
         tt_color = GetEditorOption("Tab Timmy Color", win32api.RGB(0xFF, 0, 0))
@@ -239,7 +242,7 @@ class SyntEditView(SyntEditViewParent):
         # values (ensuring tabwidth != indentwidth), ask it to guess, then
         # look at the values it has guessed, and re-configure
         if bSmartTabs:
-            ext.config(usetabs=1, tabwidth=5, indentwidth=4)
+            ext.config(usetabs=1, tabwidth=5, indentwidth=0)
             ext.set_indentation_params(1)
             if ext.indentwidth == 5:
                 # Either 5 literal spaces, or a single tab character. Assume a tab
@@ -247,8 +250,8 @@ class SyntEditView(SyntEditViewParent):
                 indentwidth = tabSize
             else:
                 # Either Indented with spaces, and indent size has been guessed or
-                # an empty file (or no context found - tough!)
-                if self.GetTextLength() == 0:  # emtpy
+                # an empty file or no context found
+                if ext.indentwidth == 0:  # nothing guessed
                     usetabs = bUseTabs
                     indentwidth = indentSize
                 else:  # guessed.

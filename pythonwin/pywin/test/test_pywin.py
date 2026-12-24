@@ -448,6 +448,100 @@ class T(unittest.TestCase):
         self.assertEqual(s, r)
         doc.OnCloseDocument()
 
+    def _open_source(self, source, suffix):
+        import tempfile
+
+        fh, tfn = tempfile.mkstemp(suffix=suffix, prefix="pywintest-")
+        self.addCleanup(lambda: os.remove(tfn))
+        with os.fdopen(fh, "wb") as f:
+            f.write(source.replace("\n", "\r\n").encode())
+        scriptutils.JumpToDocument(tfn)
+        view = scriptutils.GetActiveEditControl()
+        self.addCleanup(lambda: view.GetDocument().OnCloseDocument())
+        self.assertEqual(view.GetDocument().GetPathName().lower(), tfn.lower())
+        view.Colorize()
+        return view
+
+    def test_folding(self):
+        from pywin.scintilla import scintillacon
+
+        view = self._open_source(
+            """\
+class A:
+    def f(self):
+        pass
+
+        # end
+
+
+x = 1
+""",
+            ".py",
+        )
+
+        def visible_lines():
+            return [
+                line
+                for line in range(view.GetLineCount())
+                if view.SendScintilla(scintillacon.SCI_GETLINEVISIBLE, line)
+            ]
+
+        def click_fold_margin(line):
+            x = 2 + sum(
+                view.SendScintilla(scintillacon.SCI_GETMARGINWIDTHN, margin)
+                for margin in (0, 1)
+            )
+            y = 2 + view.SendScintilla(
+                scintillacon.SCI_POINTYFROMPOSITION, 0, view.LineIndex(line)
+            )
+            view.SendMessage(wc.WM_LBUTTONDOWN, wc.MK_LBUTTON, y << 16 | x)
+            view.SendMessage(wc.WM_LBUTTONUP, 0, y << 16 | x)
+
+        all_lines = list(range(view.GetLineCount()))
+        self.assertEqual(visible_lines(), all_lines)
+        click_fold_margin(1)
+        # The function's trailing blank line and comment are folded with it
+        self.assertEqual(visible_lines(), [0, 1, 6, 7, 8])
+        click_fold_margin(1)
+        self.assertEqual(visible_lines(), all_lines)
+
+    def test_builtin_lexer_styles(self):
+        from pywin.scintilla import formatter
+
+        def style_name(view, text):
+            pos = view.GetTextRange().index(text)
+            style = view._GetColorizer().GetStyleByNum(view.SCIGetStyleAt(pos))
+            return style.aliased or style.name
+
+        view = self._open_source(
+            """\
+a = f"1{x}"
+b = f'2{x}'
+c = f\"""3{x}\"""
+d = f'''4{x}'''
+""",
+            ".py",
+        )
+        for text in "1234":
+            with self.subTest(fstring=text):
+                self.assertEqual(style_name(view, text), formatter.STYLE_STRING)
+                pos = view.GetTextRange().index(text)
+                self.assertIsNotNone(view._GetColorizer().GetStringStyle(pos))
+        self.assertEqual(style_name(view, "x"), formatter.STYLE_IDENTIFIER)
+
+        view = self._open_source(
+            """\
+#ifdef UNKNOWN
+int i = 12;
+#endif
+auto s = R"(raw)";
+""",
+            ".cpp",
+        )
+        # Raises KeyError if inactive code uses styles unknown to Pythonwin
+        style_name(view, "12")
+        self.assertEqual(style_name(view, "raw"), formatter.STYLE_STRING)
+
     def test_debugger(self):
         import pywin.debugger
 

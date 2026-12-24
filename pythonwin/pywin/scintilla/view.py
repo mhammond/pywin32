@@ -536,6 +536,8 @@ class CScintillaView(docview.CtrlView, control.CScintillaColorEditInterface):
         if items:
             items.sort()
             self.SCIAutoCSetAutoHide(0)
+            # Keep the list open when deleting back to the dot
+            self.SCIAutoCSetCancelAtStart(0)
             self.SCIAutoCShow(items)
 
     def _UpdateWithITypeInfo(self, items_dict, typeInfo):
