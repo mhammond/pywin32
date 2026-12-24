@@ -1,0 +1,10 @@
+[pytest]
+# The default, prepend, puts com/ before site-packages. The processes that tests spawn inherit it,
+# and would import the source tree's win32com, which has no compiled extensions.
+addopts = ["--import-mode=append"]
+# Only look in test folders: a few demos, samples and servers are named like tests.
+# Files to skip in those folders are in conftest.py
+python_files = [
+  "*/test/test*.py",
+  "*/test/*_test.py",
+]

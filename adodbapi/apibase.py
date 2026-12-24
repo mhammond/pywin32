@@ -173,6 +173,10 @@ class TimeConverter:  # this is a generic time converter skeleton
 
     def COMDate(self, obj):
         """Returns a ComDate from a date-time"""
+        if isinstance(obj, datetime.time):
+            # A time of day alone is the fraction of a day after COM's day zero
+            seconds = obj.hour * 3600 + obj.minute * 60 + obj.second
+            return (seconds * 1000000 + obj.microsecond) / 86400000000.0
         try:  # most likely a datetime
             tt = obj.timetuple()
 
@@ -222,7 +226,13 @@ class TimeConverter:  # this is a generic time converter skeleton
 
     # All purpose date to ISO format converter
     def DateObjectToIsoFormatString(self, obj):
-        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS.mmm' (.mmm optional)"""
+        """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS.mmm' (.mmm optional)
+        A datetime.time gives just 'HH:MM:SS.mmm', with its UTC offset if it has one."""
+        if isinstance(obj, datetime.time):
+            # time.isoformat() takes no separator: its first argument is the precision
+            return obj.isoformat(
+                timespec="milliseconds" if obj.microsecond else "seconds"
+            )
         try:  # most likely, a datetime.datetime
             s = obj.isoformat(" ")
             if isinstance(obj, datetime.datetime) and obj.microsecond:

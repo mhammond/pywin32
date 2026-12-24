@@ -125,7 +125,6 @@ LEX_OBJS=\
 	$(DIR_O)\LexBatch.obj \
 	$(DIR_O)\LexBibTeX.obj \
 	$(DIR_O)\LexBullant.obj \
-	$(DIR_O)\LexCaml.obj \
 	$(DIR_O)\LexCIL.obj \
 	$(DIR_O)\LexCLW.obj \
 	$(DIR_O)\LexCmake.obj \

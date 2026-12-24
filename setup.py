@@ -257,8 +257,8 @@ class WinExt_pythonwin(WinExt):
 
 
 class WinExt_pythonwin_subsys_win(WinExt_pythonwin):
-    def finalize_options(self, build_ext):
-        WinExt_pythonwin.finalize_options(self, build_ext)
+    def finalize_options(self, build_ext: my_build_ext):
+        super().finalize_options(build_ext)
 
         if is_mingw:
             self.extra_link_args.append("-mwindows")
@@ -267,6 +267,23 @@ class WinExt_pythonwin_subsys_win(WinExt_pythonwin):
 
             # Unicode, Windows executables seem to need this magic:
             self.extra_link_args.append("/ENTRY:wWinMainCRTStartup")
+
+        # Match the stack size of python.exe (StackReserveSize in CPython's PCbuild/python.vcxproj),
+        # which is larger than the linker's default.
+        # Before Python 3.14, recursion is limited by counting calls, not by checking the actual stack.
+        # With a smaller stack, deep recursion crashes Pythonwin instead of raising RecursionError.
+        # See mhammond/pywin32#2069 and python/cpython#130398
+        if sys.version_info < (3, 14):
+            if not build_ext.debug or sys.version_info < (3, 10):
+                stack_size = 2000000
+            # Debug builds use more stack per call, so python_d.exe has a larger stack.
+            elif sys.version_info < (3, 13):
+                stack_size = 8000000
+            else:
+                stack_size = 12000000
+            self.extra_link_args.append(
+                f"-Wl,--stack,{stack_size}" if is_mingw else f"/STACK:{stack_size}"
+            )
 
 
 class WinExt_win32(WinExt):
@@ -507,7 +524,7 @@ class my_build_ext(build_ext):
             self.spawn(
                 [
                     sys.executable,
-                    Path(__file__).parent / "win32" / "Lib" / "win32verstamp.py",
+                    Path(__file__).parent / "win32" / "lib" / "win32verstamp.py",
                     f"--version={python_version}.{build}.{patch or 0}",
                     "--comments=https://github.com/mhammond/pywin32",
                     f"--original-filename={os.path.basename(filename)}",

@@ -519,9 +519,9 @@ if __name__ == "__main__":
             searchPath.append(arg)
         # Good chance we are being run from the "regsetup.py" directory.
         # Typically this will be "\somewhere\win32\Scripts" and the
-        # "somewhere" and "..\Lib" should also be searched.
+        # "somewhere" and "..\lib" should also be searched.
         searchPath.append("..\\Build")
-        searchPath.append("..\\Lib")
+        searchPath.append("..\\lib")
         searchPath.append("..")
         searchPath.append("..\\..")
 

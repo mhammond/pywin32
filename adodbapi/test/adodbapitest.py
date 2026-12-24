@@ -457,17 +457,18 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType(
             dt, "DATETIME", adodbapi.Date(2002, 10, 28), compareAlmostEqual=True
         )
+        # On ODBC (MySQL, PostgreSQL) the time of day used to be dropped
+        self.helpTestDataType(
+            dt,
+            "DATETIME",
+            adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
+            compareAlmostEqual=True,
+        )
         if self.getEngine() not in {"MySQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "smalldatetime",
                 "DATETIME",
                 adodbapi.Date(2002, 10, 28),
-                compareAlmostEqual=True,
-            )
-            self.helpTestDataType(
-                dt,
-                "DATETIME",
-                adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
                 compareAlmostEqual=True,
             )
 
@@ -1088,6 +1089,53 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.fetchone()[0], "")
         self.helpRollbackTblTemp()
 
+    def testTimeOfDayParameter(self):
+        # A datetime.time parameter raised "ValueError: Unknown timespec value"
+        column, as_text = {
+            "MSSQL": ("time(0)", "CONVERT(varchar(8), fldData, 108)"),
+            "ACCESS": ("datetime", "Format(fldData, 'hh:nn:ss')"),
+            "MySQL": ("time", "TIME_FORMAT(fldData, '%H:%i:%s')"),
+            "PostgreSQL": ("time", "to_char(fldData, 'HH24:MI:SS')"),
+        }[self.getEngine()]
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {column})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, datetime.time(12, 34, 56)),
+            )
+            crsr.execute(f"SELECT {as_text} FROM xx_{config.tmp}")
+            self.assertEqual(crsr.fetchone()[0], "12:34:56")
+        self.helpRollbackTblTemp()
+
+    def testAwareDatetimeParameter(self):
+        # A timezone-aware datetime parameter was rejected: "Application uses a value
+        # of the wrong type". Into a column without an offset, the clock time is kept.
+        if self.getEngine() == "MSSQL":
+            self.skipTest(
+                "SQL Server gets the offset, for datetimeoffset columns; "
+                "a datetime column rejects it. See testDatetimeoffsetParameter."
+            )
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, datetime.datetime(2014, 7, 10, 12, 34, 56, tzinfo=tz)),
+            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            self.assertEqual(
+                crsr.fetchone()[0], datetime.datetime(2014, 7, 10, 12, 34, 56)
+            )
+        self.helpRollbackTblTemp()
+
     def testDateBefore1900(self):
         # Dates before 1899-12-30 had their time of day subtracted
         value = datetime.datetime(1810, 12, 25, 13, 15, 22)
@@ -1181,6 +1229,20 @@ class TestADOwithSQLServer(CommonDBTests):
             crsr.callproc("dbo.sp_NoSuchProcedureForTesting", [1])
         self.assertIn("sp_NoSuchProcedureForTesting", str(cm.exception))
         self.assertNotIn("You must supply", str(cm.exception))
+
+    def testDatetimeoffsetParameter(self):
+        # A timezone-aware datetime keeps its offset in a datetimeoffset column
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789012, tzinfo=tz)
+        crsr = self.conn.cursor()
+        crsr.execute("CREATE TABLE #dto (d datetimeoffset(6))")
+        crsr.execute("INSERT INTO #dto VALUES (?)", [value])
+        crsr.execute(
+            "SELECT CONVERT(varchar(26), CONVERT(datetime2(6), d), 121),"
+            " DATEPART(TZOFFSET, d) FROM #dto"
+        )
+        row = crsr.fetchone()
+        self.assertEqual((row[0], row[1]), ("2014-07-10 12:34:56.789012", 330))
 
     def testDatetime2Milliseconds(self):
         # Milliseconds are kept exactly in a datetime2(3) column
@@ -1636,6 +1698,19 @@ class TestPythonDateTimeConverter(
 ):
     def setUp(self):
         self.tc = api.pythonDateTimeConverter()
+
+    def testTimeOfDayIsoFormat(self):
+        iso = self.tc.DateObjectToIsoFormatString
+        self.assertEqual(iso(datetime.time(12, 34, 56)), "12:34:56")
+        self.assertEqual(iso(datetime.time(12, 34, 56, 789012)), "12:34:56.789")
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.assertEqual(iso(datetime.time(12, 34, 56, tzinfo=tz)), "12:34:56+05:30")
+
+    def testTimeOfDayCOMDate(self):
+        self.assertEqual(self.tc.COMDate(datetime.time(12, 0)), 0.5)
+        self.assertAlmostEqual(
+            self.tc.COMDate(datetime.time(6, 0, 0, 500000)), 0.25 + 0.5 / 86400
+        )
 
     def testCOMDate(self):
         t = datetime.datetime(2002, 6, 28, 18, 15, 1)
