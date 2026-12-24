@@ -282,6 +282,9 @@ class ScintillaControlInterface:
     def SCIAutoCSetAutoHide(self, hide):
         self.SendScintilla(scintillacon.SCI_AUTOCSETAUTOHIDE, hide)
 
+    def SCIAutoCSetCancelAtStart(self, cancel):
+        self.SendScintilla(scintillacon.SCI_AUTOCSETCANCELATSTART, cancel)
+
     def SCIAutoCSetFillups(self, fillups):
         self.SendScintilla(scintillacon.SCI_AUTOCSETFILLUPS, fillups)
 
