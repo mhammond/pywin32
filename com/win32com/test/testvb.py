@@ -244,7 +244,7 @@ def TestCollections(vbtest):
     _DoTestCollection(vbtest, "EnumerableCollectionProperty", [1, "Two", "3"])
 
 
-def _DoTestArray(vbtest, data, expected_exception):
+def _DoTestArray(vbtest, data, expected_exception=None):
     try:
         vbtest.ArrayProperty = data
         assert expected_exception is None, f"Expected '{expected_exception}'"

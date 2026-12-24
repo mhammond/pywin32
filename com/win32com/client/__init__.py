@@ -34,12 +34,15 @@ if TYPE_CHECKING:
     # None        -> VT_NULL, VT_EMPTY, NULL dispatch/unknown/array
     # 9 int tuple -> VT_DATE, via utctimetuple()
     # Left out on purpose:
-    # Decimal (VT_CY, VT_DECIMAL): repr is Decimal('1.5'), and generated modules never import Decimal (genpy.py:1084-1088), so module fails with NameError.
+    # Decimal (VT_CY, VT_DECIMAL): repr is Decimal('1.5'), and generated modules never import Decimal (`genpy.Generator.do_gen_file_header`), so module fails with NameError.
+    #  - Unless/until mhammond/pywin32#2826 lands
     # Non-null COM objects: repr like <PyIDispatch at ...> is not valid Python.
-    # pywintypes.Time: Time branch at build.py:706 looks dead. PyWinDateTimeType subclasses datetime (PyTime.cpp:435), so earlier datetime branch catches it.
+    # pywintypes.Time: `TimeType` branch of `build.MakeDefaultArgRepr` looks dead. PyWinDateTimeType subclasses datetime (`_PyWinDateTime_Init` in PyTime.cpp), so earlier datetime branch catches it.
     _PropDefaultArg: TypeAlias = "bool | int | float | str | tuple[int, int, int, int, int, int, int, int, int] | None"
 
-_PyIDispatchType = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
+    _PyIDispatchType: TypeAlias = PyIDispatch
+else:
+    _PyIDispatchType = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
 
 
 def __WrapDispatch(
@@ -48,7 +51,7 @@ def __WrapDispatch(
     resultCLSID=None,
     typeinfo=None,
     clsctx=pythoncom.CLSCTX_SERVER,
-    WrapperClass=None,
+    WrapperClass: type[CDispatch] | None = None,
 ):
     """
     Helper function to return a makepy generated class for a CLSID if it exists,
@@ -88,7 +91,7 @@ def GetObject(Pathname=None, Class=None, clsctx=None):
     ob = GetObject(r"c:\blah\blah\foo.xls") (aka the COM moniker syntax)
     will return a ready to use Python wrapping of the required COM object.
 
-    Note: You must specifiy one or the other of these arguments. I know
+    Note: You must specify one or the other of these arguments. I know
     this isn't pretty, but it is what VB does. Blech. If you don't
     I'll throw ValueError at you. :)
 
