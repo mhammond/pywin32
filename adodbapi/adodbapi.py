@@ -23,27 +23,24 @@ Copyright (C) 2002 Henrik Ekelund, versions 2.1 and later by Vernon Cole
 
 DB-API 2.0 specification: https://peps.python.org/pep-0249/
 
-This module source should run correctly in CPython versions 2.7 and later,
-or CPython 3.4 or later.
+This module source should run correctly in CPython 3.9 or later.
 """
 
-__version__ = "2.6.2.0"
-version = "adodbapi v" + __version__
+from __future__ import annotations
 
 import copy
+import datetime
 import decimal
 import os
-import sys
 import weakref
+from collections.abc import Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Literal
 
 from . import ado_consts as adc, apibase as api, process_connect_string
 
-try:
-    verbose = int(os.environ["ADODBAPI_VERBOSE"])
-except:
-    verbose = False
-if verbose:
-    print(version)
+if TYPE_CHECKING:
+    from win32com.client import DispatchBaseClass
+    from win32com.client.dynamic import CDispatch
 
 try:
     import pythoncom
@@ -54,12 +51,15 @@ except ImportError:
 
     warnings.warn("pywin32 package required for adodbapi.", ImportWarning, stacklevel=2)
 
+__version__ = "2.7.0"
+version = "adodbapi v" + __version__
 
-def getIndexedValue(obj, index):
-    return obj(index)
-
-
-from collections.abc import Mapping
+try:
+    verbose = int(os.environ["ADODBAPI_VERBOSE"])
+except:
+    verbose = False
+if verbose:
+    print(version)
 
 
 # -----------------  The .connect method -----------------
@@ -92,7 +92,7 @@ def connect(*args, **kwargs):  # --> a db-api connection object
         co.connect(kwargs)
         return co
     except Exception as e:
-        message = 'Error opening connection to "%s"' % co.connection_string
+        message = f'Error opening connection to "{co.connection_string}"'
         raise api.OperationalError(e, message)
 
 
@@ -114,7 +114,7 @@ defaultIsolationLevel = adc.adXactReadCommitted
 # It may be one of the "adUse..." consts.
 defaultCursorLocation = adc.adUseClient  # changed from adUseServer as of v 2.3.0
 
-dateconverter = api.pythonDateTimeConverter()  # default
+dateconverter: api.TimeConverter = api.pythonDateTimeConverter()  # default
 
 
 def format_parameters(ADOparameters, show_value=False):
@@ -125,8 +125,7 @@ def format_parameters(ADOparameters, show_value=False):
     try:
         if show_value:
             desc = [
-                'Name: %s, Dir.: %s, Type: %s, Size: %s, Value: "%s", Precision: %s, NumericScale: %s'
-                % (
+                'Name: {}, Dir.: {}, Type: {}, Size: {}, Value: "{}", Precision: {}, NumericScale: {}'.format(
                     p.Name,
                     adc.directions[p.Direction],
                     adc.adTypeNames.get(p.Type, str(p.Type) + " (unknown type)"),
@@ -139,8 +138,7 @@ def format_parameters(ADOparameters, show_value=False):
             ]
         else:
             desc = [
-                "Name: %s, Dir.: %s, Type: %s, Size: %s, Precision: %s, NumericScale: %s"
-                % (
+                "Name: {}, Dir.: {}, Type: {}, Size: {}, Precision: {}, NumericScale: {}".format(
                     p.Name,
                     adc.directions[p.Direction],
                     adc.adTypeNames.get(p.Type, str(p.Type) + " (unknown type)"),
@@ -155,9 +153,27 @@ def format_parameters(ADOparameters, show_value=False):
         return "[]"
 
 
-def _configure_parameter(p, value, adotype, settings_known):
-    """Configure the given ADO Parameter 'p' with the Python 'value'."""
+def _configure_parameter(
+    p,
+    value,
+    adotype,
+    settings_known,
+    com_fractional_dates=False,
+    offset_as_text=False,
+    dates_as_text=False,
+):
+    """Configure the given ADO Parameter 'p' with the Python 'value'.
 
+    com_fractional_dates: send datetimes that have a sub-second part as COM dates.
+    Jet/ACE (Access) needs this; it keeps the milliseconds of a COM date but rejects
+    text with a fractional part. Other providers round COM dates to whole seconds,
+    so they get the text instead.
+    offset_as_text: send a timezone-aware datetime as ISO 8601 text with its UTC offset,
+    for SQL Server's datetimeoffset. ADO has no parameter type that keeps the offset;
+    without this the offset is dropped and the clock time is sent.
+    dates_as_text: send every date and datetime as text. ADO's ODBC bridge (MSDASQL)
+    drops the time of day from an adDate parameter.
+    """
     if adotype in api.adoBinaryTypes:
         p.Size = len(value)
         p.AppendChunk(value)
@@ -172,12 +188,18 @@ def _configure_parameter(p, value, adotype, settings_known):
             p.Value = value  # don't limit if db column is numeric
         if length > 0:  # v2.1 Cole something does not like p.Size as Zero
             p.Size = length  # v2.1 Jevon
+        elif p.Type == adc.adBSTR:
+            # ADO sends an empty adBSTR as a single space.
+            # An adVarWChar of size 1 holding "" is sent as an empty string.
+            p.Type = adc.adVarWChar
+            p.Size = 1
 
     elif isinstance(value, decimal.Decimal):
         p.Value = value
-        exponent = value.as_tuple()[2]
-        digit_count = len(value.as_tuple()[1])
+        exponent = value.as_tuple().exponent
+        digit_count = len(value.as_tuple().digits)
         p.Precision = digit_count
+        assert isinstance(exponent, int)
         if exponent == 0:
             p.NumericScale = 0
         elif exponent < 0:
@@ -189,11 +211,39 @@ def _configure_parameter(p, value, adotype, settings_known):
             p.Precision = digit_count + exponent
 
     elif type(value) in dateconverter.types:
+        if isinstance(value, datetime.datetime) and value.utcoffset() is not None:
+            if offset_as_text:
+                s = value.isoformat()
+                p.Type = adc.adVarWChar
+                p.Value = s
+                p.Size = len(s)
+                return
+            # ADO cannot parse an offset in text for an adDate parameter
+            value = value.replace(tzinfo=None)
         if settings_known and adotype in api.adoDateTimeTypes:
             p.Value = dateconverter.COMDate(value)
         else:  # probably a string
             # provide the date as a string in the format 'YYYY-MM-dd'
             s = dateconverter.DateObjectToIsoFormatString(value)
+            if isinstance(value, datetime.time):
+                # A time of day alone. Jet/ACE takes it as a COM date (a fraction of
+                # a day); other providers get the text and let the server convert it.
+                if com_fractional_dates and adotype in api.adoDateTimeTypes:
+                    p.Value = dateconverter.COMDate(value)
+                    return
+                p.Type = adc.adVarWChar
+            elif "." in s[19:]:  # has milliseconds
+                if com_fractional_dates and adotype in api.adoDateTimeTypes:
+                    p.Value = dateconverter.COMDate(value)
+                    return
+                # ADO cannot parse fractional seconds into an adDate parameter, so send
+                # the text and let the server convert it.
+                p.Type = adc.adVarWChar
+            elif dates_as_text or (s[:10] < "1899-12-30" and not com_fractional_dates):
+                # Text in an adDate parameter becomes a negative COM date for dates before
+                # 1899-12-30, and the ODBC bridge (MSDASQL) then drops the time of day.
+                # Send the text itself. Jet/ACE handles these dates.
+                p.Type = adc.adVarWChar
             p.Value = s
             p.Size = len(s)
 
@@ -227,37 +277,49 @@ class Connection:
 
     @property
     def dbapi(self):  # a proposed db-api version 3 extension.
-        "Return a reference to the DBAPI module for this Connection."
+        """Return a reference to the DBAPI module for this Connection."""
         return api
 
-    def __init__(self):  # now define the instance attributes
-        self.connector = None
+    def __init__(self) -> None:  # now define the instance attributes
+        # Let it error if a connection is used before calling connect or after calling close
+        self.connector: CDispatch | DispatchBaseClass = None  # type: ignore[assignment]
         self.paramstyle = api.paramstyle
         self.supportsTransactions = False
         self.connection_string = ""
         self.cursors = weakref.WeakValueDictionary[int, Cursor]()
         self.dbms_name = ""
         self.dbms_version = ""
-        self.errorhandler = None  # use the standard error handler for this instance
+        self.errorhandler: (
+            Callable[[Connection, Cursor | None, type[api.Error], object], object]
+            | None
+        ) = None  # Use the standard error handler for this instance
         self.transaction_level = 0  # 0 == Not in a transaction, at the top level
         self._autocommit = False
+        self.messages: list[tuple[type[api.Error], object]] = []
 
-    def connect(self, kwargs, connection_maker=make_COM_connecter):
+    def connect(
+        self,
+        kwargs,
+        connection_maker: Callable[
+            [], CDispatch | DispatchBaseClass
+        ] = make_COM_connecter,
+    ) -> None:
         if verbose > 9:
-            print(f"kwargs={kwargs!r}")
+            print(f"{kwargs=}")
         try:
-            self.connection_string = (
-                kwargs["connection_string"] % kwargs
-            )  # insert keyword arguments
-        except Exception as e:
+            # insert keyword arguments
+            self.connection_string = kwargs["connection_string"] % kwargs
+        except (KeyError, ValueError, TypeError) as e:
             self._raiseConnectionError(
-                KeyError, "Python string format error in connection string->"
+                api.ProgrammingError(
+                    f"Python string format error in connection string: {e!r}"
+                )
             )
         self.timeout = kwargs.get("timeout", 30)
         self.mode = kwargs.get("mode", adc.adModeUnknown)
         self.kwargs = kwargs
         if verbose:
-            print('%s attempting: "%s"' % (version, self.connection_string))
+            print(f'{version} attempting: "{self.connection_string}"')
         self.connector = connection_maker()
         self.connector.ConnectionTimeout = self.timeout
         self.connector.ConnectionString = self.connection_string
@@ -267,20 +329,17 @@ class Connection:
             self.connector.Open()  # Open the ADO connection
         except api.Error:
             self._raiseConnectionError(
-                api.DatabaseError,
-                "ADO error trying to Open=%s" % self.connection_string,
+                api.DatabaseError(f"ADO error trying to Open={self.connection_string}")
             )
 
         try:  # Stefan Fuchs; support WINCCOLEDBProvider
-            if getIndexedValue(self.connector.Properties, "Transaction DDL").Value != 0:
+            if self.connector.Properties("Transaction DDL").Value != 0:
                 self.supportsTransactions = True
         except pywintypes.com_error:
             pass  # Stefan Fuchs
-        self.dbms_name = getIndexedValue(self.connector.Properties, "DBMS Name").Value
+        self.dbms_name = self.connector.Properties("DBMS Name").Value
         try:  # Stefan Fuchs
-            self.dbms_version = getIndexedValue(
-                self.connector.Properties, "DBMS Version"
-            ).Value
+            self.dbms_version = self.connector.Properties("DBMS Version").Value
         except pywintypes.com_error:
             pass  # Stefan Fuchs
         self.connector.CursorLocation = defaultCursorLocation  # v2.1 Rose
@@ -297,13 +356,13 @@ class Connection:
             self.paramstyle = kwargs["paramstyle"]  # let setattr do the error checking
         self.messages = []
         if verbose:
-            print("adodbapi New connection at %X" % id(self))
+            print(f"adodbapi New connection at {id(self):X}")
 
-    def _raiseConnectionError(self, errorclass, errorvalue):
-        eh = self.errorhandler
-        if eh is None:
-            eh = api.standardErrorHandler
-        eh(self, None, errorclass, errorvalue)
+    def _raiseConnectionError(self, error: api.Error) -> None:
+        # -> None because `self.errorhandler` may not throw,
+        # and it can only be set after self.__init__, so we can't make it generic.
+        eh = self.errorhandler or api.standardErrorHandler
+        eh(self, None, type(error), error.args[0] if error.args else None)
 
     def _closeAdoConnection(self):  # all v2.1 Rose
         """close the underlying ADO Connection object,
@@ -318,7 +377,7 @@ class Connection:
                     pass
         self.connector.Close()
         if verbose:
-            print("adodbapi Closed connection at %X" % id(self))
+            print(f"adodbapi Closed connection at {id(self):X}")
 
     def close(self):
         """Close the connection now (rather than whenever __del__ is called).
@@ -327,17 +386,16 @@ class Connection:
         an Error (or subclass) exception will be raised if any operation is attempted with the connection.
         The same applies to all cursor objects trying to use the connection.
         """
-        for crsr in list(self.cursors.values())[
-            :
-        ]:  # copy the list, then close each one
+        # copy the list of cursors to avoid size changing during iteration, then close each one
+        for crsr in list(self.cursors.values()):
             crsr.close(dont_tell_me=True)  # close without back-link clearing
         self.messages = []
         try:
             self._closeAdoConnection()  # v2.1 Rose
         except Exception as e:
-            self._raiseConnectionError(sys.exc_info()[0], sys.exc_info()[1])
+            self._raiseConnectionError(api.InternalError(e))
 
-        self.connector = None  # v2.4.2.2 fix subtle timeout bug
+        self.connector = None  # pyright: ignore[reportAttributeAccessIssue] # v2.4.2.2 fix subtle timeout bug
         # per M.Hammond: "I expect the benefits of uninitializing are probably fairly small,
         #    so never uninitializing will probably not cause any problems."
 
@@ -355,7 +413,7 @@ class Connection:
         try:
             self.transaction_level = self.connector.CommitTrans()
             if verbose > 1:
-                print("commit done on connection at %X" % id(self))
+                print(f"commit done on connection at {id(self):X}")
             if not (
                 self._autocommit
                 or (self.connector.Attributes & adc.adXactAbortRetaining)
@@ -365,7 +423,7 @@ class Connection:
                 # If not, we will have to start a new transaction by this command:
                 self.transaction_level = self.connector.BeginTrans()
         except Exception as e:
-            self._raiseConnectionError(api.ProgrammingError, e)
+            self._raiseConnectionError(api.ProgrammingError(e))
 
     def _rollback(self):
         """In case a database does provide transactions this method causes the the database to roll back to
@@ -389,7 +447,7 @@ class Connection:
             try:
                 self.transaction_level = self.connector.RollbackTrans()
                 if verbose > 1:
-                    print("rollback done on connection at %X" % id(self))
+                    print(f"rollback done on connection at {id(self):X}")
                 if not self._autocommit and not (
                     self.connector.Attributes & adc.adXactAbortRetaining
                 ):
@@ -399,58 +457,81 @@ class Connection:
                     if not self.transaction_level:
                         self.transaction_level = self.connector.BeginTrans()
             except Exception as e:
-                self._raiseConnectionError(api.ProgrammingError, e)
+                self._raiseConnectionError(api.ProgrammingError(e))
 
-    def __setattr__(self, name, value):
-        if name == "autocommit":  # extension: allow user to turn autocommit on or off
-            if self.supportsTransactions:
-                object.__setattr__(self, "_autocommit", bool(value))
-                try:
-                    self._rollback()  # must clear any outstanding transactions
-                except:
-                    pass
-            return
-        elif name == "paramstyle":
-            if value not in api.accepted_paramstyles:
-                self._raiseConnectionError(
-                    api.NotSupportedError,
-                    f"paramstyle={value!r} not in:{api.accepted_paramstyles!r}",
+    @property
+    def paramstyle(self) -> api.ParamStyle:
+        return self._paramstyle
+
+    @paramstyle.setter
+    def paramstyle(self, value: api.ParamStyle) -> None:
+        if value not in api.accepted_paramstyles:
+            self._raiseConnectionError(
+                api.NotSupportedError(
+                    f"paramstyle={value!r} not in:{api.accepted_paramstyles!r}"
                 )
-        elif name == "variantConversions":
-            # make a new copy -- no changes in the default, please
-            value = copy.copy(value)
-        object.__setattr__(self, name, value)
-
-    def __getattr__(self, item):
-        if (
-            item == "rollback"
-        ):  # the rollback method only appears if the database supports transactions
-            if self.supportsTransactions:
-                return (
-                    self._rollback
-                )  # return the rollback method so the caller can execute it.
-            else:
-                raise AttributeError("this data provider does not support Rollback")
-        elif item == "autocommit":
-            return self._autocommit
-        else:
-            raise AttributeError(
-                'no such attribute in ADO connection object as="%s"' % item
             )
+        self._paramstyle: api.ParamStyle = value
+
+    @property
+    def variantConversions(self) -> Mapping[int, Callable[[Any], object]]:
+        """Can be set to override api.variantConversions in Cursor.
+
+        Raises AttributeError when unset, so Cursor falls back to the default.
+        """
+        return self._variantConversions
+
+    @variantConversions.setter
+    def variantConversions(self, value: Mapping[int, Callable[[Any], object]]) -> None:
+        # make a new copy -- no changes in the default, please
+        self._variantConversions = copy.copy(value)
+
+    @variantConversions.deleter
+    def variantConversions(self) -> None:
+        del self._variantConversions
+
+    @property
+    def rollback(self) -> Callable[[], None]:
+        """Gets the rollback method so the caller can execute it.
+
+        The rollback method only appears if the database supports transactions
+        """
+        if self.supportsTransactions:
+            return self._rollback
+        else:
+            raise AttributeError("this data provider does not support Rollback")
+
+    @property
+    def autocommit(self) -> bool:
+        return self._autocommit
+
+    @autocommit.setter
+    def autocommit(self, value: bool) -> None:
+        """extension: allow user to turn autocommit on or off"""
+        if not self.supportsTransactions:
+            return
+        # Coercion redundant, kept for backwards compatibility
+        self._autocommit = bool(value)
+        try:
+            self._rollback()  # must clear any outstanding transactions
+        except:
+            pass
+        if not self._autocommit and not self.transaction_level:
+            # turning autocommit off must start a transaction
+            self.transaction_level = self.connector.BeginTrans()
 
     def cursor(self):
-        "Return a new Cursor Object using the connection."
+        """Return a new Cursor Object using the connection."""
         self.messages = []
-        c = Cursor(self)
-        return c
+        return Cursor(self)
 
     def _i_am_here(self, crsr):
-        "message from a new cursor proclaiming its existence"
+        """message from a new cursor proclaiming its existence"""
         oid = id(crsr)
         self.cursors[oid] = crsr
 
     def _i_am_closing(self, crsr):
-        "message from a cursor giving connection a chance to clean up"
+        """message from a cursor giving connection a chance to clean up"""
         try:
             del self.cursors[id(crsr)]
         except:
@@ -459,17 +540,17 @@ class Connection:
     def printADOerrors(self):
         j = self.connector.Errors.Count
         if j:
-            print("ADO Errors:(%i)" % j)
+            print(f"ADO Errors: ({j})")
         for e in self.connector.Errors:
-            print("Description: %s" % e.Description)
-            print("Error: %s %s " % (e.Number, adc.adoErrors.get(e.Number, "unknown")))
+            print("Description:", e.Description)
+            print("Error:", e.Number, adc.adoErrors.get(e.Number, "unknown"))
             if e.Number == adc.ado_error_TIMEOUT:
                 print(
                     "Timeout Error: Try using adodbapi.connect(constr,timeout=Nseconds)"
                 )
-            print("Source: %s" % e.Source)
-            print("NativeError: %s" % e.NativeError)
-            print("SQL State: %s" % e.SQLState)
+            print("Source:", e.Source)
+            print("NativeError:", e.NativeError)
+            print("SQL State:", e.SQLState)
 
     def _suggest_error_class(self):
         """Introspect the current ADO Errors and determine an appropriate error class.
@@ -492,7 +573,7 @@ class Connection:
             self._closeAdoConnection()  # v2.1 Rose
         except:
             pass
-        self.connector = None
+        self.connector = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def __enter__(self):  # Connections are context managers
         return self
@@ -508,7 +589,7 @@ class Connection:
 
         tables = []
         while not schema.EOF:
-            name = getIndexedValue(schema.Fields, "TABLE_NAME").Value
+            name = schema.Fields("TABLE_NAME").Value
             tables.append(name)
             schema.MoveNext()
         del schema
@@ -542,17 +623,21 @@ class Cursor:
     ## errorhandler...
     ##   allows the programmer to override the connection's default error handler
 
-    def __init__(self, connection):
+    def __init__(self, connection: Connection) -> None:
         self.command = None
-        self._ado_prepared = False
-        self.messages = []
-        self.connection = connection
-        self.paramstyle = connection.paramstyle  # used for overriding the paramstyle
-        self._parameter_names = []
+        self._ado_prepared: bool | Literal["setup"] = False
+        self.messages: list[tuple[type[api.Error], object]] = []
+        self.connection: Connection = connection
+        self.paramstyle = connection.paramstyle
+        """Used for overriding the paramstyle"""
+        self._parameter_names: list[str] = []
         self.recordset_is_remote = False
-        self.rs = None  # the ADO recordset for this cursor
-        self.converters = []  # conversion function for each column
-        self.columnNames = {}  # names of columns {lowercase name : number,...}
+        self.rs = None
+        """The ADO recordset for this cursor"""
+        self.converters: list[Callable[[object], object]] = []
+        """Conversion function for each column"""
+        self.columnNames: dict[str, int] = {}
+        """Names of columns {lowercase name : number,...}"""
         self.numberOfColumns = 0
         self._description = None
         self.rowcount = -1
@@ -561,8 +646,7 @@ class Cursor:
         connection._i_am_here(self)
         if verbose:
             print(
-                "%s New cursor at %X on conn %X"
-                % (version, id(self), id(self.connection))
+                f"{version} New cursor at {id(self):X} on conn {id(self.connection):X}"
             )
 
     def __iter__(self):  # [2.1 Zamarev]
@@ -580,18 +664,18 @@ class Cursor:
         raise StopIteration
 
     def __enter__(self):
-        "Allow database cursors to be used with context managers."
+        """Allow database cursors to be used with context managers."""
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        "Allow database cursors to be used with context managers."
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        """Allow database cursors to be used with context managers."""
         self.close()
 
-    def _raiseCursorError(self, errorclass, errorvalue):
-        eh = self.errorhandler
-        if eh is None:
-            eh = api.standardErrorHandler
-        eh(self.connection, self, errorclass, errorvalue)
+    def _raiseCursorError(self, error: api.Error) -> None:
+        # -> None because `self.errorhandler` may not throw,
+        # and it can only be set after Connection.__init__, so we can't make it generic.
+        eh = self.errorhandler or api.standardErrorHandler
+        eh(self.connection, self, type(error), error.args[0] if error.args else None)
 
     def build_column_info(self, recordset):
         self.converters = []  # conversion function for each column
@@ -611,14 +695,13 @@ class Cursor:
         except AttributeError:
             varCon = api.variantConversions
         for i in range(self.numberOfColumns):
-            f = getIndexedValue(self.rs.Fields, i)
+            f = self.rs.Fields(i)
             try:
-                self.converters.append(
-                    varCon[f.Type]
-                )  # conversion function for this column
+                # conversion function for this column
+                self.converters.append(varCon[f.Type])
             except KeyError:
                 self._raiseCursorError(
-                    api.InternalError, "Data column of Unknown ADO type=%s" % f.Type
+                    api.InternalError(f"Data column of Unknown ADO type={f.Type}")
                 )
             self.columnNames[f.Name.lower()] = i  # columnNames lookup
 
@@ -629,7 +712,7 @@ class Cursor:
             return
         desc = []
         for i in range(self.numberOfColumns):
-            f = getIndexedValue(self.rs.Fields, i)
+            f = self.rs.Fields(i)
             if self.rs.EOF or self.rs.BOF:
                 display_size = None
             else:
@@ -654,30 +737,26 @@ class Cursor:
             self._makeDescriptionFromRS()
         return self._description
 
-    def __getattr__(self, item):
-        if item == "description":
-            return self.get_description()
-        object.__getattribute__(
-            self, item
-        )  # may get here on Remote attribute calls for existing attributes
+    @property
+    def description(self):
+        return self.get_description()
 
     def format_description(self, d):
         """Format db_api description tuple for printing."""
         if self.description is None:
             self._makeDescriptionFromRS()
+        if self.description is None:
+            return "None"
         if isinstance(d, int):
             d = self.description[d]
-        desc = (
-            "Name= %s, Type= %s, DispSize= %s, IntSize= %s, Precision= %s, Scale= %s NullOK=%s"
-            % (
-                d[0],
-                adc.adTypeNames.get(d[1], str(d[1]) + " (unknown type)"),
-                d[2],
-                d[3],
-                d[4],
-                d[5],
-                d[6],
-            )
+        desc = "Name= {}, Type= {}, DispSize= {}, IntSize= {}, Precision= {}, Scale= {} NullOK={}".format(
+            d[0],
+            adc.adTypeNames.get(d[1], str(d[1]) + " (unknown type)"),
+            d[2],
+            d[3],
+            d[4],
+            d[5],
+            d[6],
         )
         return desc
 
@@ -690,19 +769,17 @@ class Cursor:
             return
         self.messages = []
         if (
+            # rs exists and is open      #v2.1 Rose
             self.rs and self.rs.State != adc.adStateClosed
-        ):  # rs exists and is open      #v2.1 Rose
+        ):
             self.rs.Close()  # v2.1 Rose
             self.rs = None  # let go of the recordset so ADO will let it be disposed #v2.1 Rose
         if not dont_tell_me:
-            self.connection._i_am_closing(
-                self
-            )  # take me off the connection's cursors list
-        self.connection = (
-            None  # this will make all future method calls on me throw an exception
-        )
+            # take me off the connection's cursors list
+            self.connection._i_am_closing(self)
+        self.connection = None  # pyright: ignore[reportAttributeAccessIssue]  # this will make all future method calls on me throw an exception
         if verbose:
-            print("adodbapi Closed cursor at %X" % id(self))
+            print(f"adodbapi Closed cursor at {id(self):X}")
 
     def __del__(self):
         try:
@@ -711,12 +788,14 @@ class Cursor:
             pass
 
     def _new_command(self, command_type=adc.adCmdText):
-        self.cmd = None
+        # In case this method returns early and self.errorhandler doesn't raise,
+        # drop the previous cmd so any later use fails loudly.
+        self.__dict__.pop("cmd", None)
         self.messages = []
 
         if self.connection is None:
-            self._raiseCursorError(api.InterfaceError, None)
-            return
+            self._raiseCursorError(api.InterfaceError("Cursor has no connection"))
+            return  # Still return in case a custom errorHandler doesn't raise
         try:
             self.cmd = Dispatch("ADODB.Command")
             self.cmd.ActiveConnection = self.connection.connector
@@ -726,8 +805,9 @@ class Cursor:
             self.cmd.Prepared = bool(self._ado_prepared)
         except:
             self._raiseCursorError(
-                api.DatabaseError,
-                f"Error creating new ADODB.Command object for {self.commandText!r}",
+                api.DatabaseError(
+                    f"Error creating new ADODB.Command object for {self.commandText!r}"
+                ),
             )
 
     def _execute_command(self):
@@ -736,7 +816,7 @@ class Cursor:
         recordset = None
         count = -1  # default value
         if verbose:
-            print('Executing command="%s"' % self.commandText)
+            print(f'Executing command="{self.commandText}"')
         try:
             # ----- the actual SQL is executed here ---
             recordset, count = self.cmd.Execute()
@@ -745,16 +825,16 @@ class Cursor:
             _message = ""
             if hasattr(e, "args"):
                 _message += str(e.args) + "\n"
-            _message += "Command:\n%s\nParameters:\n%s" % (
-                self.commandText,
-                format_parameters(self.cmd.Parameters, True),
-            )
+            _message += f"Command:\n{self.commandText}\nParameters:\n{format_parameters(self.cmd.Parameters, True)}"
             klass = self.connection._suggest_error_class()
-            self._raiseCursorError(klass, _message)
-        try:
-            self.rowcount = recordset.RecordCount
-        except:
-            self.rowcount = count
+            self._raiseCursorError(klass(_message))
+        self.rowcount = count
+        # recordset is None if self.errorhandler didn't raise
+        if recordset is not None:
+            try:
+                self.rowcount = recordset.RecordCount
+            except pywintypes.com_error:
+                pass
         self.build_column_info(recordset)
 
         # The ADO documentation hints that obtaining the recordcount may be timeconsuming
@@ -771,15 +851,13 @@ class Cursor:
         """with some providers, returned parameters and the .return_value are not available until
         after the last recordset has been read.  In that case, you must coll nextset() until it
         returns None, then call this method to get your returned information."""
-
         # store procedures may return altered parameters, including an added "return value" item
         retLst = []
         for p in tuple(self.cmd.Parameters):
             if verbose > 2:
                 print(
-                    'Returned=Name: %s, Dir.: %s, Type: %s, Size: %s, Value: "%s",'
-                    " Precision: %s, NumericScale: %s"
-                    % (
+                    'Returned=Name: {}, Dir.: {}, Type: {}, Size: {}, Value: "{}",'
+                    " Precision: {}, NumericScale: {}".format(
                         p.Name,
                         adc.directions[p.Direction],
                         adc.adTypeNames.get(p.Type, str(p.Type) + " (unknown type)"),
@@ -830,15 +908,26 @@ class Cursor:
         elif self.paramstyle == "named" or (
             self.paramstyle == "dynamic" and isinstance(parameters, Mapping)
         ):
-            operation, self._parameter_names = api.changeNamedToQmark(
-                operation
-            )  # convert :name to ?
+            # convert :name to ?
+            operation, self._parameter_names = api.changeNamedToQmark(operation)
         return operation
 
-    def _buildADOparameterList(self, parameters, sproc=False):
+    def _buildADOparameterList(
+        self, parameters: Mapping[str, object] | Sequence[object] | None, sproc=False
+    ):
         self.parameters = parameters
+        dbms = (self.connection.dbms_name or "").lower()
+        com_dates = (
+            "jet" in dbms or "access" in dbms
+        )  # Jet/ACE: see _configure_parameter
+        offset_text = "sql server" in dbms  # datetimeoffset: see _configure_parameter
+        try:
+            provider = str(self.connection.connector.Provider).lower()
+        except Exception:
+            provider = ""
+        dates_text = provider.startswith("msdasql")  # ODBC: see _configure_parameter
         if parameters is None:
-            parameters = []
+            parameters = ()
 
         # Note: ADO does not preserve the parameter list, even if "Prepared" is True, so we must build every time.
         parameters_known = False
@@ -855,77 +944,87 @@ class Cursor:
             except api.Error:
                 if verbose:
                     print("ADO Parameter Refresh failed")
-                pass
             else:
-                if len(parameters) != self.cmd.Parameters.Count - 1:
+                if self.cmd.Parameters.Count == 0:
+                    # Not even a return value: the procedure does not exist, or the user
+                    # may not execute it. Build our own list and let the server report
+                    # the real error.
+                    parameters_known = False
+                elif len(parameters) != self.cmd.Parameters.Count - 1:
                     raise api.ProgrammingError(
-                        "You must supply %d parameters for this stored procedure"
-                        % (self.cmd.Parameters.Count - 1)
+                        f"You must supply {self.cmd.Parameters.Count - 1} parameters for this stored procedure"
                     )
-        if sproc or parameters != []:
+        if sproc or parameters:
             i = 0
             if parameters_known:  # use ado parameter list
                 if self._parameter_names:  # named parameters
+                    assert isinstance(parameters, Mapping)
                     for i, pm_name in enumerate(self._parameter_names):
-                        p = getIndexedValue(self.cmd.Parameters, i)
+                        p = self.cmd.Parameters(i)
                         try:
                             _configure_parameter(
-                                p, parameters[pm_name], p.Type, parameters_known
+                                p,
+                                parameters[pm_name],
+                                p.Type,
+                                parameters_known,
+                                com_dates,
+                                offset_text,
+                                dates_text,
                             )
                         except Exception as e:
-                            _message = "Error Converting Parameter {}: {}, {} <- {!r}\n".format(
-                                p.Name,
-                                adc.ado_type_name(p.Type),
-                                p.Value,
-                                parameters[pm_name],
-                            )
+                            _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {parameters[pm_name]!r}\n"
                             self._raiseCursorError(
-                                api.DataError, f"{_message}->{e.args!r}"
+                                api.DataError(f"{_message}->{e.args!r}")
                             )
                 else:  # regular sequence of parameters
                     for value in parameters:
-                        p = getIndexedValue(self.cmd.Parameters, i)
+                        p = self.cmd.Parameters(i)
                         if (
                             p.Direction == adc.adParamReturnValue
                         ):  # this is an extra parameter added by ADO
                             i += 1  # skip the extra
-                            p = getIndexedValue(self.cmd.Parameters, i)
+                            p = self.cmd.Parameters(i)
                         try:
-                            _configure_parameter(p, value, p.Type, parameters_known)
-                        except Exception as e:
-                            _message = "Error Converting Parameter {}: {}, {} <- {!r}\n".format(
-                                p.Name,
-                                adc.ado_type_name(p.Type),
-                                p.Value,
+                            _configure_parameter(
+                                p,
                                 value,
+                                p.Type,
+                                parameters_known,
+                                com_dates,
+                                offset_text,
+                                dates_text,
                             )
+                        except Exception as e:
+                            _message = f"Error Converting Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {value!r}\n"
                             self._raiseCursorError(
-                                api.DataError, f"{_message}->{e.args!r}"
+                                api.DataError(f"{_message}->{e.args!r}")
                             )
                         i += 1
             else:  # -- build own parameter list
                 # we expect a dictionary of parameters, this is the list of expected names
                 if self._parameter_names:
+                    assert isinstance(parameters, Mapping)
                     for parm_name in self._parameter_names:
                         elem = parameters[parm_name]
                         adotype = api.pyTypeToADOType(elem)
                         p = self.cmd.CreateParameter(
                             parm_name, adotype, adc.adParamInput
                         )
-                        _configure_parameter(p, elem, adotype, parameters_known)
+                        _configure_parameter(
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
+                        )
                         try:
                             self.cmd.Parameters.Append(p)
                         except Exception as e:
-                            _message = (
-                                "Error Building Parameter {}: {}, {} <- {!r}\n".format(
-                                    p.Name,
-                                    adc.ado_type_name(p.Type),
-                                    p.Value,
-                                    elem,
-                                )
-                            )
+                            _message = f"Error Building Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {elem!r}\n"
                             self._raiseCursorError(
-                                api.DataError, f"{_message}->{e.args!r}"
+                                api.DataError(f"{_message}->{e.args!r}")
                             )
                 else:  # expecting the usual sequence of parameters
                     if sproc:
@@ -935,31 +1034,31 @@ class Cursor:
                         self.cmd.Parameters.Append(p)
 
                     for elem in parameters:
-                        name = "p%i" % i
+                        name = f"p{i}"
                         adotype = api.pyTypeToADOType(elem)
                         p = self.cmd.CreateParameter(
                             name, adotype, adc.adParamInput
                         )  # Name, Type, Direction, Size, Value
-                        _configure_parameter(p, elem, adotype, parameters_known)
+                        _configure_parameter(
+                            p,
+                            elem,
+                            adotype,
+                            parameters_known,
+                            com_dates,
+                            offset_text,
+                            dates_text,
+                        )
                         try:
                             self.cmd.Parameters.Append(p)
                         except Exception as e:
-                            _message = (
-                                "Error Building Parameter {}: {}, {} <- {!r}\n".format(
-                                    p.Name,
-                                    adc.ado_type_name(p.Type),
-                                    p.Value,
-                                    elem,
-                                )
-                            )
+                            _message = f"Error Building Parameter {p.Name}: {adc.ado_type_name(p.Type)}, {p.Value} <- {elem!r}\n"
                             self._raiseCursorError(
-                                api.DataError, f"{_message}->{e.args!r}"
+                                api.DataError(f"{_message}->{e.args!r}")
                             )
                         i += 1
                 if self._ado_prepared == "setup":
-                    self._ado_prepared = (
-                        True  # parameters will be "known" by ADO next loop
-                    )
+                    # parameters will be "known" by ADO next loop
+                    self._ado_prepared = True
 
     def execute(self, operation, parameters=None):
         """Prepare and execute a database operation (query or command).
@@ -1015,7 +1114,7 @@ class Cursor:
 
         Return values are not defined.
         """
-        self.messages = list()
+        self.messages = []
         total_recordcount = 0
 
         self.prepare(operation)
@@ -1034,12 +1133,12 @@ class Cursor:
         """
         if self.connection is None or self.rs is None:
             self._raiseCursorError(
-                api.FetchFailedError, "fetch() on closed connection or empty query set"
+                api.FetchFailedError("fetch() on closed connection or empty query set")
             )
-            return
+            return []  # Still return in case a custom errorHandler doesn't raise
 
         if self.rs.State == adc.adStateClosed or self.rs.BOF or self.rs.EOF:
-            return list()
+            return []
         if limit:  # limit number of rows retrieved
             ado_results = self.rs.GetRows(limit)
         else:  # get all rows
@@ -1115,15 +1214,16 @@ class Cursor:
         self.messages = []
         if self.connection is None or self.rs is None:
             self._raiseCursorError(
-                api.OperationalError,
-                ("nextset() on closed connection or empty query set"),
+                api.OperationalError(
+                    "nextset() on closed connection or empty query set"
+                ),
             )
             return None
 
         try:  # [begin 2.1 ekelund]
             rsTuple = self.rs.NextRecordset()  #
         except pywintypes.com_error as exc:  # return appropriate error
-            self._raiseCursorError(api.NotSupportedError, exc.args)  # [end 2.1 ekelund]
+            self._raiseCursorError(api.NotSupportedError(exc.args))  # [end 2.1 ekelund]
         recordset = rsTuple[0]
         if recordset is None:
             return None

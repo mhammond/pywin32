@@ -1,22 +1,17 @@
-# A tool to setup the Python registry.
+"""A tool to setup the Python registry."""
+
+import sys
 
 
 class error(Exception):
     pass
 
 
-import sys  # at least we can count on this!
-
-
 def FileExists(fname):
     """Check if a file exists.  Returns true or false."""
     import os
 
-    try:
-        os.stat(fname)
-        return 1
-    except OSError as details:
-        return 0
+    return os.path.exists(fname)
 
 
 def IsPackageDir(path, packageName, knownFileName):
@@ -162,7 +157,6 @@ def FindPythonExe(exeAlias, possibleRealNames, searchPaths):
 
 def QuotedFileName(fname):
     """Given a filename, return a quoted version if necessary"""
-
     try:
         fname.index(" ")  # Other chars forcing quote?
         return '"%s"' % fname
@@ -184,11 +178,10 @@ def LocateFileName(fileNamesString, searchPaths):
     fileNames = fileNamesString.split(";")
     for path in searchPaths:
         for fileName in fileNames:
-            try:
-                retPath = os.path.join(path, fileName)
-                os.stat(retPath)
+            retPath = os.path.join(path, fileName)
+            if os.path.exists(retPath):
                 break
-            except OSError:
+            else:
                 retPath = None
         if retPath:
             break
@@ -519,16 +512,16 @@ for that module.
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] in ["/?", "-?", "-help", "-h"]:
         print(usage)
-    elif len(sys.argv) == 1 or not sys.argv[1][0] in ["/", "-"]:
+    elif len(sys.argv) == 1 or sys.argv[1][0] not in ["/", "-"]:
         # No args, or useful args.
         searchPath = sys.path[:]
         for arg in sys.argv[1:]:
             searchPath.append(arg)
         # Good chance we are being run from the "regsetup.py" directory.
         # Typically this will be "\somewhere\win32\Scripts" and the
-        # "somewhere" and "..\Lib" should also be searched.
+        # "somewhere" and "..\lib" should also be searched.
         searchPath.append("..\\Build")
-        searchPath.append("..\\Lib")
+        searchPath.append("..\\lib")
         searchPath.append("..")
         searchPath.append("..\\..")
 

@@ -15,7 +15,6 @@
 
 %{
 #define PY_SSIZE_T_CLEAN
-//#define UNICODE
 %}
 
 
@@ -25,6 +24,7 @@
 %include "mapilib.i"
 
 %{
+#define USES_IID_IMsgServiceAdmin2
 #include "MAPIAux.h"
 
 #include "PythonCOMServer.h"
@@ -51,6 +51,13 @@
 #include "PyIMAPIAdviseSink.h"
 #include "IConverterSession.h"
 #include "PyIConverterSession.h"
+
+#include "EdkMdb.h"
+#define USES_IID_IExchangeManageStore
+#include <EdkGuid.h>
+#include "PyIExchangeManageStore.h"
+#include "IExchangeManageStoreEx.h"
+#include "PyIExchangeManageStoreEx.h"
 
 #include "MAPISPI.h"
 #include "IMessage.h"
@@ -200,6 +207,12 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 		ADD_IID(CLSID_IConverterSession);
 	}
 
+	if ( PyCom_RegisterClientType(&PyIExchangeManageStore::type, &IID_IExchangeManageStore) != 0 ) return NULL;
+	ADD_IID(IID_IExchangeManageStore);
+
+	if ( PyCom_RegisterClientType(&PyIExchangeManageStoreEx::type, &IID_IExchangeManageStoreEx) != 0 ) return NULL;
+	ADD_IID(IID_IExchangeManageStoreEx);
+
 	ADD_IID(PS_PUBLIC_STRINGS);
 	ADD_IID(PS_MAPI);
 	ADD_IID(PS_ROUTING_EMAIL_ADDRESSES);
@@ -230,6 +243,13 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 	AddIID(d, "MSPST_UID_PROVIDER", reinterpret_cast<GUID &>(uid));
 %}
 
+// IExchangeManageStore::CreateStoreEntryID flags
+#define OPENSTORE_USE_ADMIN_PRIVILEGE OPENSTORE_USE_ADMIN_PRIVILEGE
+#define OPENSTORE_PUBLIC OPENSTORE_PUBLIC
+#define OPENSTORE_HOME_LOGON OPENSTORE_HOME_LOGON
+#define OPENSTORE_TAKE_OWNERSHIP OPENSTORE_TAKE_OWNERSHIP
+#define OPENSTORE_OVERRIDE_HOME_MDB OPENSTORE_OVERRIDE_HOME_MDB
+
 #define NO_ATTACHMENT NO_ATTACHMENT // The attachment has just been created.
 #define ATTACH_BY_VALUE ATTACH_BY_VALUE // The PR_ATTACH_DATA_BIN property contains the attachment data.
 #define ATTACH_BY_REFERENCE ATTACH_BY_REFERENCE // The PR_ATTACH_PATHNAME or PR_ATTACH_LONG_PATHNAME property contains a fully qualified path identifying the attachment to recipients with access to a common file server.
@@ -251,6 +271,7 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 #define MAPI_MOVE MAPI_MOVE // Perform a move operation instead of a copy.
 #define MAPI_NOREPLACE MAPI_NOREPLACE // Existing objects in the destination object should not be overwritten.
 #define MAPI_ASSOCIATED MAPI_ASSOCIATED // The container's associated contents table should be returned rather than the standard contents table. This flag is used only with folders. The messages that are included in the associated contents table were created with the MAPI_ASSOCIATED flag set in the call to IMAPIFolder::CreateMessage. Clients typically use the associated contents table to retrieve forms and views.
+#define MAPI_APP_PROFILE MAPI_APP_PROFILE // Include "app" profiles in the profile table. If this flag is not set, "app" profiles are not included. This flag may not be recognized or supported in all MAPI implementations.
 #define MAPI_ALLOW_OTHERS MAPI_ALLOW_OTHERS // The shared session should be returned, allowing subsequent clients to acquire the session without providing any user credentials.
 #define MAPI_EXPLICIT_PROFILE MAPI_EXPLICIT_PROFILE // The default profile should not be used, and the user should be required to supply a profile.
 #define MAPI_EXTENDED MAPI_EXTENDED // Log on with extended capabilities. This flag should always be set. The older MAPILogon function is no longer available.
@@ -692,36 +713,15 @@ HRESULT WrapCompressedRTFStream(
 
 
 // WrapCompressedRTFStreamEx
-#define MAPI_NATIVE_BODY ((ULONG) 0x00010000) // Indicates whether the decompressed stream is also converted to its native body.
-#define MAPI_NATIVE_BODY_TYPE_RTF ((ULONG) 1) // Native body is RTF.
-#define MAPI_NATIVE_BODY_TYPE_HTML ((ULONG) 2) // Native body is plain text.
-#define MAPI_NATIVE_BODY_TYPE_PLAINTEXT ((ULONG) 4) // Native body is HTML.
+#define MAPI_NATIVE_BODY MAPI_NATIVE_BODY // Indicates whether the decompressed stream is also converted to its native body.
+#define MAPI_NATIVE_BODY_TYPE_RTF MAPI_NATIVE_BODY_TYPE_RTF // Native body is RTF.
+#define MAPI_NATIVE_BODY_TYPE_HTML MAPI_NATIVE_BODY_TYPE_HTML // Native body is HTML.
+#define MAPI_NATIVE_BODY_TYPE_PLAINTEXT MAPI_NATIVE_BODY_TYPE_PLAINTEXT // Native body is plain text.
 
 // @pyswig (<o PyIStream>, ULONG)|WrapCompressedRTFStreamEx|
 // @rdesc Result is a tuple of (bodyStream, bodyType);
 %native(WrapCompressedRTFStreamEx) PyWrapCompressedRTFStreamEx;
 %{
-// @object RTF_WCSINFO|A tuple representing a RTF_WCSINFO structure
-struct RTF_WCSINFO
-{
-	ULONG size;
-	ULONG Flags; // @tupleitem 0|ULONG|flags|
-	ULONG ulInCodePage; // @tupleitem 1|ULONG|incodepage|
-	ULONG ulOutCodePage; // @tupleitem 2|ULONG|outcodepage|
-};
-
-struct RTF_WCSRETINFO
-{
-	ULONG size;
-	ULONG ulStreamFlags;
-};
-
-STDAPI WrapCompressedRTFStreamEx(
-	LPSTREAM            lpCompressedRTFStream,
-	CONST RTF_WCSINFO   *pWCSInfo,
-	LPSTREAM            *lppUncompressedRTFStream,
-	RTF_WCSRETINFO      *pRetInfo);
-
 PyObject *PyWrapCompressedRTFStreamEx(PyObject *self, PyObject *args)
 {
 	HRESULT hRes;
@@ -737,7 +737,7 @@ PyObject *PyWrapCompressedRTFStreamEx(PyObject *self, PyObject *args)
 	retinfo.size = sizeof(RTF_WCSRETINFO);
 
 	if (!PyArg_ParseTuple(args, "O|(kkk):PyWrapCompressedRTFStreamEx", &obCompressedStream,
-						  &wcsinfo.Flags, &wcsinfo.ulInCodePage, &wcsinfo.ulOutCodePage))
+						  &wcsinfo.ulFlags, &wcsinfo.ulInCodePage, &wcsinfo.ulOutCodePage))
 		return NULL;
 
 	if (!PyCom_InterfaceFromPyObject(obCompressedStream, IID_IStream, (void **)&lpCompressedStream, FALSE))

@@ -128,7 +128,7 @@ PyObject *PyITaskScheduler::Activate(PyObject *self, PyObject *args)
     ITaskScheduler *pITS = GetI(self);
     if (pITS == NULL)
         return NULL;
-    // @pyparm <o unicode>|Name||Name of task to retreive
+    // @pyparm <o unicode>|Name||Name of task to retrieve
     // @pyparm <o PyIID>|riid|IID_ITask|IID to return, currently only IID_ITask accepted
     PyObject *obtask_name = NULL, *obriid = NULL;
     LPWSTR task_name;

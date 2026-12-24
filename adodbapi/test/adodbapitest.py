@@ -1,36 +1,53 @@
-"""Unit tests version 2.6.1.0 for adodbapi"""
+# Tests assume query results are not None, and fail anyway if they are.
+# pyright: reportOptionalSubscript=false, reportOptionalMemberAccess=false
+"""\
+Unit tests for adodbapi
+-----------------------
 
+adodbapi - A python DB API 2.0 interface to Microsoft ADO
+
+Copyright (C) 2002  Henrik Ekelund
+
+This library is free software; you can redistribute it and/or
+modify it under the terms of the GNU Lesser General Public
+License as published by the Free Software Foundation; either
+version 2.1 of the License, or (at your option) any later version.
+
+This library is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public
+License along with this library; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+Updates by Vernon Cole
 """
-    adodbapi - A python DB API 2.0 interface to Microsoft ADO
 
-    Copyright (C) 2002  Henrik Ekelund
-
-    This library is free software; you can redistribute it and/or
-    modify it under the terms of the GNU Lesser General Public
-    License as published by the Free Software Foundation; either
-    version 2.1 of the License, or (at your option) any later version.
-
-    This library is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-    Lesser General Public License for more details.
-
-    You should have received a copy of the GNU Lesser General Public
-    License along with this library; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-
-    Updates by Vernon Cole
-"""
-
+import contextlib
 import copy
 import datetime
 import decimal
+import io
+import os
 import random
+import runpy
+import shutil
 import string
+import sys
+import threading
 import time
 import unittest
+from abc import abstractmethod
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Generic, TypeVar
+from unittest import mock
 
 import adodbapitestconfig as config  # run the configuration module. # will set sys.path to find correct version of adodbapi
+import setuptestframework
 import tryconnection  # in our code below, all our switches are from config.whatever
 
 import adodbapi
@@ -42,7 +59,7 @@ def randomstring(length):
 
 
 class CommonDBTests(unittest.TestCase):
-    "Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"
+    """Self contained super-simple tests in easy syntax, should work on everything between mySQL and Oracle"""
 
     def setUp(self):
         self.engine = "unknown"
@@ -50,23 +67,36 @@ class CommonDBTests(unittest.TestCase):
     def getEngine(self):
         return self.engine
 
-    def getConnection(self):
-        raise NotImplementedError  # "This method must be overriden by a subclass"
+    # This must be set by a subclass
+    db: Callable[..., adodbapi.Connection]
+    conn: adodbapi.Connection
+
+    @abstractmethod
+    def getConnection(self) -> adodbapi.Connection:
+        raise NotImplementedError
+
+    @abstractmethod
+    def getAnotherConnection(self, addkeys=None) -> adodbapi.Connection:
+        raise NotImplementedError
 
     def getCursor(self):
         return self.getConnection().cursor()
 
     def testConnection(self):
         crsr = self.getCursor()
-        assert crsr.__class__.__name__ == "Cursor"
+        self.assertEqual(crsr.__class__.__name__, "Cursor")
 
     def testErrorHandlerInherits(self):
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn = self.getConnection()
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
         conn.errorhandler = mycallable
         crsr = conn.cursor()
-        assert crsr.errorhandler == mycallable, (
-            "Error handler on crsr should be same as on connection"
+        self.assertEqual(
+            crsr.errorhandler,
+            mycallable,
+            "Error handler on crsr should be same as on connection",
         )
 
     def testDefaultErrorHandlerConnection(self):
@@ -76,19 +106,19 @@ class CommonDBTests(unittest.TestCase):
             conn.close()
             conn.commit()  # Should not be able to use connection after it is closed
         except:
-            assert len(conn.messages) == 1
-            assert len(conn.messages[0]) == 2
-            assert conn.messages[0][0] == api.ProgrammingError
+            self.assertEqual(len(conn.messages), 1)
+            self.assertEqual(len(conn.messages[0]), 2)
+            self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn = self.getConnection()
         conn.errorhandler = mycallable
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
-        assert len(conn.messages) == 0
+        self.assertEqual(len(conn.messages), 0)
 
         conn.errorhandler = None  # This should bring back the standard error handler
         try:
@@ -97,8 +127,10 @@ class CommonDBTests(unittest.TestCase):
         except:
             pass
         # The Standard errorhandler appends error to messages attribute
-        assert len(conn.messages) > 0, (
-            "Setting errorhandler to none  should bring back the standard error handler"
+        self.assertGreater(
+            len(conn.messages),
+            0,
+            "Setting errorhandler to None should bring back the standard error handler",
         )
 
     def testDefaultErrorHandlerCursor(self):
@@ -107,18 +139,18 @@ class CommonDBTests(unittest.TestCase):
         try:
             crsr.execute("SELECT abbtytddrf FROM dasdasd")
         except:
-            assert len(crsr.messages) == 1
-            assert len(crsr.messages[0]) == 2
-            assert crsr.messages[0][0] == api.DatabaseError
+            self.assertEqual(len(crsr.messages), 1)
+            self.assertEqual(len(crsr.messages[0]), 2)
+            self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         crsr = self.getConnection().cursor()
         crsr.errorhandler = mycallable
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
-        assert len(crsr.messages) == 0
+        self.assertEqual(len(crsr.messages), 0)
 
         crsr.errorhandler = None  # This should bring back the standard error handler
         try:
@@ -126,14 +158,54 @@ class CommonDBTests(unittest.TestCase):
         except:
             pass
         # The Standard errorhandler appends error to messages attribute
-        assert len(crsr.messages) > 0, (
-            "Setting errorhandler to none  should bring back the standard error handler"
+        self.assertGreater(
+            len(crsr.messages),
+            0,
+            "Setting errorhandler to None should bring back the standard error handler",
         )
+
+    # DB-API 2.0's errorhandler receives the argument errorclass is instantiated with,
+    # so the raised error's args[0] must be that plain value, not a wrapped exception.
+    def testErrorValueIsConstructionArgumentConnection(self):
+        conn = self.getConnection()
+        del conn.messages[:]
+        with self.assertRaises(api.NotSupportedError) as cm:
+            conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertIn("not a paramstyle", errorvalue)
+        self.assertEqual(conn.messages, [(api.NotSupportedError, errorvalue)])
+
+    def testErrorValueIsConstructionArgumentCursor(self):
+        crsr = self.getConnection().cursor()
+        del crsr.messages[:]
+        with self.assertRaises(api.DatabaseError) as cm:
+            crsr.execute("SELECT abbtytddrf FROM dasdasd")
+        errorvalue = cm.exception.args[0]
+        self.assertIsInstance(errorvalue, str)
+        self.assertEqual(crsr.messages, [(type(cm.exception), errorvalue)])
+
+    def testOwnErrorHandlerReceivesConstructionArgument(self):
+        received = []
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            # does not raise anything
+            received.append((connection, cursor, errorclass, errorvalue))
+
+        conn = self.getConnection()
+        conn.errorhandler = mycallable
+        conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
+        self.assertEqual(len(received), 1)
+        connection, cursor, errorclass, errorvalue = received[0]
+        self.assertIs(connection, conn)
+        self.assertIsNone(cursor)
+        self.assertIs(errorclass, api.NotSupportedError)
+        self.assertIsInstance(errorvalue, str)
 
     def testUserDefinedConversions(self):
         try:
             duplicatingConverter = lambda aStringField: aStringField * 2
-            assert duplicatingConverter("gabba") == "gabbagabba"
+            self.assertEqual(duplicatingConverter("gabba"), "gabbagabba")
 
             self.helpForceDropOnTblTemp()
             conn = self.getConnection()
@@ -142,22 +214,20 @@ class CommonDBTests(unittest.TestCase):
             # create a variantConversions attribute on the connection
             conn.variantConversions = copy.copy(api.variantConversions)
             crsr = conn.cursor()
-            tabdef = (
-                "CREATE TABLE xx_%s (fldData VARCHAR(100) NOT NULL, fld2 VARCHAR(20))"
-                % config.tmp
-            )
+            tabdef = f"CREATE TABLE xx_{config.tmp} (fldData VARCHAR(100) NOT NULL, fld2 VARCHAR(20))"
             crsr.execute(tabdef)
             crsr.execute(
-                "INSERT INTO xx_%s(fldData,fld2) VALUES('gabba','booga')" % config.tmp
+                f"INSERT INTO xx_{config.tmp}(fldData,fld2) VALUES('gabba','booga')"
             )
             crsr.execute(
-                "INSERT INTO xx_%s(fldData,fld2) VALUES('hey','yo')" % config.tmp
+                f"INSERT INTO xx_{config.tmp}(fldData,fld2) VALUES('hey','yo')"
             )
             # change converter for ALL adoStringTypes columns
             conn.variantConversions[api.adoStringTypes] = duplicatingConverter
-            crsr.execute("SELECT fldData,fld2 FROM xx_%s ORDER BY fldData" % config.tmp)
+            crsr.execute(f"SELECT fldData,fld2 FROM xx_{config.tmp} ORDER BY fldData")
 
             rows = crsr.fetchall()
+            assert isinstance(rows, api.SQLrows)  # noqa: S101 # For type-checking purposes
             row = rows[0]
             self.assertEqual(row[0], "gabbagabba")
             row = rows[1]
@@ -165,7 +235,7 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(row[1], "yoyo")
 
             upcaseConverter = lambda aStringField: aStringField.upper()
-            assert upcaseConverter("upThis") == "UPTHIS"
+            self.assertEqual(upcaseConverter("upThis"), "UPTHIS")
 
             # now use a single column converter
             rows.converters[1] = upcaseConverter  # convert second column
@@ -192,11 +262,10 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         crsr = conn.cursor()
         tabdef = (
-            """
-            CREATE TABLE xx_%s (
+            f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldData """
-            % config.tmp
             + sqlDataTypeString
             + ")\n"
         )
@@ -204,49 +273,40 @@ class CommonDBTests(unittest.TestCase):
         crsr.execute(tabdef)
 
         # Test Null values mapped to None
-        crsr.execute("INSERT INTO xx_%s (fldId) VALUES (1)" % config.tmp)
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldId) VALUES (1)")
 
-        crsr.execute("SELECT fldId,fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldId,fldData FROM xx_{config.tmp}")
         rs = crsr.fetchone()
         self.assertEqual(rs[1], None)  # Null should be mapped to None
-        assert rs[0] == 1
+        self.assertEqual(rs[0], 1)
 
         # Test description related
         descTuple = crsr.description[1]
-        assert descTuple[0] in ["fldData", "flddata"], 'was "%s" expected "%s"' % (
-            descTuple[0],
-            "fldData",
-        )
+        self.assertIn(descTuple[0], {"fldData", "flddata"})
 
         if DBAPIDataTypeString == "STRING":
-            assert descTuple[1] == api.STRING, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.STRING.values,
+            self.assertEqual(
+                descTuple[1], api.STRING, f"expected one of {api.STRING.values}"
             )
         elif DBAPIDataTypeString == "NUMBER":
-            assert descTuple[1] == api.NUMBER, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.NUMBER.values,
+            self.assertEqual(
+                descTuple[1], api.NUMBER, f"expected one of {api.NUMBER.values}"
             )
         elif DBAPIDataTypeString == "BINARY":
-            assert descTuple[1] == api.BINARY, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.BINARY.values,
+            self.assertEqual(
+                descTuple[1], api.BINARY, f"expected one of {api.BINARY.values}"
             )
         elif DBAPIDataTypeString == "DATETIME":
-            assert descTuple[1] == api.DATETIME, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.DATETIME.values,
+            self.assertEqual(
+                descTuple[1], api.DATETIME, f"expected one of {api.DATETIME.values}"
             )
         elif DBAPIDataTypeString == "ROWID":
-            assert descTuple[1] == api.ROWID, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.ROWID.values,
+            self.assertEqual(
+                descTuple[1], api.ROWID, f"expected one of {api.ROWID.values}"
             )
         elif DBAPIDataTypeString == "UUID":
-            assert descTuple[1] == api.OTHER, 'was "%s" expected "%s"' % (
-                descTuple[1],
-                api.OTHER.values,
+            self.assertEqual(
+                descTuple[1], api.OTHER, f"expected one of {api.OTHER.values}"
             )
         else:
             raise NotImplementedError  # "DBAPIDataTypeString not provided"
@@ -261,29 +321,19 @@ class CommonDBTests(unittest.TestCase):
             fldId += 1
             try:
                 crsr.execute(
-                    "INSERT INTO xx_%s (fldId,fldData) VALUES (?,?)" % config.tmp,
+                    f"INSERT INTO xx_{config.tmp} (fldId,fldData) VALUES (?,?)",
                     (fldId, inParam),
                 )
             except:
                 conn.printADOerrors()
                 raise
-            crsr.execute(
-                "SELECT fldData FROM xx_%s WHERE ?=fldID" % config.tmp, [fldId]
-            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp} WHERE ?=fldID", [fldId])
             rs = crsr.fetchone()
             if allowedReturnValues:
                 allowedTypes = tuple([type(aRV) for aRV in allowedReturnValues])
-                assert isinstance(rs[0], allowedTypes), (
-                    'result type "%s" must be one of %s' % (type(rs[0]), allowedTypes)
-                )
+                self.assertIsInstance(rs[0], allowedTypes)
             else:
-                assert isinstance(rs[0], type(pyData)), (
-                    'result type "%s" must be instance of %s'
-                    % (
-                        type(rs[0]),
-                        type(pyData),
-                    )
-                )
+                self.assertIsInstance(rs[0], type(pyData))
 
             if compareAlmostEqual and DBAPIDataTypeString == "DATETIME":
                 iso1 = adodbapi.dateconverter.DateObjectToIsoFormatString(rs[0])
@@ -292,22 +342,15 @@ class CommonDBTests(unittest.TestCase):
             elif compareAlmostEqual:
                 s = float(pyData)
                 v = float(rs[0])
-                assert abs(v - s) / s < 0.00001, (
-                    "Values not almost equal recvd=%s, expected=%f" % (rs[0], s)
-                )
+                self.assertAlmostEqual(v, s, delta=abs(s) * 0.00001)
             else:
                 if allowedReturnValues:
-                    ok = False
-                    self.assertTrue(
-                        rs[0] in allowedReturnValues,
-                        f'Value "{rs[0]!r}" not in {allowedReturnValues}',
-                    )
+                    self.assertIn(rs[0], allowedReturnValues)
                 else:
                     self.assertEqual(
                         rs[0],
                         pyData,
-                        'Values are not equal recvd="%s", expected="%s"'
-                        % (rs[0], pyData),
+                        f'Values are not equal recvd="{rs[0]}", expected="{pyData}"',
                     )
 
     def testDataTypeFloat(self):
@@ -371,11 +414,12 @@ class CommonDBTests(unittest.TestCase):
         if self.getEngine() != "PostgreSQL":
             self.helpTestDataType("tinyint", "NUMBER", 115)
         self.helpTestDataType("smallint", "NUMBER", -32768)
-        if self.getEngine() not in ["ACCESS", "PostgreSQL"]:
-            self.helpTestDataType(
-                "bit", "NUMBER", 1
-            )  # Does not work correctly with access
-        if self.getEngine() in ["MSSQL", "PostgreSQL"]:
+        if self.getEngine() not in {"ACCESS", "PostgreSQL"}:
+            # Insert True, not 1: MySQL Connector/ODBC sends integer parameters as text,
+            # so 1 reaches a BIT(1) column as '1' (0x31), too long. Engines read BIT back as int.
+            # Does not work correctly with access
+            self.helpTestDataType("bit", "NUMBER", True, allowedReturnValues=[1, True])
+        if self.getEngine() in {"MSSQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "bigint",
                 "NUMBER",
@@ -417,21 +461,18 @@ class CommonDBTests(unittest.TestCase):
         self.helpTestDataType(
             dt, "DATETIME", adodbapi.Date(2002, 10, 28), compareAlmostEqual=True
         )
-        if self.getEngine() not in ["MySQL", "PostgreSQL"]:
+        # On ODBC (MySQL, PostgreSQL) the time of day used to be dropped
+        self.helpTestDataType(
+            dt,
+            "DATETIME",
+            adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
+            compareAlmostEqual=True,
+        )
+        if self.getEngine() not in {"MySQL", "PostgreSQL"}:
             self.helpTestDataType(
                 "smalldatetime",
                 "DATETIME",
                 adodbapi.Date(2002, 10, 28),
-                compareAlmostEqual=True,
-            )
-        if tag != "pythontime" and self.getEngine() not in [
-            "MySQL",
-            "PostgreSQL",
-        ]:  # fails when using pythonTime
-            self.helpTestDataType(
-                dt,
-                "DATETIME",
-                adodbapi.Timestamp(2002, 10, 28, 12, 15, 1),
                 compareAlmostEqual=True,
             )
 
@@ -464,51 +505,48 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         with conn.cursor() as crsr:
             try:
-                crsr.execute("DROP TABLE xx_%s" % config.tmp)
+                crsr.execute(f"DROP TABLE xx_{config.tmp}")
                 if not conn.autocommit:
                     conn.commit()
             except:
                 pass
 
     def helpCreateAndPopulateTableTemp(self, crsr):
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldData INTEGER
             )
             """
-            % config.tmp
-        )
         try:  # EAFP
             crsr.execute(tabdef)
         except api.DatabaseError:  # was not dropped before
             self.helpForceDropOnTblTemp()  # so drop it now
             crsr.execute(tabdef)
         for i in range(9):  # note: this poor SQL code, but a valid test
-            crsr.execute("INSERT INTO xx_%s (fldData) VALUES (%i)" % (config.tmp, i))
+            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES ({i})")
             # NOTE: building the test table without using parameter substitution
 
     def testFetchAll(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         rs = crsr.fetchall()
-        assert len(rs) == 9
+        self.assertEqual(len(rs), 9)
         # test slice of rows
         i = 3
         for row in rs[3:-2]:  # should have rowid 3..6
-            assert row[0] == i
+            self.assertEqual(row[0], i)
             i += 1
         self.helpRollbackTblTemp()
 
     def testPreparedStatement(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.prepare("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.prepare(f"SELECT fldData FROM xx_{config.tmp}")
         crsr.execute(crsr.command)  # remember the one that was prepared
         rs = crsr.fetchall()
-        assert len(rs) == 9
-        assert rs[2][0] == 2
+        self.assertEqual(len(rs), 9)
+        self.assertEqual(rs[2][0], 2)
         self.helpRollbackTblTemp()
 
     def testWrongPreparedStatement(self):
@@ -516,21 +554,21 @@ class CommonDBTests(unittest.TestCase):
         self.helpCreateAndPopulateTableTemp(crsr)
         crsr.prepare("SELECT * FROM nowhere")
         crsr.execute(
-            "SELECT fldData FROM xx_%s" % config.tmp
+            f"SELECT fldData FROM xx_{config.tmp}"
         )  # should execute this one, not the prepared one
         rs = crsr.fetchall()
-        assert len(rs) == 9
-        assert rs[2][0] == 2
+        self.assertEqual(len(rs), 9)
+        self.assertEqual(rs[2][0], 2)
         self.helpRollbackTblTemp()
 
     def testIterator(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         for i, row in enumerate(
             crsr
         ):  # using cursor as an iterator, rather than fetchxxx
-            assert row[0] == i
+            self.assertEqual(row[0], i)
         self.helpRollbackTblTemp()
 
     def testExecuteMany(self):
@@ -538,7 +576,7 @@ class CommonDBTests(unittest.TestCase):
         self.helpCreateAndPopulateTableTemp(crsr)
         seq_of_values = [(111,), (222,)]
         crsr.executemany(
-            "INSERT INTO xx_%s (fldData) VALUES (?)" % config.tmp, seq_of_values
+            f"INSERT INTO xx_{config.tmp} (fldData) VALUES (?)", seq_of_values
         )
         if crsr.rowcount == -1:
             print(
@@ -547,15 +585,15 @@ class CommonDBTests(unittest.TestCase):
             )
         else:
             self.assertEqual(crsr.rowcount, 2)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         rs = crsr.fetchall()
-        assert len(rs) == 11
+        self.assertEqual(len(rs), 11)
         self.helpRollbackTblTemp()
 
     def testRowCount(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         if crsr.rowcount == -1:
             # print("provider does not support rowcount on select")
             pass
@@ -566,7 +604,7 @@ class CommonDBTests(unittest.TestCase):
     def testRowCountNoRecordset(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("DELETE FROM xx_%s WHERE fldData >= 5" % config.tmp)
+        crsr.execute(f"DELETE FROM xx_{config.tmp} WHERE fldData >= 5")
         if crsr.rowcount == -1:
             print(self.getEngine() + " Provider does not support rowcount (on DELETE)")
         else:
@@ -576,28 +614,28 @@ class CommonDBTests(unittest.TestCase):
     def testFetchMany(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         rs = crsr.fetchmany(3)
-        assert len(rs) == 3
+        self.assertEqual(len(rs), 3)
         rs = crsr.fetchmany(5)
-        assert len(rs) == 5
+        self.assertEqual(len(rs), 5)
         rs = crsr.fetchmany(5)
-        assert len(rs) == 1  # Asked for five, but there is only one left
+        self.assertEqual(len(rs), 1)  # Asked for five, but there is only one left
         self.helpRollbackTblTemp()
 
     def testFetchManyWithArraySize(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("SELECT fldData FROM xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
         rs = crsr.fetchmany()
-        assert len(rs) == 1  # arraysize Defaults to one
+        self.assertEqual(len(rs), 1)  # arraysize Defaults to one
         crsr.arraysize = 4
         rs = crsr.fetchmany()
-        assert len(rs) == 4
+        self.assertEqual(len(rs), 4)
         rs = crsr.fetchmany()
-        assert len(rs) == 4
+        self.assertEqual(len(rs), 4)
         rs = crsr.fetchmany()
-        assert len(rs) == 0
+        self.assertEqual(len(rs), 0)
         self.helpRollbackTblTemp()
 
     def testErrorConnect(self):
@@ -609,16 +647,13 @@ class CommonDBTests(unittest.TestCase):
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
         crsr = conn.cursor()
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldTwo integer,
                 fldThree integer,
                 fldFour integer)
                 """
-            % config.tmp
-        )
         crsr.execute(tabdef)
 
         inputs = [(2, 3, 4), (102, 103, 104)]
@@ -627,65 +662,62 @@ class CommonDBTests(unittest.TestCase):
             fldId += 1
             try:
                 crsr.execute(
-                    "INSERT INTO xx_%s (fldId,fldTwo,fldThree,fldFour) VALUES (?,?,?,?)"
-                    % config.tmp,
+                    f"INSERT INTO xx_{config.tmp} (fldId,fldTwo,fldThree,fldFour) VALUES (?,?,?,?)",
                     (fldId, inParam[0], inParam[1], inParam[2]),
                 )
             except:
                 conn.printADOerrors()
                 raise
             crsr.execute(
-                "SELECT fldTwo,fldThree,fldFour FROM xx_%s WHERE ?=fldID" % config.tmp,
+                f"SELECT fldTwo,fldThree,fldFour FROM xx_{config.tmp} WHERE ?=fldID",
                 [fldId],
             )
             rec = crsr.fetchone()
+            assert isinstance(rec, api.SQLrow)  # noqa: S101 # For type-checking purposes
             # check that stepping through an emulated row works
             for j in range(len(inParam)):
-                assert rec[j] == inParam[j], (
-                    'returned value:"%s" != test value:"%s"' % (rec[j], inParam[j])
-                )
+                self.assertEqual(rec[j], inParam[j])
             # check that we can get a complete tuple from a row
-            assert tuple(rec) == inParam, (
-                f'returned value:"{rec!r}" != test value:"{inParam!r}"'
-            )
+            self.assertEqual(tuple(rec), inParam)
             # test that slices of rows work
             slice1 = tuple(rec[:-1])
             slice2 = tuple(inParam[0:2])
-            assert slice1 == slice2, (
-                f'returned value:"{slice1!r}" != test value:"{slice2!r}"'
-            )
+            self.assertEqual(slice1, slice2)
             # now test named column retrieval
-            assert rec["fldTwo"] == inParam[0]
-            assert rec.fldThree == inParam[1]
-            assert rec.fldFour == inParam[2]
+            self.assertEqual(rec["fldTwo"], inParam[0])
+            self.assertEqual(rec.fldThree, inParam[1])
+            self.assertEqual(rec.fldFour, inParam[2])
+            # unknown column names must raise, not return None
+            with self.assertRaises(KeyError):
+                rec["no_such_column"]
+            with self.assertRaises(AttributeError):
+                rec.no_such_column
         # test array operation
         # note that the fields vv        vv     vv    are out of order
-        crsr.execute("select fldThree,fldFour,fldTwo from xx_%s" % config.tmp)
+        crsr.execute(f"select fldThree,fldFour,fldTwo from xx_{config.tmp}")
         recs = crsr.fetchall()
-        assert recs[1][0] == 103
-        assert recs[0][1] == 4
-        assert recs[1]["fldFour"] == 104
-        assert recs[0, 0] == 3
-        assert recs[0, "fldTwo"] == 2
-        assert recs[1, 2] == 102
+        assert isinstance(recs, api.SQLrows)  # noqa: S101 # For type-checking purposes
+        self.assertEqual(recs[1][0], 103)
+        self.assertEqual(recs[0][1], 4)
+        self.assertEqual(recs[1]["fldFour"], 104)
+        self.assertEqual(recs[0, 0], 3)
+        self.assertEqual(recs[0, "fldTwo"], 2)
+        self.assertEqual(recs[1, 2], 102)
         for i in range(1):
             for j in range(2):
-                assert recs[i][j] == recs[i, j]
+                self.assertEqual(recs[i][j], recs[i, j])
 
     def testFormatParamstyle(self):
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
         conn.paramstyle = "format"  # test nonstandard use of paramstyle
         crsr = conn.cursor()
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldData varchar(10),
                 fldConst varchar(30))
                 """
-            % config.tmp
-        )
         crsr.execute(tabdef)
 
         inputs = ["one", "two", "three"]
@@ -710,7 +742,7 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(
                 rec[0],
                 inParam,
-                'returned value:"%s" != test value:"%s"' % (rec[0], inParam),
+                f'returned value:"{rec[0]}" != test value:"{inParam}"',
             )
             self.assertEqual(rec[1], "thi%s :may cause? trouble")
 
@@ -722,14 +754,14 @@ class CommonDBTests(unittest.TestCase):
         crsr.execute(sel, params)
 
         # test the .query implementation
-        assert "(?," in crsr.query, 'expected:"%s" in "%s"' % ("(?,", crsr.query)
+        self.assertIn("(?,", crsr.query)
         # test the .command attribute
-        assert crsr.command == sel, 'expected:"%s" but found "%s"' % (sel, crsr.command)
+        self.assertEqual(crsr.command, sel)
 
         # test the .parameters attribute
         self.assertEqual(crsr.parameters, params)
         # now make sure the data made it
-        crsr.execute("SELECT fldData FROM xx_%s WHERE fldID=20" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=20")
         rec = crsr.fetchone()
         self.assertEqual(rec[0], "four%sfive")
 
@@ -738,14 +770,11 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         crsr = conn.cursor()
         crsr.paramstyle = "named"  # test nonstandard use of paramstyle
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldData varchar(10))
                 """
-            % config.tmp
-        )
         crsr.execute(tabdef)
 
         inputs = ["four", "five", "six"]
@@ -754,28 +783,27 @@ class CommonDBTests(unittest.TestCase):
             fldId += 1
             try:
                 crsr.execute(
-                    "INSERT INTO xx_%s (fldId,fldData) VALUES (:Id,:f_Val)"
-                    % config.tmp,
+                    f"INSERT INTO xx_{config.tmp} (fldId,fldData) VALUES (:Id,:f_Val)",
                     {"f_Val": inParam, "Id": fldId},
                 )
             except:
                 conn.printADOerrors()
                 raise
             crsr.execute(
-                "SELECT fldData FROM xx_%s WHERE fldID=:Id" % config.tmp, {"Id": fldId}
+                f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=:Id", {"Id": fldId}
             )
             rec = crsr.fetchone()
             self.assertEqual(
                 rec[0],
                 inParam,
-                'returned value:"%s" != test value:"%s"' % (rec[0], inParam),
+                f'returned value:"{rec[0]}" != test value:"{inParam}"',
             )
         # now a test with a ":" as part of a literal
         crsr.execute(
-            "insert into xx_%s (fldId,fldData) VALUES (:xyz,'six:five')" % config.tmp,
+            f"insert into xx_{config.tmp} (fldId,fldData) VALUES (:xyz,'six:five')",
             {"xyz": 30},
         )
-        crsr.execute("SELECT fldData FROM xx_%s WHERE fldID=30" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=30")
         rec = crsr.fetchone()
         self.assertEqual(rec[0], "six:five")
 
@@ -784,14 +812,11 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         crsr = conn.cursor()
         crsr.paramstyle = "pyformat"  # test nonstandard use of paramstyle
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldData varchar(10))
                 """
-            % config.tmp
-        )
         crsr.execute(tabdef)
 
         inputs = ["four", "five", "six"]
@@ -800,30 +825,28 @@ class CommonDBTests(unittest.TestCase):
             fldId += 1
             try:
                 crsr.execute(
-                    "INSERT INTO xx_%s (fldId,fldData) VALUES (%%(Id)s,%%(f_Val)s)"
-                    % config.tmp,
+                    f"INSERT INTO xx_{config.tmp} (fldId,fldData) VALUES (%(Id)s,%(f_Val)s)",
                     {"f_Val": inParam, "Id": fldId},
                 )
             except:
                 conn.printADOerrors()
                 raise
             crsr.execute(
-                "SELECT fldData FROM xx_%s WHERE fldID=%%(Id)s" % config.tmp,
+                f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=%(Id)s",
                 {"Id": fldId},
             )
             rec = crsr.fetchone()
             self.assertEqual(
                 rec[0],
                 inParam,
-                'returned value:"%s" != test value:"%s"' % (rec[0], inParam),
+                f'returned value:"{rec[0]}" != test value:"{inParam}"',
             )
         # now a test with a "%" as part of a literal
         crsr.execute(
-            "insert into xx_%s (fldId,fldData) VALUES (%%(xyz)s,'six%%five')"
-            % config.tmp,
+            f"insert into xx_{config.tmp} (fldId,fldData) VALUES (%(xyz)s,'six%five')",
             {"xyz": 30},
         )
-        crsr.execute("SELECT fldData FROM xx_%s WHERE fldID=30" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=30")
         rec = crsr.fetchone()
         self.assertEqual(rec[0], "six%five")
 
@@ -832,15 +855,12 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         conn.paramstyle = "dynamic"  # test nonstandard use of paramstyle
         crsr = conn.cursor()
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 fldId integer NOT NULL,
                 fldData varchar(10),
                 fldConst varchar(30))
                 """
-            % config.tmp
-        )
         crsr.execute(tabdef)
         inputs = ["one", "two", "three"]
         fldId = 2
@@ -865,62 +885,60 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(
                 rec[0],
                 inParam,
-                'returned value:"%s" != test value:"%s"' % (rec[0], inParam),
+                f'returned value:"{rec[0]}" != test value:"{inParam}"',
             )
             self.assertEqual(rec[1], trouble)
-        #     inputs = [u'four',u'five',u'six']
+        # inputs = ["four", "five", "six"]
         fldId = 10
         for inParam in inputs:
             fldId += 1
             try:
                 crsr.execute(
-                    "INSERT INTO xx_%s (fldId,fldData) VALUES (:Id,:f_Val)"
-                    % config.tmp,
+                    f"INSERT INTO xx_{config.tmp} (fldId,fldData) VALUES (:Id,:f_Val)",
                     {"f_Val": inParam, "Id": fldId},
                 )
             except:
                 conn.printADOerrors()
                 raise
             crsr.execute(
-                "SELECT fldData FROM xx_%s WHERE :Id=fldID" % config.tmp, {"Id": fldId}
+                f"SELECT fldData FROM xx_{config.tmp} WHERE :Id=fldID", {"Id": fldId}
             )
             rec = crsr.fetchone()
             self.assertEqual(
                 rec[0],
                 inParam,
-                'returned value:"%s" != test value:"%s"' % (rec[0], inParam),
+                f'returned value:"{rec[0]}" != test value:"{inParam}"',
             )
         # now a test with a ":" as part of a literal -- and use a prepared query
-        ppdcmd = (
-            "insert into xx_%s (fldId,fldData) VALUES (:xyz,'six:five')" % config.tmp
-        )
+        ppdcmd = f"insert into xx_{config.tmp} (fldId,fldData) VALUES (:xyz,'six:five')"
         crsr.prepare(ppdcmd)
         crsr.execute(ppdcmd, {"xyz": 30})
-        crsr.execute("SELECT fldData FROM xx_%s WHERE fldID=30" % config.tmp)
+        crsr.execute(f"SELECT fldData FROM xx_{config.tmp} WHERE fldID=30")
         rec = crsr.fetchone()
         self.assertEqual(rec[0], "six:five")
 
     def testRollBack(self):
         conn = self.getConnection()
         crsr = conn.cursor()
-        assert not crsr.connection.autocommit, "Unexpected beginning condition"
+        self.assertFalse(crsr.connection.autocommit, "Unexpected beginning condition")
         self.helpCreateAndPopulateTableTemp(crsr)
         crsr.connection.commit()  # commit the first bunch
 
-        crsr.execute("INSERT INTO xx_%s (fldData) VALUES(100)" % config.tmp)
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES(100)")
 
-        selectSql = "SELECT fldData FROM xx_%s WHERE fldData=100" % config.tmp
+        selectSql = f"SELECT fldData FROM xx_{config.tmp} WHERE fldData=100"
         crsr.execute(selectSql)
         rs = crsr.fetchall()
-        assert len(rs) == 1
+        self.assertEqual(len(rs), 1)
         self.conn.rollback()
         crsr.execute(selectSql)
-        assert crsr.fetchone() is None, (
-            "cursor.fetchone should return None if a query retrieves no rows"
+        self.assertIsNone(
+            crsr.fetchone(),
+            "cursor.fetchone should return None if a query retrieves no rows",
         )
-        crsr.execute("SELECT fldData from xx_%s" % config.tmp)
+        crsr.execute(f"SELECT fldData from xx_{config.tmp}")
         rs = crsr.fetchall()
-        assert len(rs) == 9, "the original records should still be present"
+        self.assertEqual(len(rs), 9, "the original records should still be present")
         self.helpRollbackTblTemp()
 
     def testCommit(self):
@@ -928,17 +946,17 @@ class CommonDBTests(unittest.TestCase):
             con2 = self.getAnotherConnection()
         except NotImplementedError:
             return  # should be "SKIP" for ACCESS
-        assert not con2.autocommit, "default should be manual commit"
+        self.assertFalse(con2.autocommit, "default should be manual commit")
         crsr = con2.cursor()
         self.helpCreateAndPopulateTableTemp(crsr)
 
-        crsr.execute("INSERT INTO xx_%s (fldData) VALUES(100)" % config.tmp)
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES(100)")
         con2.commit()
 
-        selectSql = "SELECT fldData FROM xx_%s WHERE fldData=100" % config.tmp
+        selectSql = f"SELECT fldData FROM xx_{config.tmp} WHERE fldData=100"
         crsr.execute(selectSql)
         rs = crsr.fetchall()
-        assert len(rs) == 1
+        self.assertEqual(len(rs), 1)
         crsr.close()
         con2.close()
         conn = self.getConnection()
@@ -946,8 +964,8 @@ class CommonDBTests(unittest.TestCase):
         with conn.cursor() as crsr:
             crsr.execute(selectSql)
             rs = crsr.fetchall()
-            assert len(rs) == 1
-            assert rs[0][0] == 100
+            self.assertEqual(len(rs), 1)
+            self.assertEqual(rs[0][0], 100)
         self.helpRollbackTblTemp()
 
     def testAutoRollback(self):
@@ -955,14 +973,14 @@ class CommonDBTests(unittest.TestCase):
             con2 = self.getAnotherConnection()
         except NotImplementedError:
             return  # should be "SKIP" for ACCESS
-        assert not con2.autocommit, "unexpected beginning condition"
+        self.assertFalse(con2.autocommit, "unexpected beginning condition")
         crsr = con2.cursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("INSERT INTO xx_%s (fldData) VALUES(100)" % config.tmp)
-        selectSql = "SELECT fldData FROM xx_%s WHERE fldData=100" % config.tmp
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES(100)")
+        selectSql = f"SELECT fldData FROM xx_{config.tmp} WHERE fldData=100"
         crsr.execute(selectSql)
         rs = crsr.fetchall()
-        assert len(rs) == 1
+        self.assertEqual(len(rs), 1)
         crsr.close()
         con2.close()
         crsr = self.getCursor()
@@ -973,8 +991,8 @@ class CommonDBTests(unittest.TestCase):
             row = crsr.fetchone()
         except api.DatabaseError:
             row = None  # if the entire table disappeared the rollback was perfect and the test passed
-        assert row is None, (
-            f"cursor.fetchone should return None if a query retrieves no rows. Got {row!r}"
+        self.assertIsNone(
+            row, "cursor.fetchone should return None if a query retrieves no rows"
         )
         self.helpRollbackTblTemp()
 
@@ -985,15 +1003,15 @@ class CommonDBTests(unittest.TestCase):
             return  # should be "SKIP" for ACCESS
         crsr = ac_conn.cursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("INSERT INTO xx_%s (fldData) VALUES(100)" % config.tmp)
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES(100)")
         crsr.close()
         with self.getCursor() as crsr:
-            selectSql = "SELECT fldData from xx_%s" % config.tmp
+            selectSql = f"SELECT fldData from xx_{config.tmp}"
             crsr.execute(
                 selectSql
             )  # closing the connection should _not_ have forced rollback
             rs = crsr.fetchall()
-            assert len(rs) == 10, "all records should still be present"
+            self.assertEqual(len(rs), 10, "all records should still be present")
         ac_conn.close()
         self.helpRollbackTblTemp()
 
@@ -1005,17 +1023,17 @@ class CommonDBTests(unittest.TestCase):
         ac_conn.autocommit = True
         crsr = ac_conn.cursor()
         self.helpCreateAndPopulateTableTemp(crsr)
-        crsr.execute("INSERT INTO xx_%s (fldData) VALUES(100)" % config.tmp)
+        crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES(100)")
         crsr.close()
         conn = self.getConnection()
         ac_conn.close()
         with self.getCursor() as crsr:
-            selectSql = "SELECT fldData from xx_%s" % config.tmp
+            selectSql = f"SELECT fldData from xx_{config.tmp}"
             crsr.execute(
                 selectSql
             )  # closing the connection should _not_ have forced rollback
             rs = crsr.fetchall()
-            assert len(rs) == 10, "all records should still be present"
+            self.assertEqual(len(rs), 10, "all records should still be present")
         self.helpRollbackTblTemp()
 
     def testExtendedTypeHandling(self):
@@ -1034,29 +1052,147 @@ class CommonDBTests(unittest.TestCase):
         self.helpForceDropOnTblTemp()
         conn = self.getConnection()
         crsr = conn.cursor()
-        tabdef = (
-            """
-            CREATE TABLE xx_%s (
+        tabdef = f"""
+            CREATE TABLE xx_{config.tmp} (
                 s VARCHAR(40) NOT NULL,
                 i INTEGER NOT NULL,
                 f REAL NOT NULL)"""
-            % config.tmp
-        )
         crsr.execute(tabdef)
         crsr.execute(
-            "INSERT INTO xx_%s (s, i, f) VALUES (?, ?, ?)" % config.tmp, (xs, xi, xf)
+            f"INSERT INTO xx_{config.tmp} (s, i, f) VALUES (?, ?, ?)", (xs, xi, xf)
         )
         crsr.close()
         conn = self.getConnection()
         with self.getCursor() as crsr:
-            selectSql = "SELECT s, i, f from xx_%s" % config.tmp
+            selectSql = f"SELECT s, i, f from xx_{config.tmp}"
             crsr.execute(
                 selectSql
             )  # closing the connection should _not_ have forced rollback
             row = crsr.fetchone()
+            assert isinstance(row, api.SQLrow)  # noqa: S101 # For type-checking purposes
             self.assertEqual(row.s, xs)
             self.assertEqual(row.i, xi)
-            self.assertAlmostEqual(row.f, xf)
+            self.assertAlmostEqual(row.f, xf)  # pyright: ignore[reportCallIssue, reportArgumentType] # Let it fail if None
+        self.helpRollbackTblTemp()
+
+    def helpDatetimeColumnType(self):
+        return "timestamp" if self.getEngine() == "PostgreSQL" else "datetime"
+
+    def testEmptyStringParameter(self):
+        # An empty string parameter was stored as a single space
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData VARCHAR(10))"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)", (1, "")
+            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            self.assertEqual(crsr.fetchone()[0], "")
+        self.helpRollbackTblTemp()
+
+    def testTimeOfDayParameter(self):
+        # A datetime.time parameter raised "ValueError: Unknown timespec value"
+        column, as_text = {
+            "MSSQL": ("time(0)", "CONVERT(varchar(8), fldData, 108)"),
+            "ACCESS": ("datetime", "Format(fldData, 'hh:nn:ss')"),
+            "MySQL": ("time", "TIME_FORMAT(fldData, '%H:%i:%s')"),
+            "PostgreSQL": ("time", "to_char(fldData, 'HH24:MI:SS')"),
+        }[self.getEngine()]
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {column})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, datetime.time(12, 34, 56)),
+            )
+            crsr.execute(f"SELECT {as_text} FROM xx_{config.tmp}")
+            self.assertEqual(crsr.fetchone()[0], "12:34:56")
+        self.helpRollbackTblTemp()
+
+    def testAwareDatetimeParameter(self):
+        # A timezone-aware datetime parameter was rejected: "Application uses a value
+        # of the wrong type". Into a column without an offset, the clock time is kept.
+        if self.getEngine() == "MSSQL":
+            self.skipTest(
+                "SQL Server gets the offset, for datetimeoffset columns; "
+                "a datetime column rejects it. See testDatetimeoffsetParameter."
+            )
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, datetime.datetime(2014, 7, 10, 12, 34, 56, tzinfo=tz)),
+            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            self.assertEqual(
+                crsr.fetchone()[0], datetime.datetime(2014, 7, 10, 12, 34, 56)
+            )
+        self.helpRollbackTblTemp()
+
+    def testDateBefore1900(self):
+        # Dates before 1899-12-30 had their time of day subtracted
+        value = datetime.datetime(1810, 12, 25, 13, 15, 22)
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, value),
+            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            self.assertEqual(crsr.fetchone()[0], value)
+        self.helpRollbackTblTemp()
+
+    def testDatetimeParameterWithMilliseconds(self):
+        # A datetime parameter with a sub-second part raised an error
+        value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789000)
+        self.helpForceDropOnTblTemp()
+        conn = self.getConnection()
+        with conn.cursor() as crsr:
+            crsr.execute(
+                f"CREATE TABLE xx_{config.tmp} (fldId INTEGER, fldData {self.helpDatetimeColumnType()})"
+            )
+            crsr.execute(
+                f"INSERT INTO xx_{config.tmp} (fldId, fldData) VALUES (?, ?)",
+                (1, value),
+            )
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            got = crsr.fetchone()[0]
+            # column precision differs by engine, from whole seconds up
+            self.assertLess(abs(got - value), datetime.timedelta(seconds=1))
+        self.helpRollbackTblTemp()
+
+    def testAutocommitOffStartsTransaction(self):
+        # Setting autocommit = False did not begin a transaction
+        try:
+            conn = self.getAnotherConnection({"autocommit": True})
+        except NotImplementedError:
+            return  # should be "SKIP" for ACCESS
+        conn.autocommit = False
+        with conn.cursor() as crsr:
+            self.helpCreateAndPopulateTableTemp(crsr)
+            conn.commit()  # raised "No transaction is active"
+            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (100)")
+            conn.rollback()
+            crsr.execute(f"SELECT fldData FROM xx_{config.tmp}")
+            self.assertEqual(
+                len(crsr.fetchall()), 9, "the INSERT should be rolled back"
+            )
+        conn.close()
         self.helpRollbackTblTemp()
 
 
@@ -1078,7 +1214,8 @@ class TestADOwithSQLServer(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1089,10 +1226,41 @@ class TestADOwithSQLServer(CommonDBTests):
             keys.update(addkeys)
         return config.dbSqlServerconnect(*config.connStrSQLServer[0], **keys)
 
+    def testCallprocMissingProcedure(self):
+        # "You must supply -1 parameters" instead of the server's error
+        crsr = self.conn.cursor()
+        with self.assertRaises(api.DatabaseError) as cm:
+            crsr.callproc("dbo.sp_NoSuchProcedureForTesting", [1])
+        self.assertIn("sp_NoSuchProcedureForTesting", str(cm.exception))
+        self.assertNotIn("You must supply", str(cm.exception))
+
+    def testDatetimeoffsetParameter(self):
+        # A timezone-aware datetime keeps its offset in a datetimeoffset column
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789012, tzinfo=tz)
+        crsr = self.conn.cursor()
+        crsr.execute("CREATE TABLE #dto (d datetimeoffset(6))")
+        crsr.execute("INSERT INTO #dto VALUES (?)", [value])
+        crsr.execute(
+            "SELECT CONVERT(varchar(26), CONVERT(datetime2(6), d), 121),"
+            " DATEPART(TZOFFSET, d) FROM #dto"
+        )
+        row = crsr.fetchone()
+        self.assertEqual((row[0], row[1]), ("2014-07-10 12:34:56.789012", 330))
+
+    def testDatetime2Milliseconds(self):
+        # Milliseconds are kept exactly in a datetime2(3) column
+        value = datetime.datetime(2014, 7, 10, 12, 34, 56, 789000)
+        crsr = self.conn.cursor()
+        crsr.execute("CREATE TABLE #dt2ms (d datetime2(3))")
+        crsr.execute("INSERT INTO #dt2ms VALUES (?)", [value])
+        crsr.execute("SELECT CONVERT(varchar(30), d, 121) FROM #dt2ms")
+        self.assertEqual(crsr.fetchone()[0], "2014-07-10 12:34:56.789")
+
     def testVariableReturningStoredProcedure(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput varchar(50),
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1100,60 +1268,55 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput=@theInput+@theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
         retvalues = crsr.callproc(
-            "sp_DeleteMeOnlyForTesting", ("Dodsworth", "Anne", "              ")
+            f"sp_DeleteMeOnlyForTesting_{config.tmp}",
+            ("Dodsworth", "Anne", "              "),
         )
-        assert retvalues[0] == "Dodsworth", f'{retvalues[0]!r} is not "Dodsworth"'
-        assert retvalues[1] == "Anne", f'{retvalues[1]!r} is not "Anne"'
-        assert retvalues[2] == "DodsworthAnne", (
-            f'{retvalues[2]!r} is not "DodsworthAnne"'
-        )
+        self.assertEqual(retvalues[0], "Dodsworth")
+        self.assertEqual(retvalues[1], "Anne")
+        self.assertEqual(retvalues[2], "DodsworthAnne")
         self.conn.rollback()
 
     def testMultipleSetReturn(self):
         crsr = self.getCursor()
         self.helpCreateAndPopulateTableTemp(crsr)
 
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMe_OnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMe_OnlyForTesting_{config.tmp}
             AS
-                SELECT fldData FROM xx_%s ORDER BY fldData ASC
-                SELECT fldData From xx_%s where fldData = -9999
-                SELECT fldData FROM xx_%s ORDER BY fldData DESC
-                    """ % (
-            config.tmp,
-            config.tmp,
-            config.tmp,
-        )
+                SELECT fldData FROM xx_{config.tmp} ORDER BY fldData ASC
+                SELECT fldData From xx_{config.tmp} where fldData = -9999
+                SELECT fldData FROM xx_{config.tmp} ORDER BY fldData DESC
+                    """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMe_OnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMe_OnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
-        retvalues = crsr.callproc("sp_DeleteMe_OnlyForTesting")
+        retvalues = crsr.callproc(f"sp_DeleteMe_OnlyForTesting_{config.tmp}")
         row = crsr.fetchone()
         self.assertEqual(row[0], 0)
-        assert crsr.nextset() == True, "Operation should succeed"
-        assert not crsr.fetchall(), "Should be an empty second set"
-        assert crsr.nextset() == True, "third set should be present"
+        self.assertTrue(crsr.nextset(), "Operation should succeed")
+        self.assertFalse(crsr.fetchall(), "Should be an empty second set")
+        self.assertTrue(crsr.nextset(), "third set should be present")
         rowdesc = crsr.fetchall()
         self.assertEqual(rowdesc[0][0], 8)
-        assert crsr.nextset() is None, "No more return sets, should return None"
+        self.assertIsNone(crsr.nextset(), "No more return sets, should return None")
 
         self.helpRollbackTblTemp()
 
     def testDatetimeProcedureParameter(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput DATETIME,
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1161,24 +1324,24 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput = CONVERT(CHARACTER(20), @theInput, 0) + @theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
         crsr.execute(spdef)
 
         result = crsr.callproc(
-            "sp_DeleteMeOnlyForTesting",
+            f"sp_DeleteMeOnlyForTesting_{config.tmp}",
             [adodbapi.Timestamp(2014, 12, 25, 0, 1, 0), "Beep", " " * 30],
         )
 
-        assert result[2] == "Dec 25 2014 12:01AM Beep", 'value was="%s"' % result[2]
+        self.assertEqual(result[2], "Dec 25 2014 12:01AM Beep")
         self.conn.rollback()
 
     def testIncorrectStoredProcedureParameter(self):
         crsr = self.conn.cursor()
-        spdef = """
-            CREATE PROCEDURE sp_DeleteMeOnlyForTesting
+        spdef = f"""
+            CREATE PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}
                 @theInput DATETIME,
                 @theOtherInput varchar(50),
                 @theOutput varchar(100) OUTPUT
@@ -1186,7 +1349,7 @@ class TestADOwithSQLServer(CommonDBTests):
                 SET @theOutput = CONVERT(CHARACTER(20), @theInput) + @theOtherInput
                     """
         try:
-            crsr.execute("DROP PROCEDURE sp_DeleteMeOnlyForTesting")
+            crsr.execute(f"DROP PROCEDURE sp_DeleteMeOnlyForTesting_{config.tmp}")
             self.conn.commit()
         except:  # Make sure it is empty
             pass
@@ -1196,23 +1359,28 @@ class TestADOwithSQLServer(CommonDBTests):
         result = tryconnection.try_operation_with_expected_exception(
             (api.DataError, api.DatabaseError),
             crsr.callproc,
-            ["sp_DeleteMeOnlyForTesting"],
+            [f"sp_DeleteMeOnlyForTesting_{config.tmp}"],
             {"parameters": ["this is wrong", "Anne", "not Alice"]},
         )
         if result[0]:  # the expected exception was raised
-            assert "@theInput" in str(result[1]) or "DatabaseError" in str(result), (
-                "Identifies the wrong erroneous parameter"
+            self.assertTrue(
+                "@theInput" in str(result[1]) or "DatabaseError" in str(result),
+                "Identifies the wrong erroneous parameter",
             )
         else:
-            assert result[0], result[1]  # incorrect or no exception
+            self.fail(result[1])  # incorrect or no exception
         self.conn.rollback()
 
 
 class TestADOwithAccessDB(CommonDBTests):
     def setUp(self):
-        self.conn = config.dbAccessconnect(
-            *config.connStrAccess[0], **config.connStrAccess[1]
-        )
+        # Jet can't handle several connections creating tables in one database, so each thread uses a copy.
+        # In the main thread this is the original.
+        mdb = os.path.join(config.testfolder, f"xx_{config.tmp}.mdb")
+        if not os.path.exists(mdb):
+            shutil.copy(os.path.join(config.testfolder, config.mdb_name), mdb)
+        self.kwargs = {**config.connStrAccess[1], "mdb": mdb}
+        self.conn = config.dbAccessconnect(*config.connStrAccess[0], **self.kwargs)
         self.conn.timeout = 30  # turn timeout back up
         self.engine = "ACCESS"
         self.db = config.dbAccessconnect
@@ -1226,7 +1394,8 @@ class TestADOwithAccessDB(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1235,9 +1404,83 @@ class TestADOwithAccessDB(CommonDBTests):
         raise NotImplementedError("Jet cannot use a second connection to the database")
 
     def testOkConnect(self):
-        c = self.db(*config.connStrAccess[0], **config.connStrAccess[1])
-        assert c is not None
+        c = self.db(*config.connStrAccess[0], **self.kwargs)
+        self.assertIsNotNone(c)
         c.close()
+
+    def helpRunDbPrintExample(self):
+        """Run examples/db_print.py on the temp table, return its DispSize column."""
+        example = str(
+            Path(__file__).resolve().parent.parent / "examples" / "db_print.py"
+        )
+        argv = [
+            example,
+            f"filename={self.kwargs['mdb']}",
+            f"table_name=xx_{config.tmp}",
+        ]
+        connections = []
+        connect = adodbapi.connect
+
+        def recordingConnect(*args, **kwargs):
+            connections.append(connect(*args, **kwargs))
+            return connections[-1]
+
+        output = io.StringIO()
+        try:
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(adodbapi, "connect", recordingConnect),
+                contextlib.redirect_stdout(output),
+            ):
+                runpy.run_path(example)
+        except Exception:
+            # The example only closes its connection on its last line, and the traceback
+            # keeps it alive, which would lock the table for helpDropTblTempOnNewConnection.
+            for conn in connections:
+                conn.close()
+            raise
+        for line in output.getvalue().splitlines():
+            fields = line.split()
+            if fields and fields[0].lower() == "flddata":
+                return fields[2]
+        self.fail(f"No fldData row in the description table:\n{output.getvalue()}")
+
+    def helpDropTblTempOnNewConnection(self):
+        conn = self.db(*config.connStrAccess[0], **self.kwargs)
+        try:
+            with conn.cursor() as crsr:
+                crsr.execute(f"DROP TABLE xx_{config.tmp}")
+            conn.commit()
+        finally:
+            conn.close()
+
+    # A limitation of the test, not of adodbapi: threads would replace each other's patches.
+    # Running the example in a subprocess would avoid that, but then no threads would share adodbapi.
+    @unittest.skipIf(
+        config.threads > 1,
+        "Test patches process-wide state: sys.argv, sys.stdout and adodbapi.connect",
+    )
+    def testDbPrintExample(self):
+        # The example opens its own connection to the database,
+        # so ours commits and closes first, leaving nothing unflushed or locked.
+        self.helpForceDropOnTblTemp()
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"CREATE TABLE xx_{config.tmp} (fldData INTEGER)")
+        self.conn.commit()
+        self.conn.close()
+        self.addCleanup(self.helpDropTblTempOnNewConnection)
+
+        # display_size is None for an empty result set
+        self.assertEqual(self.helpRunDbPrintExample(), "None")
+
+        self.conn = self.db(*config.connStrAccess[0], **self.kwargs)
+        with self.conn.cursor() as crsr:
+            crsr.execute(f"INSERT INTO xx_{config.tmp} (fldData) VALUES (1)")
+        self.conn.commit()
+        self.conn.close()
+
+        # and the column's actual size once there is a current record
+        self.assertTrue(self.helpRunDbPrintExample().isdigit())
 
 
 class TestADOwithMySql(CommonDBTests):
@@ -1258,7 +1501,8 @@ class TestADOwithMySql(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1271,7 +1515,7 @@ class TestADOwithMySql(CommonDBTests):
 
     def testOkConnect(self):
         c = self.db(*config.connStrMySql[0], **config.connStrMySql[1])
-        assert c is not None
+        self.assertIsNotNone(c)
 
     # def testStoredProcedure(self):
     #     crsr = self.conn.cursor()
@@ -1294,11 +1538,9 @@ class TestADOwithMySql(CommonDBTests):
     #         "DeleteMeOnlyForTesting", ("Dodsworth", "Anne", "              ")
     #     )
     #     # print(f"return value (mysql)={crsr.returnValue!r}")
-    #     assert retvalues[0] == "Dodsworth", f'{retvalues[0]!r} is not "Dodsworth"'
-    #     assert retvalues[1] == "Anne", f'{retvalues[1]!r} is not "Anne"'
-    #     assert (
-    #         retvalues[2] == "DodsworthAnne"
-    #     ), f'{retvalues[2]!r} is not "DodsworthAnne"'
+    #     self.assertEqual(retvalues[0], "Dodsworth")
+    #     self.assertEqual(retvalues[1], "Anne")
+    #     self.assertEqual(retvalues[2], "DodsworthAnne")
     #     try:
     #         crsr.execute("DROP PROCEDURE, DeleteMeOnlyForTesting")
     #         self.conn.commit()
@@ -1324,7 +1566,8 @@ class TestADOwithPostgres(CommonDBTests):
             self.conn.close()
         except:
             pass
-        self.conn = None
+        # Pretend conn can't be None during tests, but still cleanup
+        self.conn = None  # pyright: ignore[reportAttributeAccessIssue]
 
     def getConnection(self):
         return self.conn
@@ -1337,7 +1580,7 @@ class TestADOwithPostgres(CommonDBTests):
 
     def testOkConnect(self):
         c = self.db(*config.connStrPostgres[0], **config.connStrPostgres[1])
-        assert c is not None
+        self.assertIsNotNone(c)
 
     # def testStoredProcedure(self):
     #     crsr = self.conn.cursor()
@@ -1356,11 +1599,9 @@ class TestADOwithPostgres(CommonDBTests):
     #         "DeleteMeOnlyForTesting", ("Dodsworth", "Anne", "              ")
     #     )
     #     # print(f"return value (pg)={crsr.returnValue!r}")
-    #     assert retvalues[0] == "Dodsworth", f'{retvalues[0]!r} is not "Dodsworth"'
-    #     assert retvalues[1] == "Anne", f'{retvalues[1]!r} is not "Anne"'
-    #     assert (
-    #         retvalues[2] == "DodsworthAnne"
-    #     ), f'{retvalues[2]!r} is not "DodsworthAnne"'
+    #     self.assertEqual(retvalues[0], "Dodsworth")
+    #     self.assertEqual(retvalues[1], "Anne")
+    #     self.assertEqual(retvalues[2], "DodsworthAnne")
     #     self.conn.rollback()
     #     try:
     #         crsr.execute("DROP PROCEDURE, DeleteMeOnlyForTesting")
@@ -1369,27 +1610,33 @@ class TestADOwithPostgres(CommonDBTests):
     #         pass
 
 
-class TimeConverterInterfaceTest(unittest.TestCase):
+_TimeConverterT = TypeVar("_TimeConverterT", bound=api.TimeConverter)
+
+
+class TimeConverterInterfaceTest(unittest.TestCase, Generic[_TimeConverterT]):
+    # Must be set by subclasses
+    tc: _TimeConverterT
+
     def testIDate(self):
-        assert self.tc.Date(1990, 2, 2)
+        self.assertTrue(self.tc.Date(1990, 2, 2))
 
     def testITime(self):
-        assert self.tc.Time(13, 2, 2)
+        self.assertTrue(self.tc.Time(13, 2, 2))
 
     def testITimestamp(self):
-        assert self.tc.Timestamp(1990, 2, 2, 13, 2, 1)
+        self.assertTrue(self.tc.Timestamp(1990, 2, 2, 13, 2, 1))
 
     def testIDateObjectFromCOMDate(self):
-        assert self.tc.DateObjectFromCOMDate(37435.7604282)
+        self.assertTrue(self.tc.DateObjectFromCOMDate(37435.7604282))
 
     def testICOMDate(self):
-        assert hasattr(self.tc, "COMDate")
+        self.assertTrue(hasattr(self.tc, "COMDate"))
 
     def testExactDate(self):
         d = self.tc.Date(1994, 11, 15)
         comDate = self.tc.COMDate(d)
         correct = 34653.0
-        assert comDate == correct, comDate
+        self.assertEqual(comDate, correct)
 
     def testExactTimestamp(self):
         d = self.tc.Timestamp(1994, 11, 15, 12, 0, 0)
@@ -1412,7 +1659,7 @@ class TimeConverterInterfaceTest(unittest.TestCase):
         self.assertEqual(str(iso[:10]), "2003-05-02")
 
 
-class TestPythonTimeConverter(TimeConverterInterfaceTest):
+class TestPythonTimeConverter(TimeConverterInterfaceTest[api.pythonTimeConverter]):
     def setUp(self):
         self.tc = api.pythonTimeConverter()
 
@@ -1421,7 +1668,9 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest):
         t = time.localtime(mk)
         # Fri, 28 Jun 2002 18:15:01 +0000
         cmd = self.tc.COMDate(t)
-        assert abs(cmd - 37435.7604282) < 1.0 / 24, "%f more than an hour wrong" % cmd
+        self.assertAlmostEqual(
+            cmd, 37435.7604282, delta=1.0 / 24, msg="more than an hour wrong"
+        )
 
     def testDateObjectFromCOMDate(self):
         cmd = self.tc.DateObjectFromCOMDate(37435.7604282)
@@ -1432,13 +1681,15 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest):
         t2 = time.gmtime(
             time.mktime((2002, 6, 29, 12, 14, 2, 4, 31 + 28 + 31 + 30 + 31 + 28, -1))
         )
-        assert t1 < cmd < t2, f'"{cmd}" should be about 2002-6-28 12:15:01'
+        self.assertGreater(cmd, t1)
+        self.assertLess(cmd, t2)
 
     def testDate(self):
         t1 = time.mktime((2002, 6, 28, 18, 15, 1, 4, 31 + 28 + 31 + 30 + 31 + 30, 0))
         t2 = time.mktime((2002, 6, 30, 18, 15, 1, 4, 31 + 28 + 31 + 30 + 31 + 28, 0))
         obj = self.tc.Date(2002, 6, 29)
-        assert t1 < time.mktime(obj) < t2, obj
+        self.assertGreater(time.mktime(obj), t1)
+        self.assertLess(time.mktime(obj), t2)
 
     def testTime(self):
         self.assertEqual(
@@ -1453,36 +1704,57 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest):
             time.mktime((2002, 6, 28, 18, 16, 1, 4, 31 + 28 + 31 + 30 + 31 + 28, -1))
         )
         obj = self.tc.Timestamp(2002, 6, 28, 18, 15, 2)
-        assert t1 < obj < t2, obj
+        self.assertGreater(obj, t1)
+        self.assertLess(obj, t2)
 
 
-class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
+class TestPythonDateTimeConverter(
+    TimeConverterInterfaceTest[api.pythonDateTimeConverter]
+):
     def setUp(self):
         self.tc = api.pythonDateTimeConverter()
+
+    def testTimeOfDayIsoFormat(self):
+        iso = self.tc.DateObjectToIsoFormatString
+        self.assertEqual(iso(datetime.time(12, 34, 56)), "12:34:56")
+        self.assertEqual(iso(datetime.time(12, 34, 56, 789012)), "12:34:56.789")
+        tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        self.assertEqual(iso(datetime.time(12, 34, 56, tzinfo=tz)), "12:34:56+05:30")
+
+    def testTimeOfDayCOMDate(self):
+        self.assertEqual(self.tc.COMDate(datetime.time(12, 0)), 0.5)
+        self.assertAlmostEqual(
+            self.tc.COMDate(datetime.time(6, 0, 0, 500000)), 0.25 + 0.5 / 86400
+        )
 
     def testCOMDate(self):
         t = datetime.datetime(2002, 6, 28, 18, 15, 1)
         # Fri, 28 Jun 2002 18:15:01 +0000
         cmd = self.tc.COMDate(t)
-        assert abs(cmd - 37435.7604282) < 1.0 / 24, "more than an hour wrong"
+        self.assertAlmostEqual(
+            cmd, 37435.7604282, delta=1.0 / 24, msg="more than an hour wrong"
+        )
 
     def testDateObjectFromCOMDate(self):
         cmd = self.tc.DateObjectFromCOMDate(37435.7604282)
         t1 = datetime.datetime(2002, 6, 28, 18, 14, 1)
         t2 = datetime.datetime(2002, 6, 28, 18, 16, 1)
-        assert t1 < cmd < t2, cmd
+        self.assertGreater(cmd, t1)
+        self.assertLess(cmd, t2)
 
         tx = datetime.datetime(
             2002, 6, 28, 18, 14, 1, 900000
         )  # testing that microseconds don't become milliseconds
         c1 = self.tc.DateObjectFromCOMDate(self.tc.COMDate(tx))
-        assert t1 < c1 < t2, c1
+        self.assertGreater(c1, t1)
+        self.assertLess(c1, t2)
 
     def testDate(self):
         t1 = datetime.date(2002, 6, 28)
         t2 = datetime.date(2002, 6, 30)
         obj = self.tc.Date(2002, 6, 29)
-        assert t1 < obj < t2, obj
+        self.assertGreater(obj, t1)
+        self.assertLess(obj, t2)
 
     def testTime(self):
         self.assertEqual(self.tc.Time(18, 15, 2).isoformat()[:8], "18:15:02")
@@ -1491,32 +1763,48 @@ class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
         t1 = datetime.datetime(2002, 6, 28, 18, 14, 1)
         t2 = datetime.datetime(2002, 6, 28, 18, 16, 1)
         obj = self.tc.Timestamp(2002, 6, 28, 18, 15, 2)
-        assert t1 < obj < t2, obj
+        self.assertGreater(obj, t1)
+        self.assertLess(obj, t2)
+
+    def testCOMDateBefore1900(self):
+        # Before 1899-12-30 the time of day still counts forward
+        self.assertAlmostEqual(
+            self.tc.COMDate(datetime.datetime(1899, 12, 29, 6, 0)), -1.25
+        )
+        self.assertEqual(
+            self.tc.DateObjectFromCOMDate(-1.25), datetime.datetime(1899, 12, 29, 6, 0)
+        )
+        value = datetime.datetime(1810, 12, 25, 13, 15, 22)
+        back = self.tc.DateObjectFromCOMDate(self.tc.COMDate(value))
+        self.assertLess(abs(back - value), datetime.timedelta(milliseconds=2))
+
+    def testIsoFormatStringMilliseconds(self):
+        # Providers reject six decimal places
+        f = self.tc.DateObjectToIsoFormatString
+        self.assertEqual(
+            f(datetime.datetime(2014, 7, 10, 12, 34, 56, 789123)),
+            "2014-07-10 12:34:56.789",
+        )
+        self.assertEqual(
+            f(datetime.datetime(2014, 7, 10, 12, 34, 56)), "2014-07-10 12:34:56"
+        )
 
 
-suites = [
-    unittest.defaultTestLoader.loadTestsFromModule(TestPythonDateTimeConverter, "test")
-]
+suites = [unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonDateTimeConverter)]
 if config.doTimeTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestPythonTimeConverter, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonTimeConverter)
     )
 if config.doAccessTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithAccessDB, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithAccessDB))
 if config.doSqlServerTest:
     suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithSQLServer, "test")
+        unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithSQLServer)
     )
 if config.doMySqlTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithMySql, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithMySql))
 if config.doPostgresTest:
-    suites.append(
-        unittest.defaultTestLoader.loadTestsFromModule(TestADOwithPostgres, "test")
-    )
+    suites.append(unittest.defaultTestLoader.loadTestsFromTestCase(TestADOwithPostgres))
 
 
 class cleanup_manager:
@@ -1524,24 +1812,46 @@ class cleanup_manager:
         pass
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        config.cleanup(config.testfolder, config.mdb_name)
+        setuptestframework.cleanup(config.testfolder, config.mdb_name)
 
 
 suite = unittest.TestSuite(suites)
+
+
+def run_suite() -> bool:
+    """Run every test, in each of `config.threads` threads at once. Return whether they all passed."""
+    if config.threads == 1:
+        # Copied to work around a side effect of unittest.TextTestRunner
+        return unittest.TextTestRunner().run(copy.deepcopy(suite)).wasSuccessful()
+
+    # Start together, and make sure that each suite gets its own thread
+    barrier = threading.Barrier(config.threads)
+
+    def run_in_thread(thread_suite: unittest.TestSuite):
+        barrier.wait()
+        # Not written directly to stderr, where the threads' results would be mixed
+        output = io.StringIO()
+        result = unittest.TextTestRunner(output).run(thread_suite)
+        return result.wasSuccessful(), output.getvalue()
+
+    with ThreadPoolExecutor(config.threads) as executor:
+        thread_suites = [copy.deepcopy(suite) for _ in range(config.threads)]
+        results = list(executor.map(run_in_thread, thread_suites))
+    for i, (_, output) in enumerate(results, 1):
+        print(f"Thread {i} of {config.threads}:\n{output}", file=sys.stderr)
+    return all(successful for successful, _ in results)
+
+
 if __name__ == "__main__":
-    mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        defaultDateConverter = adodbapi.dateconverter
-        print(__doc__)
-        print("Default Date Converter is %s" % (defaultDateConverter,))
-        dateconverter = defaultDateConverter
-        unittest.TextTestRunner().run(mysuite)
+        print(str(__doc__).split("\n")[0], "version", adodbapi.__version__)
+        print("Default Date Converter is", adodbapi.dateconverter)
+        results = [run_suite()]
 
         if config.doTimeTest:
-            mysuite = copy.deepcopy(
-                suite
-            )  # work around a side effect of unittest.TextTestRunner
             adodbapi.adodbapi.dateconverter = api.pythonTimeConverter()
             print("Changed dateconverter to ")
             print(adodbapi.adodbapi.dateconverter)
-            unittest.TextTestRunner().run(mysuite)
+            results.append(run_suite())
+    if not all(results):
+        sys.exit(1)
