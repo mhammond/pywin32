@@ -318,8 +318,7 @@ class pythonTimeConverter(TimeConverter):
             fcomDate = float(comDate)
         secondsperday = 86400  # 24*60*60
         # ComDate is number of days since 1899-12-31, gmtime epoch is 1970-1-1 = 25569 days
-        t = time.gmtime(secondsperday * (fcomDate - 25569.0))
-        return t
+        return time.gmtime(secondsperday * (fcomDate - 25569.0))
 
     def Date(self, year, month, day) -> time.struct_time:
         return self.Timestamp(year, month, day, 0, 0, 0)
