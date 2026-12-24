@@ -505,6 +505,30 @@ x = 1
         click_fold_margin(1)
         self.assertEqual(visible_lines(), all_lines)
 
+    def test_builtin_lexer_styles(self):
+        from pywin.scintilla import formatter
+
+        def style_name(view, text):
+            pos = view.GetTextRange().index(text)
+            style = view._GetColorizer().GetStyleByNum(view.SCIGetStyleAt(pos))
+            return style.aliased or style.name
+
+        view = self._open_source(
+            """\
+a = f"1{x}"
+b = f'2{x}'
+c = f\"""3{x}\"""
+d = f'''4{x}'''
+""",
+            ".py",
+        )
+        for text in "1234":
+            with self.subTest(fstring=text):
+                self.assertEqual(style_name(view, text), formatter.STYLE_STRING)
+                pos = view.GetTextRange().index(text)
+                self.assertIsNotNone(view._GetColorizer().GetStringStyle(pos))
+        self.assertEqual(style_name(view, "x"), formatter.STYLE_IDENTIFIER)
+
     def test_debugger(self):
         import pywin.debugger
 

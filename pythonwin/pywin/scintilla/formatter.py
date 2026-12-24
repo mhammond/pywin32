@@ -101,7 +101,7 @@ class FormatterBase:
         except KeyError:
             # A style we don't know about - probably not even a .py file - can't be a string
             return None
-        if style.name in self.string_style_names:
+        if (style.aliased or style.name) in self.string_style_names:
             return style
         return None
 
@@ -550,10 +550,19 @@ _HTML_STYLES = {
     ),
 }
 
-# The other lexers share the style IDs of PYTHON_STYLES, for better or worse.
-# These are the IDs beyond those, which would otherwise be left without any formatting.
+# All lexers share the style IDs of PYTHON_STYLES, for better or worse.
+# These are the IDs beyond those, which would otherwise be left without any formatting,
+# so check for new `SCE_*` constants here when updating Scintilla.
 # {lexer: {name of the style to look like: scintilla ids}}
 LEXER_STYLES = {
+    scintillacon.SCLEX_PYTHON: {
+        STYLE_STRING: (
+            scintillacon.SCE_P_FSTRING,
+            scintillacon.SCE_P_FCHARACTER,
+            scintillacon.SCE_P_FTRIPLE,
+            scintillacon.SCE_P_FTRIPLEDOUBLE,
+        ),
+    },
     scintillacon.SCLEX_HTML: _HTML_STYLES,
     scintillacon.SCLEX_XML: _HTML_STYLES,
     scintillacon.SCLEX_CPP: {
