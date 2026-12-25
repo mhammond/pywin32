@@ -90,8 +90,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         # As per Q192800, the CompletionPort should be created with the number
         # of processors, even if the number of worker threads is much larger.
         # Passing 0 means the system picks the number.
-        # TODO: types-pywin32 doesn't accept None for existing
-        self.io_req_port = CreateIoCompletionPort(-1, None, 0, 0)  # pyright: ignore[reportArgumentType]
+        self.io_req_port = CreateIoCompletionPort(-1, None, 0, 0)  # pyright: ignore[reportArgumentType] # python/typeshed#17452
         # start up the workers
         self.workers = []
         for i in range(self.max_workers):
@@ -131,8 +130,7 @@ class ThreadPoolExtension(isapi.simple.SimpleExtension):
         control_block: EXTENSION_CONTROL_BLOCK = overlapped.object
         # setup the correct user for this request
         hRequestToken = control_block.GetImpersonationToken()
-        # TODO: types-pywin32 doesn't accept None for either parameter of SetThreadToken
-        SetThreadToken(None, hRequestToken)  # pyright: ignore[reportArgumentType]
+        SetThreadToken(None, hRequestToken)  # pyright: ignore[reportArgumentType] # python/typeshed#17452
         try:
             try:
                 self.Dispatch(control_block)
