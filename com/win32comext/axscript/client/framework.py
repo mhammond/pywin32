@@ -902,8 +902,8 @@ class COMScript:
         if optionsMask & enabledOptions == 0:
             return
 
-        # Unsupported options are deliberately ignored instead of raising: some hosts
-        # refuse to initialize the engine otherwise. GetInterfaceSafetyOptions only
+        # Unsupported options are deliberately ignored instead of raising: Internet Explorer
+        # refused to initialize the engine otherwise. GetInterfaceSafetyOptions only
         # ever reports the supported ones.
         if iid in [
             pythoncom.IID_IPersist,
