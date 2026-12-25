@@ -55,7 +55,7 @@ jobs:
               - "**/*.{c,cpp,def,h,i,idl,mc,rc,swg}"
 
   # Building and testing share a job on purpose: past the concurrent jobs limit, splitting them doesn't speed up tests.
-  # If the base CPython tests fail, the jobs needing this one (adodbapi, pytest, ...) likely would too,
+  # If the base CPython tests fail, the jobs needing this one likely would too on the same failing code,
   # so skipping them frees runners for other queued jobs. The cost is learning of their own failures later.
   build_and_test:
     name: Build and test
@@ -233,7 +233,7 @@ jobs:
     needs: changes
     # Only builds, never tests, so pull requests that leave native sources alone can't break it.
     if: ${{ needs.changes.outputs.native == 'true' }}
-    runs-on: ${{ matrix.plat-name == 'win-arm64' && 'windows-11-arm' || 'windows-2022' }}
+    runs-on: ${{ matrix.sys == 'clangarm64' && 'windows-11-arm' || 'windows-2022' }}
     timeout-minutes: *timeout-minutes
     defaults:
       run:
@@ -244,12 +244,12 @@ jobs:
         # https://www.msys2.org/docs/environments/#overview
         include:
           # Using legacy environments (MSVCRT) as long as we support Windows 8.1
-          - { sys: mingw64, env: x86_64, plat-name: win-amd64 }
-          - { sys: mingw32, env: i686, plat-name: win32 }
+          - { sys: mingw64, env: x86_64 }
+          - { sys: mingw32, env: i686 }
           # Modern environment (Windows 10 / Windows Server 2016)
-          # - { sys: ucrt64, env: ucrt-x86_64, plat-name: win-amd64 }
+          # - { sys: ucrt64, env: ucrt-x86_64 }
           # ARM only available using Clang
-          - { sys: clangarm64, env: clang-aarch64, plat-name: win-arm64 }
+          - { sys: clangarm64, env: clang-aarch64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
@@ -262,13 +262,10 @@ jobs:
             mingw-w64-${{matrix.env}}-python-build
             ${{ startsWith(matrix.env, 'clang-') && 'binutils' || '' }}
 
-      - name: Build and install
-        # Having to specify plat-name here is definitely hacky, not sure why setuptools fails with
-        # error: --plat-name must be one of ('win32', 'win-amd64', 'win-arm32', 'win-arm64')
-        #
+      - name: Build
         # We don't actually need wheels, but this causes a direct-from-source build,
         # so we can reference files that wouldn't be copied in a temp sdist folder
-        run: python -m build --wheel -v --config-setting=--build-option="build_ext --plat-name=${{matrix.plat-name}} build --plat-name=${{matrix.plat-name}} bdist_wheel --plat-name=${{matrix.plat-name}}"
+        run: python -m build --wheel -v
 
   # This job can be run locally by running `pre-commit run`
   checkers:
