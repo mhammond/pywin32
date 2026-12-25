@@ -324,4 +324,4 @@ def testmain(*args, **kw):
 
 
 # Keep pytest from collecting this as a test in every module that imports it
-testmain.__test__ = False
+testmain.__test__ = False  # pyright: ignore[reportFunctionMemberAccess]

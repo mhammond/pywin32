@@ -4,11 +4,20 @@
 # Of specific note - most of the interfaces supported by ADSI
 # derive from IDispatch - thus, you get the custom methods from the
 # interface, as well as via IDispatch.
+from typing import TYPE_CHECKING
+
 import pythoncom
 import win32com.client
 
 from . import adsi
-from .adsi import *  # Re-export everything from win32comext/adsi/adsi.pyd
+
+if TYPE_CHECKING:
+    # Get the names from typeshed stubs
+    from win32comext.adsi.adsi import *  # pyright: ignore[reportAssignmentType,reportWildcardImportFromLibrary]
+else:
+    # Must stay relative: this package is also importable as `win32com.adsi`,
+    # an absolute import would load a second copy of the package and its .pyd
+    from .adsi import *  # Re-export everything from win32comext/adsi/adsi.pyd
 
 LCID = 0
 
