@@ -617,7 +617,12 @@ class CDispatch:
             try:
                 ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
             except pythoncom.com_error as details:
-                if details.hresult in ERRORS_BAD_CONTEXT:
+                # A VARDESC is always a property, and can't be made into a method.
+                is_vardesc = (
+                    retEntry.desc
+                    and retEntry.desc.desckind == pythoncom.DESCKIND_VARDESC
+                )
+                if details.hresult in ERRORS_BAD_CONTEXT and not is_vardesc:
                     # May be a method.
                     self._olerepr_.mapFuncs[attr] = retEntry
                     return self._make_method_(attr)
