@@ -13,6 +13,7 @@ import os
 import platform
 import random
 import sys
+import threading
 
 import setuptestframework
 import tryconnection
@@ -27,6 +28,7 @@ if "--help" in sys.argv:
     --pg - test against PostgreSQL
     --mysql - test against MariaDB
     --strict - fail (exit 1) if a requested database engine cannot be connected
+    --threads[=N] - run the tests in N threads at once, by default one per CPU
 
     Server locations and credentials may be overridden with environment variables:
     ADODBAPI_ACCESS_PROVIDER
@@ -38,7 +40,22 @@ if "--help" in sys.argv:
 
 # create a random name for temporary table names
 _alphabet = "PYFGCRLAOEUIDHTNSQJKXBMWVZ"  # why, yes, I (vernondcole) do happen to use a dvorak keyboard
-tmp = "".join([random.choice(_alphabet) for x in range(9)])
+
+
+class _ThreadName(threading.local):
+    def __init__(self):
+        # Called again in every thread that uses the instance
+        self.name = "".join([random.choice(_alphabet) for x in range(9)])
+
+    def __str__(self):
+        return self.name
+
+    def __radd__(self, other: str):
+        return other + self.name
+
+
+tmp = _ThreadName()
+"""A random name, different in every thread. Append it to a string, or use it in an f-string."""
 mdb_name = "xx_" + tmp + ".mdb"  # generate a non-colliding name for the temporary .mdb
 testfolder = setuptestframework.maketemp()
 
@@ -69,6 +86,11 @@ for a in sys.argv:
             pass
         adodbapi.adodbapi.verbose = arg
         verbose = arg
+
+threads = 1
+for a in sys.argv:
+    if a == "--threads" or a.startswith("--threads="):
+        threads = max(1, int(a.partition("=")[2] or os.cpu_count() or 1))
 
 doAllTests = "--all" in sys.argv
 doAccessTest = not ("--nojet" in sys.argv)

@@ -6,6 +6,8 @@ extend-select = [
   "ANN002", # missing-type-args
   "ANN003", # missing-type-kwargs
   "ANN2", # flake8-annotations return types
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP032", # Use f-string instead of format call
 ]
 extend-ignore = [
   # Only public API functions need explicit return annotations
