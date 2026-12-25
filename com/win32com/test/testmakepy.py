@@ -13,7 +13,7 @@ from unittest import mock
 import pythoncom
 import win32com.test.util
 import winerror
-from win32com.client import gencache, makepy, selecttlb
+from win32com.client import DispatchBaseClass, gencache, makepy, selecttlb
 
 # The "OLE Automation" type library ships with every Windows install
 STDOLE_TLB = "stdole2.tlb"
@@ -210,6 +210,17 @@ class TestGenerateFromTypeLibSpec(win32com.test.util.TestCase):
         self.assertGeneratedForTypelibVersion(spec)
         # The caller's spec isn't modified
         self.assertEqual((spec.major, spec.minor), ("CS2", "0"))
+
+
+class TestDefaultItem(win32com.test.util.TestCase):
+    def testCallAndIndex(self):
+        # The default member of a Scripting.Dictionary (DISPID_VALUE) is Item
+        ob = gencache.EnsureDispatch("Scripting.Dictionary")
+        self.assertIsInstance(ob, DispatchBaseClass)
+        ob.Add("key", "value")
+        self.assertEqual(ob.Item("key"), "value")
+        self.assertEqual(ob("key"), "value")
+        self.assertEqual(ob["key"], "value")
 
 
 def TestAll(verbose=False):
