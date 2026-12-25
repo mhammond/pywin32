@@ -45,29 +45,16 @@ class AXScript(win32com.test.util.TestCase):
         file = os.path.join(os.path.dirname(__file__), "testHTMLEvents.hta")
         with tempfile.TemporaryDirectory() as directory:
             log = os.path.join(directory, "log.txt")
-            # mshta's exit code isn't reliable, so we only look at what the page did.
-            result = subprocess.run(
-                ["mshta.exe", os.path.abspath(file)],
-                env={**os.environ, "PYWIN32_TEST_LOG": log},
-                timeout=60,
+            env = {**os.environ, "PYWIN32_TEST_LOG": log}
+            # In development mode, Python can't start in a process without a stderr.
+            env.pop("PYTHONDEVMODE", None)
+            subprocess.run(
+                ["mshta.exe", os.path.abspath(file)], env=env, timeout=60, check=True
             )
-            if not os.path.exists(log):
-                self.skipTest(
-                    f"mshta can't run HTML Applications (exit code {result.returncode})"
-                )
             with open(log, encoding="utf-8") as f:
                 got = f.read().splitlines()
         self.assertEqual(
-            got,
-            [
-                "started",
-                "named",
-                "form named",
-                "inline",
-                "script for",
-                "cancelled",
-                "True",
-            ],
+            got, ["named", "form named", "inline", "script for", "cancelled", "True"]
         )
 
 

@@ -1,13 +1,8 @@
-<html><head><meta charset="utf-8"><script language="JScript">
-// testAXScript.py tells us where to log.
-var path = new ActiveXObject("WScript.Shell").Environment("Process")("PYWIN32_TEST_LOG");
-var file = new ActiveXObject("Scripting.FileSystemObject").CreateTextFile(path);
-file.WriteLine("started");
-file.Close();
-</script><script language="Python">
+<html><head><meta charset="utf-8"><script language="Python">
 import io
 import os
 
+# testAXScript.py tells us where to log.
 def log(text):
     with io.open(os.environ["PYWIN32_TEST_LOG"], "a", encoding="utf-8") as f:
         f.write(str(text) + "\n")

@@ -1,4 +1,5 @@
 <HTML>
+<HEAD><META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5"></HEAD>
 <H1>Engine Registration</H1>
 
 <BODY>
@@ -24,7 +25,8 @@ mshta.exe C:\full\path\to\win32comext\axscript\demos\client\ie\demo.htm
 privacy concern above.  <CODE>win32com\axscript\client\pyscript_rexec.py</CODE> registers an engine which is accepted.
 <B>Any web page opened there can then do anything on your machine.</B></p>
 
-<p>Python is only available in document modes older than IE9, which these demos use.</p>
+<p>Python is only available in document modes older than IE9, which these demos request with a
+<CODE>X-UA-Compatible</CODE> tag.</p>
 
 <H2>Checking the registration</H2>
 After the registration is complete, simply hit the Reload button.  If the
