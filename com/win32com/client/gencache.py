@@ -31,6 +31,11 @@ from importlib import reload
 from types import ModuleType
 from typing import Any
 
+if sys.version_info >= (3, 11):
+    from importlib.machinery import NamespaceLoader
+else:
+    from importlib._bootstrap_external import _NamespaceLoader as NamespaceLoader
+
 import pythoncom
 import pywintypes
 import win32com
@@ -750,7 +755,18 @@ def _GetModule(fname) -> ModuleType:
     mod_name = "win32com.gen_py.%s" % fname
     with ModuleMutex(fname):
         __import__(mod_name)
-    return sys.modules[mod_name]
+        mod = sys.modules[mod_name]
+        loader = getattr(mod, "__loader__", None)
+        if isinstance(loader, NamespaceLoader):
+            # A generated directory missing its __init__.py can import as a
+            # PEP 420 namespace package. Evict it before releasing the mutex
+            # so concurrent callers can retry and EnsureModule can regenerate.
+            del sys.modules[mod_name]
+            raise ImportError(
+                f"{mod_name} is a namespace package, not a generated module."
+                + " The gen_py cache directory is missing its __init__.py"
+            )
+        return mod
 
 
 def Rebuild(verbose=1):
