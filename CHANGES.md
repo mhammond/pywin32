@@ -34,6 +34,7 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* Fixed makepy generated classes raising `AttributeError` for properties and methods missing from the type library, like those of WMI objects. They now fall back to dynamic dispatch (mhammond/pywin32#218, [@kxrob][kxrob], [@Avasam][Avasam])
 * Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
 * All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])

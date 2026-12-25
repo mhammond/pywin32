@@ -607,31 +607,46 @@ class DispatchBaseClass:
             resultCLSID,
         )
 
-    _dyndisp_ = None
+    def _get_dynamic_dispatch_(self, attr):
+        """Return a dynamic wrapper of this object, to access an `attr` missing from its type library.
+
+        Some objects have members that their type library doesn't declare, like the
+        properties of WMI objects.
+
+        Raises `AttributeError` if `attr` shouldn't be looked up on the COM object."""
+        if (
+            # Never COM names. This also avoids infinite recursion when `_oleobj_` isn't
+            # set yet, like when `copy.copy` looks for `__setstate__`.
+            (attr.startswith("_") and attr.endswith("_"))
+            # COM names are case-insensitive, but generated classes are case-sensitive.
+            # Without this, `self.visible = 1` in an event handler would set `Visible`.
+            or attr.lower()
+            in map(
+                str.lower,
+                chain(dir(self.__class__), self._prop_map_get_, self._prop_map_put_),
+            )
+        ):
+            raise AttributeError(f"'{self!r}' object has no attribute '{attr}'")
+        if "_dyndisp_" not in self.__dict__:
+            self.__dict__["_dyndisp_"] = dynamic.Dispatch(
+                self._oleobj_, self.__class__.__name__
+            )
+        return self.__dict__["_dyndisp_"]
 
     def __getattr__(self, attr):
         args = self._prop_map_get_.get(attr)
         if args is None:
-            # Fall back to dynamic get. Type info may be incomplete.
-            if self._dyndisp_ is None:
-                self.__dict__["_dyndisp_"] = dynamic.Dispatch(
-                    self._oleobj_, self.__class__.__name__
-                )
-            return getattr(self._dyndisp_, attr)
+            return getattr(self._get_dynamic_dispatch_(attr), attr)
         return self._ApplyTypes_(*args)
 
     def __setattr__(self, attr, value):
         if attr in self.__dict__:
             self.__dict__[attr] = value
             return
-        try:
-            args, defArgs = self._prop_map_put_[attr]
-        except KeyError:
-            if self._dyndisp_ is None:
-                self.__dict__["_dyndisp_"] = dynamic.Dispatch(
-                    self._oleobj_, self.__class__.__name__
-                )
-            return setattr(self._dyndisp_, attr, value)
+        if attr not in self._prop_map_put_:
+            setattr(self._get_dynamic_dispatch_(attr), attr, value)
+            return
+        args, defArgs = self._prop_map_put_[attr]
         self._oleobj_.Invoke(*(args + (value,) + defArgs))
 
     @overload
