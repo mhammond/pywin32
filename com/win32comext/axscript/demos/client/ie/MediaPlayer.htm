@@ -41,28 +41,25 @@ play_states = [
 	"Buffering", "Waiting", "Media ended", "Transitioning", "Ready", "Reconnecting",
 ]
 
-def element(name):
-	return document.getElementById(name)
-
 def Player_PlayStateChange(state):
-	element("State").innerText = play_states[state]
+	window.State.innerText = play_states[state]
 
 def OpenButton_OnClick():
-	element("Player").URL = element("FileName").value
+	window.Player.URL = window.FileName.value
 
 def PlayButton_OnClick():
-	element("Player").controls.play()
+	window.Player.controls.play()
 
 def PauseButton_OnClick():
-	element("Player").controls.pause()
+	window.Player.controls.pause()
 
 def StopButton_OnClick():
-	element("Player").controls.stop()
+	window.Player.controls.stop()
 
 def ChangeVolume(change):
-	settings = element("Player").settings
+	settings = window.Player.settings
 	settings.volume = max(0, min(100, settings.volume + change))
-	element("Volume").innerText = str(settings.volume)
+	window.Volume.innerText = str(settings.volume)
 
 def QuieterButton_OnClick():
 	ChangeVolume(-10)
@@ -71,14 +68,14 @@ def LouderButton_OnClick():
 	ChangeVolume(10)
 
 def MuteBox_OnClick():
-	element("Player").settings.mute = element("MuteBox").checked
+	window.Player.settings.mute = window.MuteBox.checked
 
 def ControlsBox_OnClick():
-	element("Player").uiMode = "full" if element("ControlsBox").checked else "none"
+	window.Player.uiMode = "full" if window.ControlsBox.checked else "none"
 
 def Window_OnLoad():
-	element("Version").innerText = element("Player").versionInfo
-	element("FileName").value = os.path.join(os.environ["SystemRoot"], "Media", "Alarm01.wav")
+	window.Version.innerText = window.Player.versionInfo
+	window.FileName.value = os.path.join(os.environ["SystemRoot"], "Media", "Alarm01.wav")
 	ChangeVolume(0)
 	OpenButton_OnClick()
 </SCRIPT>

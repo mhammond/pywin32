@@ -18,7 +18,8 @@ def run():
         for name in "Named", "InForm", "Inline", "ScriptFor", "Cancelled":
             document.getElementById(name).click()
         # Only the handler which returned False prevented the default action.
-        log(document.getElementById("Inline").checked and not document.getElementById("Cancelled").checked)
+        # If makepy ran for MSHTML, getElementById returns an IHTMLElement, which has no "checked".
+        log(window.Inline.checked and not window.Cancelled.checked)
     finally:
         window.close()
 </script></head><body language="Python" onload="run()">
