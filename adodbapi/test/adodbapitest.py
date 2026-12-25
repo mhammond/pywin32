@@ -1410,6 +1410,16 @@ class TestADOwithAccessDB(CommonDBTests):
         self.assertIsNotNone(c)
         c.close()
 
+    def testFailedConnectHidesPassword(self):
+        """gh-1474: the error from a failed connect() doesn't show the password"""
+        args = list(config.connStrAccess[0])
+        args[0] += ";Jet OLEDB:Database Password=s3cret"
+        kwargs = {**self.kwargs, "mdb": os.path.join(config.testfolder, "no_such.mdb")}
+        with self.assertRaises(api.OperationalError) as cm:
+            adodbapi.connect(*args, **kwargs)
+        self.assertNotIn("s3cret", str(cm.exception))
+        self.assertIn("Password=***", str(cm.exception))
+
     def helpRunDbPrintExample(self):
         """Run examples/db_print.py on the temp table, return its DispSize column."""
         example = str(
@@ -1710,6 +1720,53 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest[api.pythonTimeConverter
         self.assertLess(obj, t2)
 
 
+class TestRedactConnectionString(unittest.TestCase):
+    """Passwords stay out of messages: gh-1474"""
+
+    def testPasswordForms(self):
+        cases = {
+            "Provider=p;User ID=sa;Password=s3cret;Initial Catalog=db": "Provider=p;User ID=sa;Password=***;Initial Catalog=db",
+            "Provider=p;PWD=s3cret": "Provider=p;PWD=***",
+            "Provider=p;password = s3cret;Data Source=d": "Provider=p;password = ***;Data Source=d",
+            'Provider=p;Password="s3;cr""et";Data Source=d': "Provider=p;Password=***;Data Source=d",
+            "Provider=p;Password='s3;cr''et';Data Source=d": "Provider=p;Password=***;Data Source=d",
+            "Driver={SQL Server};UID=u;PWD={s3;cr}}et};Database=d": "Driver={SQL Server};UID=u;PWD=***;Database=d",
+            "Provider=p;Jet OLEDB:Database Password=s3cret": "Provider=p;Jet OLEDB:Database Password=***",
+            'Provider=MSDASQL;Extended Properties="DSN=x;PWD=s3cret";Mode=Read': 'Provider=MSDASQL;Extended Properties="DSN=x;PWD=***";Mode=Read',
+        }
+        for connection_string, expected in cases.items():
+            with self.subTest(connection_string=connection_string):
+                self.assertEqual(
+                    api.redact_connection_string(connection_string), expected
+                )
+
+    def testNoPasswordUnchanged(self):
+        for connection_string in (
+            "",
+            "Provider=p;Data Source=d;Persist Security Info=False",
+            "Driver={MySQL ODBC 8.0 Driver};Server=s;UID=u",
+        ):
+            self.assertEqual(
+                api.redact_connection_string(connection_string), connection_string
+            )
+
+    def testFailedOpenMessage(self):
+        class FailingConnector:
+            def Open(self):
+                raise api.DatabaseError("Open failed")
+
+        conn = adodbapi.adodbapi.Connection()
+        with self.assertRaises(api.DatabaseError) as cm:
+            conn.connect(
+                {"connection_string": "Provider=p;Password=s3cret"},
+                connection_maker=FailingConnector,  # pyright: ignore[reportArgumentType]
+            )
+        self.assertNotIn("s3cret", str(cm.exception))
+        self.assertIn("Password=***", str(cm.exception))
+        # The connection itself keeps the real string
+        self.assertEqual(conn.connection_string, "Provider=p;Password=s3cret")
+
+
 class TestPythonDateTimeConverter(
     TimeConverterInterfaceTest[api.pythonDateTimeConverter]
 ):
@@ -1793,6 +1850,9 @@ class TestPythonDateTimeConverter(
 
 
 suites = [unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonDateTimeConverter)]
+suites.append(
+    unittest.defaultTestLoader.loadTestsFromTestCase(TestRedactConnectionString)
+)
 if config.doTimeTest:
     suites.append(
         unittest.defaultTestLoader.loadTestsFromTestCase(TestPythonTimeConverter)

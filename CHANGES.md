@@ -20,6 +20,7 @@ Coming in build 313, as yet unreleased
 
 ### adodbapi
 
+* Error messages and the `verbose` connection message no longer show the password from the connection string; it is replaced by `***`. `connection.connection_string` keeps the real value. (#1474)
 * Fixed bugs reported on adodbapi's old SourceForge tracker (mhammond#2840):
   * A `datetime` parameter with a sub-second part raised "Application uses a value of the wrong type". Milliseconds are now kept. (SF #17)
   * `callproc()` on a missing stored procedure, or one without EXECUTE permission, raised "You must supply -1 parameters" instead of the server's error. (SF #23)
