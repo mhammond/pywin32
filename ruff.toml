@@ -45,9 +45,7 @@ select = [
   # Helps prevent misuse of imports
   "TID", # flake8-tidy-imports
 
-  # Tests use unittest, prefer its assertion methods over bare assert
-  "S101", # assert
-  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
+  # "RUF069", # float-equality-comparison # TODO: Add with explicit-preview-rules
 ]
 extend-ignore = [
   # Docstring stylistic rules we don't care about
@@ -60,6 +58,9 @@ extend-ignore = [
   "UP015", # redundant-open-modes
   # No such concerns for stdlib
   "TC003", # typing-only-standard-library-import
+  # Sometimes a .format is still more readable for very long lines
+  "UP032", # Use f-string instead of format call
+
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
   # TODO: https://github.com/astral-sh/ruff/issues/12475#issuecomment-5074327259
@@ -78,16 +79,8 @@ extend-ignore = [
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
 "win32/{Demos,lib,scripts,test}/**" = ["UP031"]
-# Sometimes a .format is still more readable for very long lines
-"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
-# S101 only applies to test suites.
-"!adodbapi/test/**" = ["S101"]
-# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
-"adodbapi/test/dbapi20.py" = ["UP031"]
 
-# TODO: Extend S101 to other unittest-based test folders
-# "!**/test/**" = ["S101"]
-# TODO: Make non-adodbapi changes in their own PRs
+# TODO: Make DXXX changes in its own PRs
 "com/win32com*/*" = ["D200", "D202", "D300", "D301"]
 "win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]

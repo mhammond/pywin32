@@ -1,4 +1,7 @@
 #!/usr/bin/env python
+# ruff: noqa: UP031
+# Sorted query results are assumed to not contain None, and fail anyway if they do.
+# pyright: reportCallIssue=false
 # Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
 """Python DB API 2.0 driver compliance unit test suite.
 
