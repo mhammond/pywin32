@@ -53,7 +53,7 @@ class ReloadWatcherThread(threading.Thread):
     When it detects it, it simply sets "change_detected" to true.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.change_detected = False
         self.filename = __file__
         if self.filename.endswith("c") or self.filename.endswith("o"):
@@ -91,7 +91,7 @@ class ReloadWatcherThread(threading.Thread):
 class Extension(SimpleExtension):
     """Python advanced sample Extension"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.reload_watcher = ReloadWatcherThread()
         self.reload_watcher.start()
 

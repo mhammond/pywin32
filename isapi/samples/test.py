@@ -26,7 +26,7 @@ class ReloadWatcherThread(threading.Thread):
     When it detects it, it simply sets "change_detected" to true.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.change_detected = False
         self.filename = __file__
         if self.filename.endswith("c") or self.filename.endswith("o"):

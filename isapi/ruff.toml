@@ -5,15 +5,17 @@ target-version = "py39"
 extend-select = [
   "ANN002", # missing-type-args
   "ANN003", # missing-type-kwargs
-  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
+  "ANN2", # flake8-annotations return types
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP032", # Use f-string instead of format call
 ]
 extend-ignore = [
   # Only public API functions need explicit return annotations
   "ANN202", # missing-return-type-private-function
-  # Not using unittest ???
-  "S101",
+  # TODO: Do in its own PR, requires full types
+  "ANN201",
 ]
 
 [lint.per-file-ignores]
 # Only public API functions need explicit annotations
-"**/{test,samples}/**" = ["ANN"]
+"**/test/**" = ["ANN"]
