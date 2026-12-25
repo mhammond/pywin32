@@ -697,7 +697,7 @@ class Cursor:
                 # Length of the current row's value, not a display size of the column.
                 # PEP 249 suggests None when there is no meaningful value.
                 # https://peps.python.org/pep-0249/#description
-                # TODO: Decide wether to always use None, or keep this value for backwards compatibility
+                # TODO: Decide whether to always use None, or keep this value for backwards compatibility
                 display_size = f.ActualSize
             null_ok = bool(f.Attributes & adc.adFldMayBeNull)  # v2.1 Cole
             desc.append(
