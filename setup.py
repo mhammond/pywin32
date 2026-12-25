@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from setuptools._distutils import ccompiler
     from setuptools._distutils._msvccompiler import MSVCCompiler
     from setuptools._distutils.command.install_data import install_data
-    from setuptools._distutils.compilers.C.cygwin import (  # type: ignore[import-not-found, unused-ignore] # Diff type from types-setuptools on Python 3.9
+    from setuptools._distutils.compilers.C.cygwin import (
         Compiler as CygwinCompiler,
         MinGW32Compiler,
     )
@@ -890,7 +890,7 @@ class MyCygwinCompiler(BaseCygwinCompiler):
         ) -> tuple[
             list[_Macro],
             list[str],
-            str | list[str],
+            list[str],
             list[str],
             dict[str, tuple[str, str]],
         ]: ...
@@ -1001,7 +1001,7 @@ class MyCygwinCompiler(BaseCygwinCompiler):
                 # gcc needs '.res' and '.rc' compiled to object files !!!
                 self.spawn([os.environ.get("WINDRES", "windres"), "-i", src, "-o", obj])
             else:  # for other files use the C-compiler
-                if self.detect_language(src) == "c++":  # type: ignore[arg-type, unused-ignore] # Diff type from types-setuptools on Python 3.9
+                if self.detect_language(src) == "c++":  # type: ignore[arg-type] # types-setuptools incorrect and too restrictive
                     compiler_so = self.compiler_so_cxx
                 else:
                     compiler_so = self.compiler_so

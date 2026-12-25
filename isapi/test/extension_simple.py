@@ -1,16 +1,15 @@
-# This is an ISAPI extension purely for testing purposes.  It is NOT
-# a 'demo' (even though it may be useful!)
-#
-# Install this extension, then point your browser to:
-# "http://localhost/pyisapi_test/test1"
-# This will execute the method 'test1' below.  See below for the list of
-# test methods that are acceptable.
+"""This is an ISAPI extension purely for testing purposes.
+It is NOT a 'demo' (even though it may be useful!)
+
+Install this extension, then point your browser to: http://localhost/pyisapi_test/test1
+This will execute the method 'test1' below.
+See below for the list of test methods that are acceptable.
+"""
 
 # If we have no console (eg, am running from inside IIS), redirect output
 # somewhere useful - in this case, the standard win32 trace collector.
 import win32api
 import winerror
-
 from isapi import ExtensionError, threaded_extension
 
 try:
@@ -20,14 +19,15 @@ except win32api.error:
     import win32traceutil
 
 
-# The ISAPI extension - handles requests in our virtual dir, and sends the
-# response to the client.
+# The ISAPI extension - handles requests in our virtual dir,
+# and sends the response to the client.
+# The docstring is the description shown in IIS, so keep it short.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python ISAPI Tester"
+    """Python ISAPI Tester"""
 
     def Dispatch(self, ecb):
-        print('Tester dispatching "{}"'.format(ecb.GetServerVariable("URL")))
-        url = ecb.GetServerVariable("URL")
+        url = ecb.GetServerVariable("URL").decode("ascii")
+        print(f'Tester dispatching "{url}"')
         test_name = url.split("/")[-1]
         meth = getattr(self, test_name, None)
         if meth is None:
@@ -53,7 +53,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         return "worked!"
 
     def test_long_vars(self, ecb):
-        qs = ecb.GetServerVariable("QUERY_STRING")
+        qs = ecb.GetServerVariable("QUERY_STRING").decode("ascii")
         # Our implementation has a default buffer size of 8k - so we test
         # the code that handles an overflow by ensuring there are more
         # than 8k worth of chars in the URL.
@@ -61,36 +61,35 @@ class Extension(threaded_extension.ThreadPoolExtension):
         if len(qs) == 0:
             # Just the URL with no query part - redirect to myself, but with
             # a huge query portion.
-            me = ecb.GetServerVariable("URL")
+            me = ecb.GetServerVariable("URL").decode("ascii")
             headers = "Location: " + me + "?" + expected_query + "\r\n\r\n"
             ecb.SendResponseHeaders("301 Moved", headers)
             ecb.DoneWithSession()
             return None
         if qs == expected_query:
-            return "Total length of variable is %d - test worked!" % (len(qs),)
+            return f"Total length of variable is {len(qs)} - test worked!"
         else:
-            return "Unexpected query portion!  Got %d chars, expected %d" % (
-                len(qs),
-                len(expected_query),
-            )
+            return f"Unexpected query portion!  Got {len(qs)} chars, expected {len(expected_query)}"
 
     def test_unicode_vars(self, ecb):
         # We need to check that we are running IIS6!  This seems the only
         # effective way from an extension.
-        ver = float(ecb.GetServerVariable("SERVER_SOFTWARE").split("/")[1])
+        ver = float(
+            ecb.GetServerVariable("SERVER_SOFTWARE").decode("ascii").split("/")[1]
+        )
         if ver < 6.0:
-            return "This is IIS version %g - unicode only works in IIS6 and later" % ver
+            return f"This is IIS version {ver:g} - unicode only works in IIS6 and later"
 
         us = ecb.GetServerVariable("UNICODE_SERVER_NAME")
         assert isinstance(us, str), "unexpected type!"
-        assert us == str(ecb.GetServerVariable("SERVER_NAME")), (
+        assert us == ecb.GetServerVariable("SERVER_NAME").decode("ascii"), (
             "Unicode and non-unicode values were not the same"
         )
         return "worked!"
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
@@ -101,8 +100,7 @@ if __name__ == "__main__":
     params = ISAPIParameters()
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="pyisapi_test",

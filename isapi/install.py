@@ -10,12 +10,25 @@ import shutil
 import stat
 import sys
 import traceback
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from optparse import OptionParser
+from typing import TYPE_CHECKING, Any, Final, Literal, TypeVar
 
 import pythoncom
 import win32api
 import winerror
 from win32com.client import GetObject
+
+if TYPE_CHECKING:
+    from _typeshed import StrOrBytesPath, StrPath, Unused
+    from typing_extensions import TypeAlias
+    from win32com.client.dynamic import CDispatch
+
+_T = TypeVar("_T")
+
+# `Any` is for makepy-generated classes, which GetObject returns instead when they exist.
+IISObject: TypeAlias = "CDispatch | Any"
+"""An IIS object (late-bound COM dispatch), whose attributes can't be known statically."""
 
 _APP_INPROC = 0
 _APP_OUTPROC = 1
@@ -45,27 +58,34 @@ this_dir = os.path.abspath(os.path.dirname(__file__))
 
 
 class FilterParameters:
-    Name = None
-    Description = None
-    Path = None
-    Server = None
-    # Params that control if/how AddExtensionFile is called.
+    Name: str = None  # type: ignore[assignment] # Must be provided.
+    Description: str | None = None
+    Path: str | None = None
+    Server: str | None = None
     AddExtensionFile = True
-    AddExtensionFile_Enabled = True
-    AddExtensionFile_GroupID = None  # defaults to Name
-    AddExtensionFile_CanDelete = True
-    AddExtensionFile_Description = None  # defaults to Description.
+    """Whether to register the module as a trusted "extension module".
 
-    def __init__(self, **kw):
+    The other `AddExtensionFile_*` attributes control how it is registered.
+    """
+    AddExtensionFile_Enabled = True
+    AddExtensionFile_GroupID: str | None = None
+    """Defaults to `Name`."""
+    AddExtensionFile_CanDelete = True
+    AddExtensionFile_Description: str | None = None
+    """Defaults to `Description`."""
+
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
 
 class VirtualDirParameters:
-    Name = None  # Must be provided.
-    Description = None  # defaults to Name
+    Name: str = None  # type: ignore[assignment] # Must be provided.
+    Description: str | None = None
+    """Defaults to `Name`."""
     AppProtection = _DEFAULT_PROTECTION
-    Headers = _DEFAULT_HEADERS
-    Path = None  # defaults to WWW root.
+    Headers: str | Sequence[str] | None = _DEFAULT_HEADERS
+    Path: str | None = None
+    """Defaults to the path of the parent directory, the WWW root for a top-level `Name`."""
     Type = _IIS_WEBVIRTUALDIR
     AccessExecute = _DEFAULT_ACCESS_EXECUTE
     AccessRead = _DEFAULT_ACCESS_READ
@@ -74,46 +94,52 @@ class VirtualDirParameters:
     ContentIndexed = _DEFAULT_CONTENT_INDEXED
     EnableDirBrowsing = _DEFAULT_ENABLE_DIR_BROWSING
     EnableDefaultDoc = _DEFAULT_ENABLE_DEFAULT_DOC
-    DefaultDoc = None  # Only set in IIS if not None
+    DefaultDoc: str | None = None
+    """Only set in IIS if not None."""
     ScriptMaps: list[ScriptMapParams] = []
-    ScriptMapUpdate = "end"  # can be 'start', 'end', 'replace'
-    Server = None
+    ScriptMapUpdate: Literal["start", "end", "replace"] = "end"
+    """Whether `ScriptMaps` are added before or after the existing ones, or replace them."""
+    Server: str | None = None
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
-    def is_root(self):
-        "This virtual directory is a root directory if parent and name are blank"
+    def is_root(self) -> bool:
+        """This virtual directory is a root directory if parent and name are blank"""
         parent, name = self.split_path()
         return not parent and not name
 
-    def split_path(self):
+    def split_path(self) -> list[str]:
         return split_path(self.Name)
 
 
 class ScriptMapParams:
-    Extension = None
-    Module = None
+    Extension: str | None = None
+    Module: str | None = None
     Flags = 5
     Verbs = ""
-    # Params that control if/how AddExtensionFile is called.
     AddExtensionFile = True
-    AddExtensionFile_Enabled = True
-    AddExtensionFile_GroupID = None  # defaults to Name
-    AddExtensionFile_CanDelete = True
-    AddExtensionFile_Description = None  # defaults to Description.
+    """Whether to register the module as a trusted "extension module".
 
-    def __init__(self, **kw):
+    The other `AddExtensionFile_*` attributes control how it is registered.
+    """
+    AddExtensionFile_Enabled = True
+    AddExtensionFile_GroupID: str | None = None
+    """Defaults to the `Name` of the `VirtualDirParameters` using this script map."""
+    AddExtensionFile_CanDelete = True
+    AddExtensionFile_Description: str | None = None
+    """Defaults to the `Description` of the `VirtualDirParameters` using this script map."""
+
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
-    def __str__(self):
-        "Format this parameter suitable for IIS"
+    def __str__(self) -> str:
+        """Format this parameter suitable for IIS"""
         items = [self.Extension, self.Module, self.Flags]
         # IIS gets upset if there is a trailing verb comma, but no verbs
         if self.Verbs:
             items.append(self.Verbs)
-        items = [str(item) for item in items]
-        return ",".join(items)
+        return ",".join([str(item) for item in items])
 
 
 class ISAPIParameters:
@@ -122,20 +148,21 @@ class ISAPIParameters:
     Filters: list[FilterParameters] = []
     VirtualDirs: list[VirtualDirParameters] = []
 
-    def __init__(self, **kw):
+    def __init__(self, **kw: object) -> None:
         self.__dict__.update(kw)
 
 
-verbose = 1  # The level - 0 is quiet.
+verbose = 1
+"""The maximum level of the messages to print, 0 is quiet."""
 
 
-def log(level, what):
+def log(level: int, what: object) -> None:
     if verbose >= level:
         print(what)
 
 
-# Convert an ADSI COM exception to the Win32 error code embedded in it.
 def _GetWin32ErrorCode(com_exc):
+    """Convert an ADSI COM exception to the Win32 error code embedded in it."""
     hr = com_exc.hresult
     # If we have more details in the 'excepinfo' struct, use it.
     if com_exc.excepinfo:
@@ -157,7 +184,7 @@ class ConfigurationError(InstallationError):
     pass
 
 
-def FindPath(options, server, name):
+def FindPath(options, server: str | None, name: str) -> str:
     if name.lower().startswith("iis://"):
         return name
     else:
@@ -166,7 +193,7 @@ def FindPath(options, server, name):
         return FindWebServer(options, server) + "/ROOT" + name
 
 
-def LocateWebServerPath(description):
+def LocateWebServerPath(description: str) -> str:
     """
     Find an IIS web server whose name or comment matches the provided
     description (case-insensitive).
@@ -187,12 +214,12 @@ def LocateWebServerPath(description):
             for attr in ("Name", "ServerComment")
         ]
         if description in site_attributes:
-            return site.AdsPath
-    msg = "No web sites match the description '%s'" % description
+            return site.AdsPath  # type: ignore[no-any-return]
+    msg = f"No web sites match the description '{description}'"
     raise ItemNotFound(msg)
 
 
-def GetWebServer(description=None):
+def GetWebServer(description: str | None = None) -> IISObject:
     """
     Load the web server instance (COM object) for a given instance
     or description.
@@ -205,7 +232,7 @@ def GetWebServer(description=None):
     return server
 
 
-def LoadWebServer(path):
+def LoadWebServer(path) -> IISObject:
     try:
         server = GetObject(path)
     except pythoncom.com_error as exc:
@@ -217,24 +244,19 @@ def LoadWebServer(path):
     return server
 
 
-def FindWebServer(options, server_desc):
+def FindWebServer(options, server_desc: str | None) -> str:
     """
     Legacy function to allow options to define a .server property
     to override the other parameter.  Use GetWebServer instead.
     """
     # options takes precedence
     server_desc = options.server or server_desc
-    # make sure server_desc is unicode (could be mbcs if passed in
-    #  sys.argv).
-    if server_desc and not isinstance(server_desc, str):
-        server_desc = server_desc.decode("mbcs")
-
     # get the server (if server_desc is None, the default site is acquired)
     server = GetWebServer(server_desc)
-    return server.adsPath
+    return server.adsPath  # type: ignore[no-any-return]
 
 
-def split_path(path):
+def split_path(path: str) -> list[str]:
     """
     Get the parent path and basename.
 
@@ -256,7 +278,6 @@ def split_path(path):
     >>> split_path('foo/bar')
     ['/foo', 'bar']
     """
-
     if not path.startswith("/"):
         path = "/" + path
     return path.rsplit("/", 1)
@@ -312,7 +333,7 @@ def _CreateDirectory(iis_dir, name, params):
     return newDir
 
 
-def CreateDirectory(params, options):
+def CreateDirectory(params, options) -> IISObject:
     _CallHook(params, "PreInstall", options)
     if not params.Name:
         raise ConfigurationError("No Name param")
@@ -329,7 +350,9 @@ def CreateDirectory(params, options):
     return target_dir
 
 
-def AssignScriptMaps(script_maps, target, update="replace"):
+def AssignScriptMaps(
+    script_maps: Iterable[ScriptMapParams], target, update: str = "replace"
+) -> None:
     """Updates IIS with the supplied script map information.
 
     script_maps is a list of ScriptMapParameter objects
@@ -344,17 +367,16 @@ def AssignScriptMaps(script_maps, target, update="replace"):
     try:
         script_map_func = eval(script_map_func)
     except NameError:
-        msg = "Unknown ScriptMapUpdate option '%s'" % update
+        msg = f"Unknown ScriptMapUpdate option '{update}'"
         raise ConfigurationError(msg)
     # use the str method to format the script maps for IIS
-    script_maps = [str(s) for s in script_maps]
-    # call the correct function
-    script_map_func(target, script_maps)
+    # then call the correct function
+    script_map_func(target, [str(s) for s in script_maps])
     target.SetInfo()
 
 
-def get_unique_items(sequence, reference):
-    "Return items in sequence that can't be found in reference."
+def get_unique_items(sequence: Iterable[_T], reference) -> tuple[_T, ...]:
+    """Return items in sequence that can't be found in reference."""
     return tuple([item for item in sequence if item not in reference])
 
 
@@ -372,7 +394,7 @@ def _AssignScriptMapsStart(target, script_maps):
     target.ScriptMaps = unique_new_maps + target.ScriptMaps
 
 
-def CreateISAPIFilter(filterParams, options):
+def CreateISAPIFilter(filterParams, options) -> IISObject:
     server = FindWebServer(options, filterParams.Server)
     _CallHook(filterParams, "PreInstall", options)
     try:
@@ -413,7 +435,7 @@ def CreateISAPIFilter(filterParams, options):
     return newFilter
 
 
-def DeleteISAPIFilter(filterParams, options):
+def DeleteISAPIFilter(filterParams, options) -> None:
     _CallHook(filterParams, "PreRemove", options)
     server = FindWebServer(options, filterParams.Server)
     ob_path = server + "/Filters"
@@ -462,47 +484,48 @@ def _AddExtensionFile(module, def_groupid, def_desc, params, options):
         log(2, f"Failed to add extension file '{module}': {details}")
 
 
-def AddExtensionFiles(params, options):
+def AddExtensionFiles(params, options) -> None:
     """Register the modules used by the filters/extensions as a trusted
     'extension module' - required by the default IIS6 security settings."""
     # Add each module only once.
-    added = {}
+    added = set()
     for vd in params.VirtualDirs:
         for smp in vd.ScriptMaps:
             if smp.Module not in added and smp.AddExtensionFile:
                 _AddExtensionFile(smp.Module, vd.Name, vd.Description, smp, options)
-                added[smp.Module] = True
+                added.add(smp.Module)
 
     for fd in params.Filters:
         if fd.Path not in added and fd.AddExtensionFile:
             _AddExtensionFile(fd.Path, fd.Name, fd.Description, fd, options)
-            added[fd.Path] = True
+            added.add(fd.Path)
 
 
 def _DeleteExtensionFileRecord(module, options):
     try:
         ob = GetObject(_IIS_OBJECT)
         ob.DeleteExtensionFileRecord(module)
-        log(2, "Deleted extension file record for '%s'" % module)
+        log(2, f"Deleted extension file record for '{module}'")
     except (pythoncom.com_error, AttributeError) as details:
         log(2, f"Failed to remove extension file '{module}': {details}")
 
 
-def DeleteExtensionFileRecords(params, options):
-    deleted = {}  # only remove each .dll once.
+def DeleteExtensionFileRecords(params, options) -> None:
+    deleted = set()  # only remove each .dll once.
     for vd in params.VirtualDirs:
         for smp in vd.ScriptMaps:
             if smp.Module not in deleted and smp.AddExtensionFile:
                 _DeleteExtensionFileRecord(smp.Module, options)
-                deleted[smp.Module] = True
+                deleted.add(smp.Module)
 
     for filter_def in params.Filters:
         if filter_def.Path not in deleted and filter_def.AddExtensionFile:
             _DeleteExtensionFileRecord(filter_def.Path, options)
-            deleted[filter_def.Path] = True
+            deleted.add(filter_def.Path)
 
 
-def CheckLoaderModule(dll_name):
+def CheckLoaderModule(dll_name: StrOrBytesPath) -> None:
+    dll_name = os.fsdecode(dll_name)
     suffix = "_d" if "_d.pyd" in importlib.machinery.EXTENSION_SUFFIXES else ""
     template = os.path.join(this_dir, "PyISAPI_loader" + suffix + ".dll")
     if not os.path.isfile(template):
@@ -528,14 +551,14 @@ def CheckLoaderModule(dll_name):
         log(2, f"{dll_name} is up to date.")
 
 
-def _CallHook(ob, hook_name, options, *extra_args):
+def _CallHook(ob, hook_name, options, *extra_args: object):
     func = getattr(ob, hook_name, None)
     if func is not None:
         args = (ob, options) + extra_args
         func(*args)
 
 
-def Install(params, options):
+def Install(params, options) -> None:
     _CallHook(params, "PreInstall", options)
     for vd in params.VirtualDirs:
         CreateDirectory(vd, options)
@@ -548,7 +571,7 @@ def Install(params, options):
     _CallHook(params, "PostInstall", options)
 
 
-def RemoveDirectory(params, options):
+def RemoveDirectory(params, options) -> None:
     if params.is_root():
         return
     try:
@@ -557,7 +580,7 @@ def RemoveDirectory(params, options):
         rc = _GetWin32ErrorCode(details)
         if rc != winerror.ERROR_PATH_NOT_FOUND:
             raise
-        log(2, "VirtualDirectory '%s' did not exist" % params.Name)
+        log(2, f"VirtualDirectory '{params.Name}' did not exist")
         directory = None
     if directory is not None:
         # Be robust should IIS get upset about unloading.
@@ -576,8 +599,8 @@ def RemoveDirectory(params, options):
             log(1, f"Failed to remove directory {params.Name}: {exc_val}")
 
 
-def RemoveScriptMaps(vd_params, options):
-    "Remove script maps from the already installed virtual directory"
+def RemoveScriptMaps(vd_params, options) -> None:
+    """Remove script maps from the already installed virtual directory"""
     parent, name = vd_params.split_path()
     target_dir = GetObject(FindPath(options, vd_params.Server, parent))
     installed_maps = list(target_dir.ScriptMaps)
@@ -588,7 +611,7 @@ def RemoveScriptMaps(vd_params, options):
     target_dir.SetInfo()
 
 
-def Uninstall(params, options):
+def Uninstall(params, options) -> None:
     _CallHook(params, "PreRemove", options)
 
     DeleteExtensionFileRecords(params, options)
@@ -609,9 +632,10 @@ def Uninstall(params, options):
     _CallHook(params, "PostRemove", options)
 
 
-# Patch up any missing module names in the params, replacing them with
-# the DLL name that hosts this extension/filter.
 def _PatchParamsModule(params, dll_name, file_must_exist=True):
+    """Patch up any missing module names in the params, replacing them with
+    the DLL name that hosts this extension/filter.
+    """
     if file_must_exist:
         if not os.path.isfile(dll_name):
             raise ConfigurationError(f"{dll_name} does not exist")
@@ -626,16 +650,22 @@ def _PatchParamsModule(params, dll_name, file_must_exist=True):
                 sm.Module = dll_name
 
 
-def GetLoaderModuleName(mod_name: str, check_module=None):
-    # find the name of the DLL hosting us.
-    # By default, this is "_{module_base_name}.dll"
+def GetLoaderModuleName(mod_name: StrPath, check_module: bool | None = None) -> str:
+    """Find the path of the DLL hosting the `mod_name` extension or filter.
+
+    This is "_{module_base_name}.dll" next to the module, or "{module_base_name}.dll"
+    without the leading underscore when frozen.
+
+    `check_module` controls whether `CheckLoaderModule` is called for that DLL.
+    By default, it is unless frozen.
+    """
     if hasattr(sys, "frozen"):
         # What to do?  The .dll knows its name, but this is likely to be
         # executed via a .exe, which does not know.
         base, ext = os.path.splitext(mod_name)
         path, base = os.path.split(base)
         # handle the common case of 'foo.exe'/'foow.exe'
-        base.removesuffix("w")
+        base = base.removesuffix("w")
         # For py2exe, we have '_foo.dll' as the standard pyisapi loader - but
         # 'foo.dll' is what we use (it just delegates).
         # So no leading '_' on the installed name.
@@ -659,8 +689,13 @@ def GetLoaderModuleName(mod_name: str, check_module=None):
 # before...
 
 
-def InstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Install the extension"
+def InstallModule(
+    conf_module_name: StrPath,
+    params,
+    options,
+    log: Callable[[int, str], Unused] = lambda *args: None,
+) -> None:
+    """Install the extension"""
     if not hasattr(sys, "frozen"):
         conf_module_name = os.path.abspath(conf_module_name)
         if not os.path.isfile(conf_module_name):
@@ -672,15 +707,20 @@ def InstallModule(conf_module_name, params, options, log=lambda *args: None):
     log(1, "Installation complete.")
 
 
-def UninstallModule(conf_module_name, params, options, log=lambda *args: None):
-    "Remove the extension"
+def UninstallModule(
+    conf_module_name: StrPath,
+    params,
+    options,
+    log: Callable[[int, str], Unused] = lambda *args: None,
+) -> None:
+    """Remove the extension"""
     loader_dll = GetLoaderModuleName(conf_module_name, False)
     _PatchParamsModule(params, loader_dll, False)
     Uninstall(params, options)
     log(1, "Uninstallation complete.")
 
 
-standard_arguments = {
+standard_arguments: Final = {
     "install": InstallModule,
     "remove": UninstallModule,
 }
@@ -688,13 +728,11 @@ standard_arguments = {
 
 def build_usage(handler_map: Mapping[str, object]) -> str:
     arg_names = "|".join(handler_map)
-    lines = [
-        " %-10s: %s" % (arg, handler.__doc__) for arg, handler in handler_map.items()
-    ]
+    lines = [f" {arg:<10}: {handler.__doc__}" for arg, handler in handler_map.items()]
     return f"%prog [options] [{arg_names}]\ncommands:\n" + "\n".join(lines)
 
 
-def MergeStandardOptions(options, params):
+def MergeStandardOptions(options, params) -> None:
     """
     Take an options object generated by the command line and merge
     the values into the IISParameters object.
@@ -702,25 +740,14 @@ def MergeStandardOptions(options, params):
     pass
 
 
-# We support 2 ways of extending our command-line/install support.
-# * Many of the installation items allow you to specify "PreInstall",
-#   "PostInstall", "PreRemove" and "PostRemove" hooks
-#   All hooks are called with the 'params' object being operated on, and
-#   the 'optparser' options for this session (ie, the command-line options)
-#   PostInstall for VirtualDirectories and Filters both have an additional
-#   param - the ADSI object just created.
-# * You can pass your own option parser for us to use, and/or define a map
-#   with your own custom arg handlers.  It is a map of 'arg'->function.
-#   The function is called with (options, log_fn, arg).  The function's
-#   docstring is used in the usage output.
 def HandleCommandLine(
     params,
-    argv=None,
-    conf_module_name=None,
-    default_arg="install",
-    opt_parser=None,
-    custom_arg_handlers={},
-):
+    argv: list[str] | None = None,
+    conf_module_name: str | None = None,
+    default_arg: str = "install",
+    opt_parser: OptionParser | None = None,
+    custom_arg_handlers: Mapping[str, Callable[..., Unused]] = {},
+) -> None:
     """Perform installation or removal of an ISAPI filter or extension.
 
     This module handles standard command-line options and configuration
@@ -730,9 +757,21 @@ def HandleCommandLine(
     You must pass your configuration information in params - all other
     arguments are optional, and allow you to configure the installation
     process.
+
+    We support 2 ways of extending our command-line/install support:
+
+    * Many of the installation items allow you to specify "PreInstall",
+      "PostInstall", "PreRemove" and "PostRemove" hooks.
+      All hooks are called with the 'params' object being operated on, and
+      the 'optparser' options for this session (ie, the command-line options).
+      PostInstall for VirtualDirectories and Filters both have an additional
+      param - the ADSI object just created.
+    * You can pass your own option parser for us to use, and/or define a map
+      with your own custom arg handlers.  It is a map of 'arg'->function.
+      The function is called with (options, log_fn, arg).  The function's
+      docstring is used in the usage output.
     """
     global verbose
-    from optparse import OptionParser
 
     argv = argv or sys.argv
     if not conf_module_name:
@@ -757,9 +796,9 @@ def HandleCommandLine(
         # own options all setup.
         parser = opt_parser
 
+    all_handlers = {**standard_arguments, **custom_arg_handlers}
     # build a usage string if we don't have one.
     if not parser.get_usage():
-        all_handlers = standard_arguments | custom_arg_handlers
         parser.set_usage(build_usage(all_handlers))
 
     # allow the user to use uninstall as a synonym for remove if it wasn't
@@ -804,4 +843,4 @@ def HandleCommandLine(
             traceback.print_exc()
         print(f"{details.__class__.__name__}: {details}")
     except KeyError:
-        parser.error("Invalid arg '%s'" % arg)
+        parser.error(f"Invalid arg '{arg}'")

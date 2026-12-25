@@ -1,0 +1,21 @@
+extend = "../ruff.toml"
+# Keep in sync with requires-python in pyproject.toml, Ruff does not infer it for nested configs
+target-version = "py39"
+[lint]
+extend-select = [
+  "ANN002", # missing-type-args
+  "ANN003", # missing-type-kwargs
+  "ANN2", # flake8-annotations return types
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP032", # Use f-string instead of format call
+]
+extend-ignore = [
+  # Only public API functions need explicit return annotations
+  "ANN202", # missing-return-type-private-function
+  # TODO: Do in its own PR, requires full types
+  "ANN201",
+]
+
+[lint.per-file-ignores]
+# Only public API functions need explicit annotations
+"**/test/**" = ["ANN"]

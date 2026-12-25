@@ -1,32 +1,32 @@
-# This extension is used mainly for testing purposes - it is not
-# designed to be a simple sample, but instead is a hotch-potch of things
-# that attempts to exercise the framework.
+"""This extension is used mainly for testing purposes - it is not
+designed to be a simple sample, but instead is a hotch-potch of things
+that attempts to exercise the framework.
+"""
 
 import os
 import stat
 import sys
-
-from isapi import isapicon
-from isapi.simple import SimpleExtension
-
-if hasattr(sys, "isapidllhandle"):
-    import win32traceutil
-
-# We use the same reload support as 'advanced.py' demonstrates.
-import threading
+import threading  # We use the same reload support as 'advanced.py' demonstrates.
 
 import win32con
 import win32event
 import win32file
 import winerror
+from isapi import InternalReloadException, isapicon
+from isapi.simple import SimpleExtension
 
-from isapi import InternalReloadException
+# sys.isapidllhandle will exist when we are loaded by the IIS framework.
+# In this case we redirect our output to the win32traceutil collector.
+if hasattr(sys, "isapidllhandle"):
+    import win32traceutil
 
 
-# A watcher thread that checks for __file__ changing.
-# When it detects it, it simply sets "change_detected" to true.
 class ReloadWatcherThread(threading.Thread):
-    def __init__(self):
+    """A watcher thread that checks for __file__ changing.
+    When it detects it, it simply sets "change_detected" to true.
+    """
+
+    def __init__(self) -> None:
         self.change_detected = False
         self.filename = __file__
         if self.filename.endswith("c") or self.filename.endswith("o"):
@@ -67,7 +67,7 @@ def TransmitFileCallback(ecb, hFile, cbIO, errCode):
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(SimpleExtension):
-    "Python test Extension"
+    """Python test Extension"""
 
     def __init__(self):
         self.reload_watcher = ReloadWatcherThread()
@@ -131,22 +131,24 @@ class Extension(SimpleExtension):
         self.reload_watcher.stop()
 
 
-# The entry points for the ISAPI extension.
 def __ExtensionFactory__():
+    """The entry point for the ISAPI extension."""
     return Extension()
 
 
 # Our special command line customization.
-# Pre-install hook for our virtual directory.
+
+
 def PreInstallDirectory(params, options):
+    """Pre-install hook for our virtual directory."""
     # If the user used our special '--description' option,
     # then we override our default.
     if options.description:
         params.Description = options.description
 
 
-# Post install hook for our entire script
 def PostInstall(params, options):
+    """Post install hook for our entire script"""
     print()
     print("The sample has been installed.")
     print("Point your browser to /PyISAPITest")
@@ -154,7 +156,7 @@ def PostInstall(params, options):
 
 # Handler for our custom 'status' argument.
 def status_handler(options, log, arg):
-    "Query the status of something"
+    """Query the status of something"""
     print("Everything seems to be fine!")
 
 
@@ -167,8 +169,7 @@ if __name__ == "__main__":
     params = ISAPIParameters(PostInstall=PostInstall)
     # Setup the virtual directories - this is a list of directories our
     # extension uses - in this case only 1.
-    # Each extension has a "script map" - this is the mapping of ISAPI
-    # extensions.
+    # Each extension has a "script map" - this is the mapping of ISAPI extensions.
     sm = [ScriptMapParams(Extension="*", Flags=0)]
     vd = VirtualDirParameters(
         Name="PyISAPITest",
