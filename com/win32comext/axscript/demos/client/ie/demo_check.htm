@@ -5,6 +5,9 @@
 
 <p>The Python ActiveX Scripting Engine is not currently registered.<p>
 
+<p>Due to a <a href="https://web.archive.org/web/20080305234321/http://starship.python.net:80/crew/mhammond/win32/PrivacyProblem.html">
+privacy concern</a> discovered in the engine, the use of Python inside IE has been disabled.</p>
+
 <p>Before any of the supplied demos will work, an engine must be registered.  Choose one of:</p>
 
 <H2>Run the demos as an HTML Application</H2>
@@ -17,9 +20,8 @@ mshta.exe C:\full\path\to\win32comext\axscript\demos\client\ie\demo.htm
 
 <H2>Run the demos in Internet Explorer's engine</H2>
 
-<p>Elsewhere, such as in applications that embed the WebBrowser control, the standard engine is refused, due to a
-<a href="https://web.archive.org/web/20080305234321/http://starship.python.net:80/crew/mhammond/win32/PrivacyProblem.html">
-privacy concern</a>.  <CODE>win32com\axscript\client\pyscript_rexec.py</CODE> registers an engine which is accepted.
+<p>Elsewhere, such as in applications that embed the WebBrowser control, the standard engine is refused, due to the
+privacy concern above.  <CODE>win32com\axscript\client\pyscript_rexec.py</CODE> registers an engine which is accepted.
 <B>Any web page opened there can then do anything on your machine.</B></p>
 
 <p>Python is only available in document modes older than IE9, which these demos use.</p>
