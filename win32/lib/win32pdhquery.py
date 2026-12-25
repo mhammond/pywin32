@@ -1,4 +1,4 @@
-"""
+r"""
 Performance Data Helper (PDH) Query Classes
 
 Wrapper classes for end-users and high-level access to the PDH query
@@ -10,14 +10,14 @@ the more straightforward Query-based mechanism.
 The basic idea of a PDH Query is an object which can query the system
 about the status of any number of "counters."  The counters are paths
 to a particular piece of performance data.  For instance, the path
-'\\Memory\\Available Bytes' describes just about exactly what it says
+'\Memory\Available Bytes' describes just about exactly what it says
 it does, the amount of free memory on the default computer expressed
 in Bytes.  These paths can be considerably more complex than this,
 but part of the point of this wrapper module is to hide that
 complexity from the end-user/programmer.
 
 EXAMPLE: A more complex Path
-    '\\\\RAISTLIN\\PhysicalDisk(_Total)\\Avg. Disk Bytes/Read'
+    '\\RAISTLIN\PhysicalDisk(_Total)\Avg. Disk Bytes/Read'
     Raistlin --> Computer Name
     PhysicalDisk --> Object Name
     _Total --> The particular Instance (in this case, all instances, i.e. all drives)

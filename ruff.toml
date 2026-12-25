@@ -46,9 +46,7 @@ select = [
   # Helps prevent misuse of imports
   "TID", # flake8-tidy-imports
 
-  # Tests use unittest, prefer its assertion methods over bare assert
-  "S101", # assert
-  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
+  # "RUF069", # float-equality-comparison # TODO: Add with explicit-preview-rules
 ]
 extend-ignore = [
   # Only public API functions need explicit return annotations
@@ -63,6 +61,9 @@ extend-ignore = [
   "UP015", # redundant-open-modes
   # No such concerns for stdlib
   "TC003", # typing-only-standard-library-import
+  # Sometimes a .format is still more readable for very long lines
+  "UP032", # Use f-string instead of format call
+
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
   # TODO: https://github.com/astral-sh/ruff/issues/12475#issuecomment-5074327259
@@ -81,24 +82,15 @@ extend-ignore = [
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
 "win32/{Demos,scripts,test}/**" = ["UP031"]
-# Sometimes a .format is still more readable for very long lines
-"!{adodbapi,win32/lib}/**" = ["UP032"]
+# Only public API functions need explicit return annotations
+"**/{test/,pywin32_testutil}*" = ["ANN2"]
 # TODO: Remove as the rest of the repo gets its public return types annotated
 "!win32/lib/**" = ["ANN2"]
 # TODO: Will require type stubs or types-pywin32
 "win32/lib/{win32pdhquery,win32pdhutil,win32rcparser,win32serviceutil}.py" = ["ANN201"]
-# Only public API functions need explicit return annotations
-"**/{test/,pywin32_testutil}*" = ["ANN2"]
-# S101 only applies to test suites.
-"!adodbapi/test/**" = ["S101"]
-# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
-"adodbapi/test/dbapi20.py" = ["UP031"]
 
-# TODO: Extend S101 to other unittest-based test folders
-# "!**/test/**" = ["S101"]
-# TODO: Make non-adodbapi changes in their own PRs
+# TODO: Make DXXX changes in its own PRs
 "com/win32com*/*" = ["D200", "D202", "D300", "D301"]
-"win32/{lib,Demos}/*" = ["D301"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
 

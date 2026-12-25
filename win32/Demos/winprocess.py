@@ -26,7 +26,7 @@ import win32security
 
 
 def logonUser(loginString):
-    """
+    r"""
     Login as specified user and return handle.
     loginString:  'Domain\nUser\nPassword'; for local
         login use . or empty string as domain
@@ -57,7 +57,7 @@ class Process:
         xySize=None,
         desktop=None,
     ):
-        """
+        r"""
         Create a Windows process.
         cmd:     command to run
         login:   run as user 'Domain\nUser\nPassword'
@@ -67,7 +67,7 @@ class Process:
         show:    wShowWindow (0=SW_HIDE, 1=SW_NORMAL, ...)
         xy:      window offset (x, y) of upper left corner in pixels
         xySize:  window size (width, height) in pixels
-        desktop: lpDesktop - name of desktop e.g. 'winsta0\\default'
+        desktop: lpDesktop - name of desktop e.g. 'winsta0\default'
                  None = inherit current desktop
                  '' = create new desktop if necessary
 
