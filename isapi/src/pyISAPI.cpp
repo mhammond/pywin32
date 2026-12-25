@@ -220,8 +220,6 @@ DWORD WINAPI HttpFilterProc(HTTP_FILTER_CONTEXT *phfc, DWORD NotificationType, V
     return action;
 }
 
-// Hmm - this appears to never be called!?!?
-// https://sourceforge.net/p/pywin32/bugs/206/
 BOOL WINAPI TerminateFilter(DWORD status)
 {
     BOOL bRetStatus;

@@ -100,9 +100,6 @@ class SimpleFilter:
     def TerminateFilter(self, status: int) -> None:
         """Called by the ISAPI framework as the filter terminates.
 
-        IIS has been reported to never call this, so don't rely on it for
-        cleanup. See mhammond/pywin32#206
-
-        It is still called before a reload, see `isapi.InternalReloadException`.
+        This is also called before a reload, see `isapi.InternalReloadException`.
         """
         pass
