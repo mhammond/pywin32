@@ -7,6 +7,8 @@ either double-click on it, or run "python.exe pyscript.py" from the
 command line.
 """
 
+from __future__ import annotations
+
 import re
 import types
 
@@ -56,6 +58,9 @@ class AXScriptCodeBlock(framework.AXScriptCodeBlock):
 # then only one is ever reachable using the ax shortcut.
 class AXScriptAttribute:
     "An attribute in a scripts namespace."
+
+    # Set through `__dict__`
+    _scriptEngine_: PyScript
 
     def __init__(self, engine):
         self.__dict__["_scriptEngine_"] = engine

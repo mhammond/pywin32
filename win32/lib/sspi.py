@@ -14,6 +14,8 @@ functions directly.
 
 # Based on Roger Upole's sspi demos.
 # $Id$
+from __future__ import annotations
+
 import sspicon
 import win32security
 
@@ -170,7 +172,7 @@ class _BaseAuth:
             # The SSP doesn't provide these attributes.
             pass
         else:
-            self.initiator_name, self.service_name = names
+            self.initiator_name, self.service_name = names  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
 
 
 class ClientAuth(_BaseAuth):

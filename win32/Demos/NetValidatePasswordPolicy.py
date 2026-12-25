@@ -101,7 +101,7 @@ def main():
             parser.error("Invalid arg - must be 'auth' or 'change'")
 
         try:
-            fields, status = win32net.NetValidatePasswordPolicy(
+            fields, status = win32net.NetValidatePasswordPolicy(  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
                 options.server, None, val_type, input
             )
         except win32net.error as exc:

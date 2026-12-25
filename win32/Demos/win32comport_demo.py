@@ -130,7 +130,7 @@ class SerialTTY:
         while 1:
             # XXX - note we could _probably_ just use overlapped IO on the win32file.ReadFile() statement
             # XXX but this tests the COM stuff!
-            rc, mask = WaitCommEvent(self.handle, overlapped)
+            rc, mask = WaitCommEvent(self.handle, overlapped)  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
             if rc == 0:  # Character already ready!
                 SetEvent(overlapped.hEvent)
             rc = WaitForMultipleObjects(

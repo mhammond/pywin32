@@ -5,14 +5,14 @@ sf = shell.SHGetDesktopFolder()
 print("Shell Folder is", sf)
 
 names = []
-for i in sf:  # Magically calls EnumObjects
+for i in sf:  # Magically calls EnumObjects # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
     name = sf.GetDisplayNameOf(i, SHGDN_NORMAL)
     names.append(name)
 
 # And get the enumerator manually
 enum = sf.EnumObjects(0, SHCONTF_FOLDERS | SHCONTF_NONFOLDERS | SHCONTF_INCLUDEHIDDEN)
 num = 0
-for i in enum:
+for i in enum:  # pyright: ignore[reportGeneralTypeIssues] # TODO: Remove once pyright bundles python/typeshed#17246
     num += 1
 if num != len(names):
     print("Should have got the same number of names!?")
