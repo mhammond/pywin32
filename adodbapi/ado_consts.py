@@ -44,7 +44,7 @@ directions = {
 }
 
 
-def ado_direction_name(ado_dir):
+def ado_direction_name(ado_dir) -> str:
     try:
         return "adParam" + directions[ado_dir]
     except:
@@ -167,7 +167,7 @@ adTypeNames = {
 }
 
 
-def ado_type_name(ado_type):
+def ado_type_name(ado_type) -> str:
     return adTypeNames.get(ado_type, f"unknown type ({ado_type})")
 
 
