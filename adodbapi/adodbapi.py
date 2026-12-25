@@ -716,7 +716,10 @@ class Cursor:
             if self.rs.EOF or self.rs.BOF:
                 display_size = None
             else:
-                # TODO: Is this the correct definition according to the DB API 2 Spec ?
+                # Length of the current row's value, not a display size of the column.
+                # PEP 249 suggests None when there is no meaningful value.
+                # https://peps.python.org/pep-0249/#description
+                # TODO: Decide whether to always use None, or keep this value for backwards compatibility
                 display_size = f.ActualSize
             null_ok = bool(f.Attributes & adc.adFldMayBeNull)  # v2.1 Cole
             desc.append(

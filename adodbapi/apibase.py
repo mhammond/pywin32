@@ -318,7 +318,10 @@ class pythonTimeConverter(TimeConverter):  # the old, ?nix type date and time
 base_dateconverter = pythonDateTimeConverter()
 
 # ------ DB API required module attributes ---------------------
-threadsafety = 1  # TODO -- find out whether this module is actually BETTER than 1.
+# Not 2: COM objects are used without marshaling them between threads' apartments,
+# and Connection doesn't lock its own state.
+threadsafety = 1
+"""Threads may share the module, but not connections. Open one connection per thread."""
 
 apilevel = "2.0"  # String constant stating the supported DB API level.
 
