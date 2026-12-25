@@ -260,7 +260,6 @@ static PyObject *mySTARTUPINFO(PyObject *self, PyObject *args)
 	return new PySTARTUPINFO();
 }
 %}
-%native (STARTUPINFO) mySTARTUPINFO;
 
 
 %typemap(python,in) STARTUPINFO *
@@ -359,7 +358,6 @@ static PyObject *mybeginthreadex(PyObject *self, PyObject *args)
 	return Py_BuildValue("Ni", PyWinObject_FromHANDLE((HANDLE)handle), tid);
 }
 %}
-%native (beginthreadex) mybeginthreadex;
 
 %{
 // @pyswig <o PyHANDLE>, int|CreateRemoteThread|creates a thread that runs in
@@ -403,7 +401,6 @@ static PyObject *myCreateRemoteThread(PyObject *self, PyObject *args)
 	return Py_BuildValue("Ni", PyWinObject_FromHANDLE(handle), tid);
 }
 %}
-%native (CreateRemoteThread) myCreateRemoteThread;
 
 
 // Won't expose ExitThread!!!  May leak all sorts of things!
@@ -712,7 +709,6 @@ static PyObject *MyGetCurrentProcess(PyObject *self, PyObject *args)
 	return PyWinLong_FromHANDLE(GetCurrentProcess());
 }
 %}
-%native (GetCurrentProcess) MyGetCurrentProcess;
 
 // @pyswig int|GetProcessVersion|Obtains the major and minor version numbers of the system on which a specified process expects to run.
 DWORD GetProcessVersion(
@@ -891,13 +887,6 @@ static PyObject *PyGetProcessId(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLong(pid);
 }
 %}
-%native (GetProcessPriorityBoost) PyGetProcessPriorityBoost;
-%native (SetProcessPriorityBoost) PySetProcessPriorityBoost;
-%native (GetThreadPriorityBoost) PyGetThreadPriorityBoost;
-%native (SetThreadPriorityBoost) PySetThreadPriorityBoost;
-%native (GetThreadIOPendingFlag) PyGetThreadIOPendingFlag;
-%native (GetThreadTimes) PyGetThreadTimes;
-%native (GetProcessId) PyGetProcessId;
 
 // @pyswig |SetPriorityClass|
 BOOLAPI SetPriorityClass(
@@ -1002,9 +991,6 @@ static PyObject *MySetThreadAffinityMask(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLongLong(prevMask);
 }
 %}
-%native(GetProcessAffinityMask) MyGetProcessAffinityMask;
-%native(SetProcessAffinityMask) MySetProcessAffinityMask;
-%native(SetThreadAffinityMask) MySetThreadAffinityMask;
 
 // Special result handling for SuspendThread and ResumeThread
 %typedef DWORD DWORD_SR_THREAD
@@ -1051,7 +1037,6 @@ void ExitProcess(
 );
 
 // @pyswig (long,....)|EnumProcesses|Returns Pids for currently running processes
-%native(EnumProcesses) PyEnumProcesses;
 %{
 PyObject *PyEnumProcesses(PyObject *self, PyObject *args)
 {
@@ -1106,7 +1091,6 @@ done:
 %}
 
 // @pyswig (long,....)|EnumProcessModules|Lists loaded modules for a process handle
-%native(EnumProcessModules) PyEnumProcessModules;
 %{
 PyObject *PyEnumProcessModules(PyObject *self, PyObject *args)
 {
@@ -1163,7 +1147,6 @@ done:
 %}
 
 // @pyswig (long,....)|EnumProcessModulesEx|Lists 32 or 64-bit modules load by a process
-%native(EnumProcessModulesEx) PyEnumProcessModulesEx;
 %{
 PyObject *PyEnumProcessModulesEx(PyObject *self, PyObject *args)
 {
@@ -1220,7 +1203,6 @@ done:
 %}
 
 // @pyswig <o PyUNICODE>|GetModuleFileNameEx|Return name of module loaded by another process (uses process handle, not pid)
-%native(GetModuleFileNameEx) PyGetModuleFileNameEx;
 %{
 PyObject *PyGetModuleFileNameEx(PyObject *self, PyObject *args)
 {
@@ -1266,7 +1248,6 @@ done:
 %}
 
 // @pyswig <o dict>|GetProcessMemoryInfo|Returns process memory statistics as a dict representing a PROCESS_MEMORY_COUNTERS struct
-%native(GetProcessMemoryInfo) PyGetProcessMemoryInfo;
 %{
 PyObject *PyGetProcessMemoryInfo(PyObject *self, PyObject *args)
 {
@@ -1300,7 +1281,6 @@ PyObject *PyGetProcessMemoryInfo(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o dict>|GetProcessTimes|Retrieve time statics for a process by handle.  (KernelTime and UserTime in 100 nanosecond units)
-%native(GetProcessTimes) PyGetProcessTimes;
 %{
 PyObject *PyGetProcessTimes(PyObject *self, PyObject *args)
 {
@@ -1329,7 +1309,6 @@ PyObject *PyGetProcessTimes(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o dict>|GetProcessIoCounters|Return I/O statistics for a process as a dictionary representing an IO_COUNTERS struct.
-%native(GetProcessIoCounters) PyGetProcessIoCounters;
 %{
 PyObject *PyGetProcessIoCounters(PyObject *self, PyObject *args)
 {
@@ -1350,7 +1329,6 @@ PyObject *PyGetProcessIoCounters(PyObject *self, PyObject *args)
 %}
 
 // @pyswig |GetProcessWindowStation|Returns a handle to the window station for the calling process
-%native(GetProcessWindowStation) PyGetProcessWindowStation;
 %{
 PyObject *PyGetProcessWindowStation(PyObject *self, PyObject *args)
 {
@@ -1362,7 +1340,6 @@ PyObject *PyGetProcessWindowStation(PyObject *self, PyObject *args)
 %}
 
 // @pyswig int,int|GetProcessWorkingSetSize|Returns min and max working set sizes for a process by handle
-%native(GetProcessWorkingSetSize) PyGetProcessWorkingSetSize;
 %{
 PyObject *PyGetProcessWorkingSetSize(PyObject *self, PyObject *args)
 {
@@ -1387,7 +1364,6 @@ PyObject *PyGetProcessWorkingSetSize(PyObject *self, PyObject *args)
 
 // @pyswig |SetProcessWorkingSetSize|Sets minimum and maximum working set sizes for a process
 // @comm Set both min and max to -1 to have process swapped out completely
-%native(SetProcessWorkingSetSize) PySetProcessWorkingSetSize;
 %{
 PyObject *PySetProcessWorkingSetSize(PyObject *self, PyObject *args)
 {
@@ -1412,7 +1388,6 @@ PyObject *PySetProcessWorkingSetSize(PyObject *self, PyObject *args)
 
 // @pyswig int,int|GetProcessShutdownParameters|Retrieves shutdown priority and flags for current process
 // @comm Ranges are 000-0FF Reserved by windows, 100-1FF Last, 200-2FF Middle, 300-3FF First, 400-4FF Reserved by Windows
-%native(GetProcessShutdownParameters) PyGetProcessShutdownParameters;
 %{
 PyObject *PyGetProcessShutdownParameters(PyObject *self, PyObject *args)
 {
@@ -1429,7 +1404,6 @@ PyObject *PyGetProcessShutdownParameters(PyObject *self, PyObject *args)
 
 // @pyswig |SetProcessShutdownParameters|Sets shutdown priority and flags for current process
 // @comm Ranges are 000-0FF Reserved by windows, 100-1FF Last, 200-2FF Middle, 300-3FF First, 400-4FF Reserved by windows
-%native(SetProcessShutdownParameters) PySetProcessShutdownParameters;
 %{
 PyObject *PySetProcessShutdownParameters(PyObject *self, PyObject *args)
 {
@@ -1448,7 +1422,6 @@ PyObject *PySetProcessShutdownParameters(PyObject *self, PyObject *args)
 %}
 
 // @pyswig int|GetGuiResources|Returns the number of GDI or user object handles held by a process
-%native(GetGuiResources) PyGetGuiResources;
 %{
 PyObject *PyGetGuiResources(PyObject *self, PyObject *args)
 {
@@ -1474,7 +1447,6 @@ PyObject *PyGetGuiResources(PyObject *self, PyObject *args)
 // return value is False (ie, a NotImplemented exception will never be thrown).
 // However, if the function exists but fails, a win32process.error exception
 // is thrown as normal.
-%native(IsWow64Process) PyIsWow64Process;
 %{
 PyObject *PyIsWow64Process(PyObject *self, PyObject *args)
 {
@@ -1535,7 +1507,6 @@ BOOLAPI VirtualFreeEx(
 	DWORD dwFreeType // @pyparm long|freeType||
 );
 
-%native(ReadProcessMemory) PyReadProcessMemory;
 %{
 PyObject *PyReadProcessMemory(PyObject *self, PyObject *args)
 {
@@ -1571,7 +1542,6 @@ PyObject *PyReadProcessMemory(PyObject *self, PyObject *args)
 }
 %}
 
-%native(WriteProcessMemory) PyWriteProcessMemory;
 %{
 PyObject *PyWriteProcessMemory(PyObject *self, PyObject *args)
 {
@@ -1604,6 +1574,8 @@ PyObject *PyWriteProcessMemory(PyObject *self, PyObject *args)
 
 	if (PyType_Ready(&PySTARTUPINFOType) == -1)
 		return NULL;
+	if (PyModule_AddFunctions(m, win32processNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 
 // *sob* - these symbols don't exist in the platform sdk needed to build
 // using Python 2.3
@@ -1688,3 +1660,41 @@ PyObject *PyWriteProcessMemory(PyObject *self, PyObject *args)
 #define STARTF_USESTDHANDLES STARTF_USESTDHANDLES
 // Sets the standard input, standard output, and standard error handles for the process to the handles specified in the hStdInput, hStdOutput, and hStdError members of the STARTUPINFO structure. The CreateProcess function's fInheritHandles parameter must be set to TRUE for this to work properly.
 // If this value is not specified, the hStdInput, hStdOutput, and hStdError members of the STARTUPINFO structure are ignored.
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32processNativeMethods[] = {
+	{"STARTUPINFO", mySTARTUPINFO, METH_VARARGS},
+	{"beginthreadex", mybeginthreadex, METH_VARARGS},
+	{"CreateRemoteThread", myCreateRemoteThread, METH_VARARGS},
+	{"GetCurrentProcess", MyGetCurrentProcess, METH_VARARGS},
+	{"GetProcessPriorityBoost", PyGetProcessPriorityBoost, METH_VARARGS},
+	{"SetProcessPriorityBoost", PySetProcessPriorityBoost, METH_VARARGS},
+	{"GetThreadPriorityBoost", PyGetThreadPriorityBoost, METH_VARARGS},
+	{"SetThreadPriorityBoost", PySetThreadPriorityBoost, METH_VARARGS},
+	{"GetThreadIOPendingFlag", PyGetThreadIOPendingFlag, METH_VARARGS},
+	{"GetThreadTimes", PyGetThreadTimes, METH_VARARGS},
+	{"GetProcessId", PyGetProcessId, METH_VARARGS},
+	{"GetProcessAffinityMask", MyGetProcessAffinityMask, METH_VARARGS},
+	{"SetProcessAffinityMask", MySetProcessAffinityMask, METH_VARARGS},
+	{"SetThreadAffinityMask", MySetThreadAffinityMask, METH_VARARGS},
+	{"EnumProcesses", PyEnumProcesses, METH_VARARGS},
+	{"EnumProcessModules", PyEnumProcessModules, METH_VARARGS},
+	{"EnumProcessModulesEx", PyEnumProcessModulesEx, METH_VARARGS},
+	{"GetModuleFileNameEx", PyGetModuleFileNameEx, METH_VARARGS},
+	{"GetProcessMemoryInfo", PyGetProcessMemoryInfo, METH_VARARGS},
+	{"GetProcessTimes", PyGetProcessTimes, METH_VARARGS},
+	{"GetProcessIoCounters", PyGetProcessIoCounters, METH_VARARGS},
+	{"GetProcessWindowStation", PyGetProcessWindowStation, METH_VARARGS},
+	{"GetProcessWorkingSetSize", PyGetProcessWorkingSetSize, METH_VARARGS},
+	{"SetProcessWorkingSetSize", PySetProcessWorkingSetSize, METH_VARARGS},
+	{"GetProcessShutdownParameters", PyGetProcessShutdownParameters, METH_VARARGS},
+	{"SetProcessShutdownParameters", PySetProcessShutdownParameters, METH_VARARGS},
+	{"GetGuiResources", PyGetGuiResources, METH_VARARGS},
+	{"IsWow64Process", PyIsWow64Process, METH_VARARGS},
+	{"ReadProcessMemory", PyReadProcessMemory, METH_VARARGS},
+	{"WriteProcessMemory", PyWriteProcessMemory, METH_VARARGS},
+	{NULL},
+};
+%}
