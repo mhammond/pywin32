@@ -23,9 +23,6 @@ that button changes the text in the first edit box.
 
 <P>The second button changes its own text when clicked.
 
-<P>The buttons call the Python functions through JScript, as the engine does not
-connect Python handlers to the events of individual elements.
-
 <P>The fourth button calls a global function, defined in the global 'script' scope,
 rather than the 'MyForm' scope.
 
@@ -33,28 +30,33 @@ rather than the 'MyForm' scope.
    <SCRIPT LANGUAGE="Python">
 print("Hello from in the form")
    </SCRIPT>
-   <INPUT NAME="Button1" TYPE="Button" OnClick="SetText('MyForm', 'Text1', 'Hi')" LANGUAGE="JScript">
+   <INPUT NAME="Button1" TYPE="Button" OnClick="MyForm.Text1.value='Hi'" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
-   <INPUT NAME="Button2" TYPE="Button" VALUE="Click for 'Hi'" OnClick="SetText('MyForm', 'Button2', 'Hi')" LANGUAGE="JScript">
-   <INPUT NAME="Button3" TYPE="Button" VALUE="Click for URL" OnClick="ShowURL('Text2')" LANGUAGE="JScript">
+   <INPUT NAME="Button2" TYPE="Button" VALUE="Click for 'Hi'" OnClick="a='Howdy'; MyForm.Button2.value='Hi'" LANGUAGE="Python">
+   <INPUT NAME="Button3" TYPE="Button" VALUE="Click for URL" OnClick="MyForm.Text2.value=document.location.href" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text2">
-   <INPUT NAME="Button4" TYPE="Button" VALUE="Call global fn" OnClick="foo1()" LANGUAGE="JScript">
+   <INPUT NAME="Button4" TYPE="Button" VALUE="Call global fn" OnClick="foo1()" LANGUAGE="Python">
    <INPUT NAME="Button5" TYPE="Button" VALUE="Script for... Test">
-<script for="Button5" event="onclick" language="JScript">
-ScriptForTest()
+<script for="Button5" event="onClick" language="Python">
+print("HelloThere")
+window.alert("Hello")
+def ATest():
+	print("Hello from ATEst")
+
+ATest()
 </script>
-   <INPUT NAME="Button6" TYPE="Button" VALUE="Set Other" OnClick="SetText('Form2', 'Text1', 'Hi from other')" LANGUAGE="JScript">
+   <INPUT NAME="Button6" TYPE="Button" VALUE="Set Other" OnClick="Form2.Text1.Value='Hi from other'" LANGUAGE="Python">
 
 </FORM><BR>
 <P>
 And here is a second form
 <P>
 <FORM NAME="Form2" METHOD="GET">
-   <INPUT NAME="Button1" TYPE="Button" OnClick="SetText('Form2', 'Text1', 'Hi')" LANGUAGE="JScript">
-   <INPUT NAME="Button2" TYPE="Button" VALUE="Set Other" OnClick="SetText('MyForm', 'Text1', 'Hi from other')" LANGUAGE="JScript">
+   <INPUT NAME="Button1" TYPE="Button" OnClick="Form2.Text1.Value='Hi'" LANGUAGE="Python">
+   <INPUT NAME="Button2" TYPE="Button" VALUE="Set Other" OnClick="MyForm.Text1.Value='Hi from other'" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
-   <INPUT NAME="ButWin32" TYPE="Button" VALUE="Call win32api" OnClick="CallWin32()" LANGUAGE="JScript">
-   <INPUT NAME="ButCOM" TYPE="Button" VALUE="Create COM object" OnClick="CreateCOMObject()" LANGUAGE="JScript">
+   <INPUT NAME="ButWin32" TYPE="Button" VALUE="Call win32api" OnClick="import win32api;win32api.MessageBox(0,'Hello from win32api')" LANGUAGE="Python">
+   <INPUT NAME="ButCOM" TYPE="Button" VALUE="Create COM object" OnClick="import win32com.client;fso=win32com.client.Dispatch('Scripting.FileSystemObject');window.alert(fso.GetSpecialFolder(2).Path)" LANGUAGE="Python">
    <INPUT NAME="ButVB" TYPE="Button" VALUE="VBScript Button" OnClick='alert("Hi from VBScript")' LANGUAGE="VBScript">
    <INPUT NAME="ButCallChain" TYPE="Button" VALUE="Multi-Language call" OnClick='CallPython()' LANGUAGE="VBScript">
 </FORM><BR>
@@ -76,25 +78,6 @@ function JScriptFunction()
 <SCRIPT LANGUAGE="Python">
 x=13
 
-def SetText(form, name, text):
-	getattr(getattr(document, form), name).value = text
-
-def ShowURL(name):
-	SetText("MyForm", name, document.location.href)
-
-def ScriptForTest():
-	print("HelloThere")
-	window.alert("Hello")
-
-def CallWin32():
-	import win32api
-	win32api.MessageBox(0, "Hello from win32api")
-
-def CreateCOMObject():
-	import win32com.client
-	fso = win32com.client.Dispatch("Scripting.FileSystemObject")
-	window.alert("Temporary folder: " + fso.GetSpecialFolder(2).Path)
-
 def foo1():
    y = 14
    for name, item in list(globals().items()):
@@ -112,11 +95,12 @@ def Window_OnLoad():
 #	print("------ GLOBALS ----------")
 #	for n,v in globals().items():
 #		print(n, '=', v)
-	print("MyForm is", document.MyForm)
-	print("MyForm.Button1 is", document.MyForm.Button1)
-	SetText("MyForm", "Button1", "Python Rules!")
-	SetText("Form2", "Button1", "Form2!")
-	ShowURL("Text1")
+	print("MyForm is", MyForm)
+	print("MyForm is repr", "MyForm")
+	print("MyForm.Button1 is", "MyForm.Button1")
+	MyForm.Button1.Value = "Python Rules!"
+	Form2.Button1.value = "Form2!"
+	MyForm.Text1.value = document.location.href
 </SCRIPT>
 
 </BODY>

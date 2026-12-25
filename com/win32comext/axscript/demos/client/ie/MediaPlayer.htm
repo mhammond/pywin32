@@ -14,27 +14,21 @@ Windows Media Player must be installed.
 	<PARAM NAME="uiMode" VALUE="full">
 </OBJECT>
 
-<!-- The engine does not connect Python handlers to the events of individual elements,
-     so the buttons and the control call the Python functions through JScript. -->
 <P>File: <INPUT TYPE="Text" ID="FileName" SIZE=50>
-<INPUT TYPE="Button" ID="Open" VALUE="Open" OnClick="Open_OnClick()" LANGUAGE="JScript">
+<INPUT TYPE="Button" ID="OpenButton" VALUE="Open">
 
 <P>
-<INPUT TYPE="Button" ID="Play" VALUE="Play" OnClick="Play_OnClick()" LANGUAGE="JScript">
-<INPUT TYPE="Button" ID="Pause" VALUE="Pause" OnClick="Pause_OnClick()" LANGUAGE="JScript">
-<INPUT TYPE="Button" ID="Stop" VALUE="Stop" OnClick="Stop_OnClick()" LANGUAGE="JScript">
-<INPUT TYPE="Button" ID="Quieter" VALUE="Quieter" OnClick="ChangeVolume(-10)" LANGUAGE="JScript">
-<INPUT TYPE="Button" ID="Louder" VALUE="Louder" OnClick="ChangeVolume(10)" LANGUAGE="JScript">
-<INPUT TYPE="Checkbox" ID="Mute" OnClick="Mute_OnClick()" LANGUAGE="JScript">Mute
-<INPUT TYPE="Checkbox" ID="Controls" OnClick="Controls_OnClick()" LANGUAGE="JScript" CHECKED>Show the player's own controls
+<INPUT TYPE="Button" ID="PlayButton" VALUE="Play">
+<INPUT TYPE="Button" ID="PauseButton" VALUE="Pause">
+<INPUT TYPE="Button" ID="StopButton" VALUE="Stop">
+<INPUT TYPE="Button" ID="QuieterButton" VALUE="Quieter">
+<INPUT TYPE="Button" ID="LouderButton" VALUE="Louder">
+<INPUT TYPE="Checkbox" ID="MuteBox">Mute
+<INPUT TYPE="Checkbox" ID="ControlsBox" CHECKED>Show the player's own controls
 
 <P>Version: <SPAN ID="Version"></SPAN>
 <BR>State: <SPAN ID="State"></SPAN>
 <BR>Volume: <SPAN ID="Volume"></SPAN>
-
-<SCRIPT FOR="Player" EVENT="PlayStateChange(NewState)" LANGUAGE="JScript">
-Player_PlayStateChange(NewState)
-</SCRIPT>
 
 <SCRIPT LANGUAGE="Python">
 import os
@@ -51,16 +45,16 @@ def element(name):
 def Player_PlayStateChange(state):
 	element("State").innerText = play_states[state]
 
-def Open_OnClick():
+def OpenButton_OnClick():
 	element("Player").URL = element("FileName").value
 
-def Play_OnClick():
+def PlayButton_OnClick():
 	element("Player").controls.play()
 
-def Pause_OnClick():
+def PauseButton_OnClick():
 	element("Player").controls.pause()
 
-def Stop_OnClick():
+def StopButton_OnClick():
 	element("Player").controls.stop()
 
 def ChangeVolume(change):
@@ -68,17 +62,23 @@ def ChangeVolume(change):
 	settings.volume = max(0, min(100, settings.volume + change))
 	element("Volume").innerText = str(settings.volume)
 
-def Mute_OnClick():
-	element("Player").settings.mute = element("Mute").checked
+def QuieterButton_OnClick():
+	ChangeVolume(-10)
 
-def Controls_OnClick():
-	element("Player").uiMode = "full" if element("Controls").checked else "none"
+def LouderButton_OnClick():
+	ChangeVolume(10)
+
+def MuteBox_OnClick():
+	element("Player").settings.mute = element("MuteBox").checked
+
+def ControlsBox_OnClick():
+	element("Player").uiMode = "full" if element("ControlsBox").checked else "none"
 
 def Window_OnLoad():
 	element("Version").innerText = element("Player").versionInfo
 	element("FileName").value = os.path.join(os.environ["SystemRoot"], "Media", "Alarm01.wav")
 	ChangeVolume(0)
-	Open_OnClick()
+	OpenButton_OnClick()
 </SCRIPT>
 
 </BODY>

@@ -4,9 +4,8 @@
 <BODY BGCOLOR="#FFFFFF" TOPMARGIN=8>
 <FONT SIZE=5>
 <TABLE Border=0><TR VALIGN=MIDDLE><TD>
-<A ID="Image"> <IMG
+<A ID="Banner"> <IMG
 SRC="pycom_blowing.gif"
-OnMouseMove="Image_MouseMove(event.offsetX, event.offsetY)" OnClick="Image_OnClick()" LANGUAGE="JScript"
 ALT="Clickable Map Image" HEIGHT=113 WIDTH=624 BORDER=0></A>
 
 </TD></TR>
@@ -57,8 +56,9 @@ rects =[rect(12,48,59,101,blows+"Visual Basic", ""),
 
 default = rect(0,0,0,0,"Click on an icon","")
 
-def Image_MouseMove(x, y):
+def Banner_OnMouseMove():
     global mx, my, coords
+    x, y = window.event.offsetX, window.event.offsetY
     coords = repr((x, y))
     # print(coords)
     mx, my = x, y
@@ -71,7 +71,7 @@ def Image_MouseMove(x, y):
         # print(default.desc)
         default.mouse_move()
 
-def Image_OnClick():
+def Banner_OnClick():
     for r in rects:
         if r.inside(mx,my):
            r.onclick()

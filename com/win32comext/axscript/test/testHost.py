@@ -233,6 +233,40 @@ class EngineTester(win32com.test.util.TestCase):
     def testPythonUnicodeError(self):
         self._TestEngine("Python", PyScript)
 
+    def testParseProcedureText(self):
+        echoer = Test()
+        site = MySite({"test": util.wrap(echoer)})
+        engine = site._AddEngine("Python")
+        try:
+            engine.Start()
+            parser = engine.eScript.QueryInterface(
+                axscript.IID_IActiveScriptParseProcedure
+            )
+
+            def call(code, params, *args):
+                handler = parser.ParseProcedureText(
+                    code, params, "", "", None, "", 0, 1, 0
+                )
+                return handler.Invoke(
+                    pythoncom.DISPID_VALUE, 0, pythoncom.DISPATCH_METHOD, True, *args
+                )
+
+            self.assertEqual(call("test.echo('a'); return False", ""), False)
+            self.assertEqual(echoer.last, "a")
+            # Script blocks start on a new line, and may be indented.
+            code = "\r\n    if b:\r\n        test.echo(b)\r\n    return b + 1\r\n"
+            self.assertEqual(call(code, "b", 2), 3)
+            self.assertEqual(echoer.last, "2")
+            self.assertIsNone(call("", ""))
+            # Errors are reported to the site, with the right line.
+            for code in "\nbad code", "\n1 / 0":
+                site.exception_seen = None
+                with self.assertRaises(pythoncom.com_error):
+                    call(code, "")
+                self.assertIsNotNone(site.exception_seen)
+        finally:
+            engine.Close()
+
     def testVBExceptions(self):
         self.assertRaises(pythoncom.com_error, self._TestEngine, "VBScript", ErrScript)
 

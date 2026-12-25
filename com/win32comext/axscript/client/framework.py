@@ -618,7 +618,7 @@ class COMScript:
         axscript.IID_IActiveScript,
         axscript.IID_IActiveScriptParse,
         axscript.IID_IObjectSafety,
-    ]  # , axscript.IID_IActiveScriptParseProcedure]
+    ]
 
     def __init__(self):
         # Make sure we can print/trace without an exception!
@@ -711,22 +711,12 @@ class COMScript:
         startingLineNumber,
         flags,
     ):
-        trace(
-            "ParseProcedureText",
-            code,
-            formalParams,
-            procName,
-            itemName,
-            unkContext,
-            delimiter,
-            contextCookie,
-            startingLineNumber,
-            flags,
+        # Only called for engines which add IID_IActiveScriptParseProcedure to
+        # _com_interfaces_. Hosts then send all event code here instead of to
+        # AddScriptlet, and connect the object we return to the event themselves.
+        return self.DoParseProcedureText(
+            code, formalParams, procName, contextCookie, startingLineNumber, flags
         )
-        # Never called: IID_IActiveScriptParseProcedure is left out of _com_interfaces_,
-        # because hosts would then send all event code here instead of to AddScriptlet,
-        # without saying which event it is for.
-        return None
 
     #
     # IActiveScript

@@ -1,8 +1,6 @@
 <HTML>
 <HEAD><TITLE>Python Script sample:  Calculator</TITLE></HEAD>
 <BODY><FONT FACE=ARIAL SIZE=3> <!-- global default -->
-<!-- The engine does not connect Python handlers to the events of individual elements,
-     so the buttons call the Python functions through JScript. -->
 <SCRIPT LANGUAGE="Python">
 # The global 'print' is window.print() here
 from builtins import print
@@ -12,6 +10,7 @@ Accum = 0.0	  # Previous number (operand) awaiting operation
 FlagNewNum = 1    # Flag to indicate a new number (operand) is being entered
 NullOp = lambda x,y: y
 PendingOp = NullOp# Pending operation waiting for completion of second operand
+numberButNames = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine']
 
 def NumPressed(Num):
 	print("NumPressed", Num)
@@ -25,6 +24,11 @@ def NumPressed(Num):
 		else:
 			ax.document.Keypad.ReadOut.Value= ax.document.Keypad.ReadOut.Value + str(Num)
 
+# Dynamically create handlers for all the decimal buttons.
+# (ie, this will dynamically create "One_OnClick()"... etc handlers
+for i in range(len(numberButNames)):
+	exec("def %s_OnClick():\tNumPressed(%d)\n" % (numberButNames[i],i))
+
 def Decimal_OnClick():
 	global curReadOut, FlagNewNum
 	curReadOut = ax.document.Keypad.ReadOut.Value
@@ -36,16 +40,7 @@ def Decimal_OnClick():
 			curReadOut = curReadOut + "."
 	ax.document.Keypad.ReadOut.Value = curReadOut
 
-Operations = {
-	"+": lambda x,y: x+y,
-	"-": lambda x,y: x-y,
-	"*": lambda x,y: x*y,
-	"/": lambda x,y: x/y,
-	"%": lambda x,y: x*y/100.0,
-	"=": lambda x,y: x,
-}
-
-def Operation(Op):
+def Operation(Op, fn):
 	global FlagNewNum, PendingOp, Accum
 	ReadOut = ax.document.Keypad.ReadOut.Value
 	print("Operation", Op, ReadOut, PendingOp, Accum)
@@ -56,7 +51,7 @@ def Operation(Op):
 		FlagNewNum = 1
 		Accum = PendingOp( Accum, float(ReadOut) )
 	ax.document.Keypad.ReadOut.Value = str(Accum)
-	PendingOp = Operations[Op]
+	PendingOp = fn
 
 def ClearEntry_OnClick():
 	# Remove current number and reset state
@@ -83,39 +78,39 @@ def Neg_OnClick():
 <TR>
  <TD COLSPAN=3 ALIGN=MIDDLE><INPUT NAME="ReadOut" TYPE="Text" SIZE=24 VALUE="0" WIDTH=100%></TD>
  <TD></TD>
- <TD><INPUT NAME="Clear" TYPE="Button" VALUE="  C  " OnClick="Clear_OnClick()" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="ClearEntry" TYPE="Button" VALUE="  CE " OnClick="ClearEntry_OnClick()" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Clear" TYPE="Button" VALUE="  C  " ></TD>
+ <TD><INPUT NAME="ClearEntry" TYPE="Button" VALUE="  CE " ></TD>
 </TR>
 <TR>
- <TD><INPUT NAME="Seven" TYPE="Button" VALUE="  7  " OnClick="NumPressed(7)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Eight" TYPE="Button" VALUE="  8  " OnClick="NumPressed(8)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Nine" TYPE="Button" VALUE="  9  " OnClick="NumPressed(9)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Seven" TYPE="Button" VALUE="  7  " ></TD>
+ <TD><INPUT NAME="Eight" TYPE="Button" VALUE="  8  " ></TD>
+ <TD><INPUT NAME="Nine" TYPE="Button" VALUE="  9  " ></TD>
  <TD></TD>
- <TD><INPUT NAME="Neg" TYPE="Button" VALUE=" +/- " OnClick="Neg_OnClick()" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Percent" TYPE="Button" VALUE="  % " OnClick="Operation('%')" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Neg" TYPE="Button" VALUE=" +/- " ></TD>
+ <TD><INPUT NAME="Percent" TYPE="Button" VALUE="  % " OnClick="Operation('%', lambda x,y: x*y/100.0)"></TD>
 </TR>
 
 <TR>
- <TD><INPUT NAME="Four" TYPE="Button" VALUE="  4  " OnClick="NumPressed(4)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Five" TYPE="Button" VALUE="  5  " OnClick="NumPressed(5)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Six" TYPE="Button" VALUE="  6  " OnClick="NumPressed(6)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Four" TYPE="Button" VALUE="  4  " ></TD>
+ <TD><INPUT NAME="Five" TYPE="Button" VALUE="  5  " ></TD>
+ <TD><INPUT NAME="Six" TYPE="Button" VALUE="  6  " ></TD>
  <TD></TD>
- <TD ALIGN=MIDDLE><INPUT NAME="Plus" TYPE="Button" VALUE="  +  " OnClick="Operation('+')" LANGUAGE="JScript"></TD>
- <TD ALIGN=MIDDLE><INPUT NAME="Minus" TYPE="Button" VALUE="   -   " OnClick="Operation('-')" LANGUAGE="JScript"></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Plus" TYPE="Button" VALUE="  +  " OnClick="Operation('+', lambda x,y: x+y)"></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Minus" TYPE="Button" VALUE="   -   " OnClick="Operation('-', lambda x,y: x-y)"></TD>
 </TR>
 <TR>
- <TD><INPUT NAME="One" TYPE="Button" VALUE="  1  " OnClick="NumPressed(1)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Two" TYPE="Button" VALUE="  2  " OnClick="NumPressed(2)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Three" TYPE="Button" VALUE="  3  " OnClick="NumPressed(3)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="One" TYPE="Button" VALUE="  1  " ></TD>
+ <TD><INPUT NAME="Two" TYPE="Button" VALUE="  2  " ></TD>
+ <TD><INPUT NAME="Three" TYPE="Button" VALUE="  3  " ></TD>
  <TD></TD>
- <TD ALIGN=MIDDLE><INPUT NAME="Multiply" TYPE="Button" VALUE="  *  " OnClick="Operation('*')" LANGUAGE="JScript"></TD>
- <TD ALIGN=MIDDLE><INPUT NAME="Divide" TYPE="Button" VALUE="   /   " OnClick="Operation('/')" LANGUAGE="JScript"></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Multiply" TYPE="Button" VALUE="  *  " OnClick="Operation('*', lambda x,y: x*y)" ></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Divide" TYPE="Button" VALUE="   /   " OnClick="Operation('/', lambda x,y: x/y)" ></TD>
 </TR>
 <TR>
- <TD><INPUT NAME="Zero" TYPE="Button" VALUE="  0  " OnClick="NumPressed(0)" LANGUAGE="JScript"></TD>
- <TD><INPUT NAME="Decimal" TYPE="Button" VALUE="   .  " OnClick="Decimal_OnClick()" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Zero" TYPE="Button" VALUE="  0  " ></TD>
+ <TD><INPUT NAME="Decimal" TYPE="Button" VALUE="   .  " ></TD>
  <TD COLSPAN=3></TD>
- <TD><INPUT NAME="Equals" TYPE="Button" VALUE="  =  " OnClick="Operation('=')" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Equals" TYPE="Button" VALUE="  =  " OnClick="Operation('=', lambda x,y: x)"></TD>
 </TR></TABLE></TABLE></B>
 </FORM>
 </FONT></BODY></HTML>
