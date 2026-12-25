@@ -160,22 +160,22 @@ SORT_KOREAN_UNICODE = 1
 SORT_GERMAN_PHONE_BOOK = 1
 
 
-def PRIMARYLANGID(lgid):
+def PRIMARYLANGID(lgid) -> int:
     return (lgid) & 1023
 
 
-def SUBLANGID(lgid):
+def SUBLANGID(lgid) -> int:
     return (lgid) >> 10
 
 
 NLS_VALID_LOCALE_MASK = 1048575
 
 
-def LANGIDFROMLCID(lcid):
+def LANGIDFROMLCID(lcid) -> int:
     return lcid
 
 
-def SORTIDFROMLCID(lcid):
+def SORTIDFROMLCID(lcid) -> int:
     return ((lcid) & NLS_VALID_LOCALE_MASK) >> 16
 
 
@@ -761,23 +761,23 @@ N_BTSHFT = 4
 N_TSHIFT = 2
 
 
-def BTYPE(x):
+def BTYPE(x) -> int:
     return (x) & N_BTMASK
 
 
-def ISPTR(x):
+def ISPTR(x) -> int:
     return ((x) & N_TMASK) == (IMAGE_SYM_DTYPE_POINTER << N_BTSHFT)
 
 
-def ISFCN(x):
+def ISFCN(x) -> int:
     return ((x) & N_TMASK) == (IMAGE_SYM_DTYPE_FUNCTION << N_BTSHFT)
 
 
-def ISARY(x):
+def ISARY(x) -> int:
     return ((x) & N_TMASK) == (IMAGE_SYM_DTYPE_ARRAY << N_BTSHFT)
 
 
-def INCREF(x):
+def INCREF(x) -> int:
     return (
         (((x) & ~N_BTMASK) << N_TSHIFT)
         | (IMAGE_SYM_DTYPE_POINTER << N_BTSHFT)
@@ -785,7 +785,7 @@ def INCREF(x):
     )
 
 
-def DECREF(x):
+def DECREF(x) -> int:
     return (((x) >> N_TSHIFT) & ~N_BTMASK) | ((x) & N_BTMASK)
 
 
@@ -905,11 +905,11 @@ IMAGE_SIZEOF_ARCHIVE_MEMBER_HDR = 60
 IMAGE_ORDINAL_FLAG = -2147483648
 
 
-def IMAGE_SNAP_BY_ORDINAL(Ordinal):
+def IMAGE_SNAP_BY_ORDINAL(Ordinal) -> int:
     return (Ordinal & IMAGE_ORDINAL_FLAG) != 0
 
 
-def IMAGE_ORDINAL(Ordinal):
+def IMAGE_ORDINAL(Ordinal) -> int:
     return Ordinal & 65535
 
 

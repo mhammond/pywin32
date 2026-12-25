@@ -1543,9 +1543,9 @@ FSB_ENCARTA_MODE = 1
 FSB_REGULAR_MODE = 0
 
 
-def INDEXTOOVERLAYMASK(i):
+def INDEXTOOVERLAYMASK(i) -> int:
     return i << 8
 
 
-def INDEXTOSTATEIMAGEMASK(i):
+def INDEXTOSTATEIMAGEMASK(i) -> int:
     return i << 12

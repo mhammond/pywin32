@@ -3,7 +3,7 @@ ISSP_LEVEL = 32
 ISSP_MODE = 1
 
 
-def SEC_SUCCESS(Status):
+def SEC_SUCCESS(Status) -> int:
     return (Status) >= 0
 
 

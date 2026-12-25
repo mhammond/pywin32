@@ -353,7 +353,7 @@ class MainWindow:
                 hbmpItem,
             ) = UnpackMENUITEMINFO(buf)
 
-            if fState & win32con.MF_CHECKED != check_flags:
+            if fState is None or (fState & win32con.MF_CHECKED != check_flags):
                 raise RuntimeError("The new item didn't get the new checked state!")
         else:
             print("OnCommand for ID", id)

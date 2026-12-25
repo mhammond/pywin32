@@ -181,7 +181,7 @@ del UCHAR, WORD, DWORD, USHORT, ULONG
 NCB = win32wnet.NCB
 
 
-def Netbios(ncb):
+def Netbios(ncb: NCB) -> int:  # type: ignore[valid-type] # mypy sees as Any
     ob = ncb.Buffer
     is_ours = hasattr(ob, "_pack")
     if is_ours:
@@ -221,7 +221,7 @@ class NCBStruct:
         for (format, name), val in zip(self._items, items):
             self.__dict__[name] = val
 
-    def __setattr__(self, attr, val):
+    def __setattr__(self, attr, val) -> None:
         if attr not in self.__dict__ and attr[0] != "_":
             for format, attr_name in self._items:
                 if attr == attr_name:
@@ -231,35 +231,35 @@ class NCBStruct:
         self.__dict__[attr] = val
 
 
-def ADAPTER_STATUS():
+def ADAPTER_STATUS() -> NCBStruct:
     return NCBStruct(ADAPTER_STATUS_ITEMS)
 
 
-def NAME_BUFFER():
+def NAME_BUFFER() -> NCBStruct:
     return NCBStruct(NAME_BUFFER_ITEMS)
 
 
-def SESSION_HEADER():
+def SESSION_HEADER() -> NCBStruct:
     return NCBStruct(SESSION_HEADER_ITEMS)
 
 
-def SESSION_BUFFER():
+def SESSION_BUFFER() -> NCBStruct:
     return NCBStruct(SESSION_BUFFER_ITEMS)
 
 
-def LANA_ENUM():
+def LANA_ENUM() -> NCBStruct:
     return NCBStruct(LANA_ENUM_ITEMS)
 
 
-def FIND_NAME_HEADER():
+def FIND_NAME_HEADER() -> NCBStruct:
     return NCBStruct(FIND_NAME_HEADER_ITEMS)
 
 
-def FIND_NAME_BUFFER():
+def FIND_NAME_BUFFER() -> NCBStruct:
     return NCBStruct(FIND_NAME_BUFFER_ITEMS)
 
 
-def ACTION_HEADER():
+def ACTION_HEADER() -> NCBStruct:
     return NCBStruct(ACTION_HEADER_ITEMS)
 
 
@@ -272,14 +272,14 @@ if __name__ == "__main__":
     ncb.Buffer = la_enum
     rc = Netbios(ncb)
     if rc != 0:
-        raise RuntimeError("Unexpected result %d" % (rc,))
+        raise RuntimeError(f"Unexpected result {rc}")
     for i in range(la_enum.length):
         ncb.Reset()
         ncb.Command = NCBRESET
         ncb.Lana_num = la_enum.lana[i]
         rc = Netbios(ncb)
         if rc != 0:
-            raise RuntimeError("Unexpected result %d" % (rc,))
+            raise RuntimeError(f"Unexpected result {rc}")
         ncb.Reset()
         ncb.Command = NCBASTAT
         ncb.Lana_num = la_enum.lana[i]

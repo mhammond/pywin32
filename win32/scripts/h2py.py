@@ -7,6 +7,7 @@ Changes since vendored version:
 - Rename `p_hex` to `p_signed_hex` and improve to include lowercase l
 - Fixed `pytify` to remove leftover L after numbers and actually compute negative hexadecimal constants
 - Added `p_int_cast` and `p_literal_constant`
+- Annotate the return type of functions generated from macros as `int`
 
 ---
 
@@ -42,7 +43,7 @@ import sys
 p_define = re.compile(r"^[\t ]*#[\t ]*define[\t ]+([a-zA-Z0-9_]+)[\t ]+")
 
 p_macro = re.compile(
-    r"^[\t ]*#[\t ]*define[\t ]+" r"([a-zA-Z0-9_]+)\(([_a-zA-Z][_a-zA-Z0-9]*)\)[\t ]+"
+    r"^[\t ]*#[\t ]*define[\t ]+([a-zA-Z0-9_]+)\(([_a-zA-Z][_a-zA-Z0-9]*)\)[\t ]+"
 )
 
 p_include = re.compile(r"^[\t ]*#[\t ]*include[\t ]+<([^>\n]+)>")
@@ -159,11 +160,13 @@ def process(fp, outfp, env={}):
             macro, arg = match.group(1, 2)
             body = line[match.end() :]
             body = pytify(body)
-            stmt = "def %s(%s): return %s\n" % (macro, arg, body)
+            # Return type `int` is a hacky guess, but works in all our cases,
+            # including `bool` returns which are a subtypes of int
+            stmt = f"def {macro}({arg}) -> int: return {body}\n"
             try:
                 exec(stmt, env)
             except:
-                sys.stderr.write("Skipping: %s" % stmt)
+                sys.stderr.write(f"Skipping: {stmt}")
             else:
                 outfp.write(stmt)
         match = p_include.match(line)

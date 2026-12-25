@@ -10,7 +10,7 @@ def __HRESULT_FROM_WIN32(x: int) -> int:
     return x if x <= 0 else ((x & 0x0000FFFF) | (FACILITY_WIN32 << 16) | -2147483648)
 
 
-def __HRESULT_FROM_SETUPAPI(x: int):
+def __HRESULT_FROM_SETUPAPI(x: int) -> int:
     APPLICATION_ERROR_MASK = 0x20000000  # From winnt.h
     ERROR_SEVERITY_ERROR = -1073741824  # From winnt.h
     return (
@@ -3408,54 +3408,54 @@ SEVERITY_SUCCESS = 0
 SEVERITY_ERROR = 1
 
 
-def SUCCEEDED(hr):
+def SUCCEEDED(hr) -> int:
     return (hr) >= 0
 
 
-def FAILED(hr):
+def FAILED(hr) -> int:
     return (hr) < 0
 
 
-def HRESULT_CODE(hr):
+def HRESULT_CODE(hr) -> int:
     return (hr) & 0xFFFF
 
 
-def SCODE_CODE(sc):
+def SCODE_CODE(sc) -> int:
     return (sc) & 0xFFFF
 
 
-def HRESULT_FACILITY(hr):
+def HRESULT_FACILITY(hr) -> int:
     return ((hr) >> 16) & 0x1FFF
 
 
-def SCODE_FACILITY(sc):
+def SCODE_FACILITY(sc) -> int:
     return ((sc) >> 16) & 0x1FFF
 
 
-def HRESULT_SEVERITY(hr):
+def HRESULT_SEVERITY(hr) -> int:
     return ((hr) >> 31) & 0x1
 
 
-def SCODE_SEVERITY(sc):
+def SCODE_SEVERITY(sc) -> int:
     return ((sc) >> 31) & 0x1
 
 
 FACILITY_NT_BIT = 0x10000000
 
 
-def HRESULT_FROM_WIN32(x):
+def HRESULT_FROM_WIN32(x) -> int:
     return __HRESULT_FROM_WIN32(x)
 
 
-def HRESULT_FROM_NT(x):
+def HRESULT_FROM_NT(x) -> int:
     return (x) | FACILITY_NT_BIT
 
 
-def GetScode(hr):
+def GetScode(hr) -> int:
     return hr
 
 
-def ResultFromScode(sc):
+def ResultFromScode(sc) -> int:
     return sc
 
 
@@ -4545,7 +4545,7 @@ CERT_E_INVALID_POLICY = -2146762477
 CERT_E_INVALID_NAME = -2146762476
 
 
-def HRESULT_FROM_SETUPAPI(x):
+def HRESULT_FROM_SETUPAPI(x) -> int:
     return __HRESULT_FROM_SETUPAPI(x)
 
 
@@ -4881,7 +4881,7 @@ WER_E_INSUFFICIENT_CONSENT = -2145681402
 WER_E_TOO_HEAVY = -2145681401
 
 
-def FILTER_HRESULT_FROM_FLT_NTSTATUS(x):
+def FILTER_HRESULT_FROM_FLT_NTSTATUS(x) -> int:
     assert (x & 0xFFF0000) == 0x001C0000
     return ((x) & (-2147418113)) | (FACILITY_USERMODE_FILTER_MANAGER << 16)
 

@@ -14,19 +14,25 @@ functions directly.
 
 # Based on Roger Upole's sspi demos.
 # $Id$
+from typing import TYPE_CHECKING
+
 import sspicon
 import win32security
+
+if TYPE_CHECKING:
+    from _typeshed import MaybeNone
 
 error = win32security.error  # Re-exported alias
 
 
 class _BaseAuth:
-    def __init__(self):
+    def __init__(self) -> None:
         self.reset()
 
     def reset(self):
         """Reset everything to an unauthorized state"""
-        self.ctxt: win32security.PyCtxtHandleType | None = None
+        self.ctxt: win32security.PyCtxtHandleType | MaybeNone = None
+        """`None` until `authorize` is first called"""
         self.authenticated = False
         self.initiator_name = None
         self.service_name = None
@@ -122,7 +128,7 @@ class _BaseAuth:
         r = buffer[1].Buffer
         return r, not (pfQOP == sspicon.SECQOP_WRAP_NO_ENCRYPT)
 
-    def wrap(self, msg, encrypt=False):
+    def wrap(self, msg, encrypt: bool = False):
         """
         GSSAPI's wrap with SSPI.
         https://learn.microsoft.com/en-us/windows/win32/secauthn/sspi-kerberos-interoperability-with-gssapi
@@ -131,7 +137,6 @@ class _BaseAuth:
 
         Wrap a message to be sent to the other side. Encrypted if encrypt is True.
         """
-
         size_info = self.ctxt.QueryContextAttributes(sspicon.SECPKG_ATTR_SIZES)
         trailer_size = size_info["SecurityTrailer"]
         block_size = size_info["BlockSize"]
@@ -184,7 +189,7 @@ class ClientAuth(_BaseAuth):
         targetspn=None,  # Target security context provider name.
         scflags=None,  # security context flags
         datarep=sspicon.SECURITY_NETWORK_DREP,
-    ):
+    ) -> None:
         if scflags is None:
             scflags = (
                 sspicon.ISC_REQ_INTEGRITY
@@ -208,7 +213,7 @@ class ClientAuth(_BaseAuth):
         )
         _BaseAuth.__init__(self)
 
-    def authorize(self, sec_buffer_in):
+    def authorize(self, sec_buffer_in) -> tuple[int, win32security.PySecBufferDescType]:
         """Perform *one* step of the client authentication process. Pass None for the first round"""
         if sec_buffer_in is not None and not isinstance(
             sec_buffer_in, win32security.PySecBufferDescType
@@ -260,7 +265,7 @@ class ServerAuth(_BaseAuth):
 
     def __init__(
         self, pkg_name, spn=None, scflags=None, datarep=sspicon.SECURITY_NETWORK_DREP
-    ):
+    ) -> None:
         self.spn = spn
         self.datarep = datarep
 
@@ -285,7 +290,7 @@ class ServerAuth(_BaseAuth):
         )
         _BaseAuth.__init__(self)
 
-    def authorize(self, sec_buffer_in):
+    def authorize(self, sec_buffer_in) -> tuple[int, win32security.PySecBufferDescType]:
         """Perform *one* step of the server authentication process."""
         if sec_buffer_in is not None and not isinstance(
             sec_buffer_in, win32security.PySecBufferDescType
@@ -375,13 +380,13 @@ if __name__ == "__main__":
     while not sspiclient.authenticated or (sec_buffer and len(sec_buffer[0].Buffer)):
         client_step += 1
         err, sec_buffer = sspiclient.authorize(sec_buffer)
-        print("Client step %s" % client_step)
+        print(f"Client step {client_step}")
         if sspiserver.authenticated and len(sec_buffer[0].Buffer) == 0:
             break
 
         server_step += 1
         err, sec_buffer = sspiserver.authorize(sec_buffer)
-        print("Server step %s" % server_step)
+        print(f"Server step {server_step}")
 
     # Authentication process is finished.
     print("Initiator name from the service side:", sspiserver.initiator_name)
