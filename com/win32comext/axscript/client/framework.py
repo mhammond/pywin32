@@ -705,6 +705,9 @@ class COMScript:
             startingLineNumber,
             flags,
         )
+        # Never called: IID_IActiveScriptParseProcedure is left out of _com_interfaces_,
+        # because hosts would then send all event code here instead of to AddScriptlet,
+        # without saying which event it is for.
         return None
 
     #
@@ -899,6 +902,9 @@ class COMScript:
         if optionsMask & enabledOptions == 0:
             return
 
+        # Unsupported options are deliberately ignored instead of raising: some hosts
+        # refuse to initialize the engine otherwise. GetInterfaceSafetyOptions only
+        # ever reports the supported ones.
         if iid in [
             pythoncom.IID_IPersist,
             pythoncom.IID_IPersistStream,
