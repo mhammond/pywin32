@@ -1,0 +1,38 @@
+<html><head><meta charset="utf-8"><script language="JScript">
+// testAXScript.py tells us where to log.
+var path = new ActiveXObject("WScript.Shell").Environment("Process")("PYWIN32_TEST_LOG");
+var file = new ActiveXObject("Scripting.FileSystemObject").CreateTextFile(path);
+file.WriteLine("started");
+file.Close();
+</script><script language="Python">
+import io
+import os
+
+def log(text):
+    with io.open(os.environ["PYWIN32_TEST_LOG"], "a", encoding="utf-8") as f:
+        f.write(str(text) + "\n")
+
+def Named_OnClick():
+    log("named")
+
+def InForm_OnClick():
+    log("form named")
+
+def run():
+    try:
+        for name in "Named", "InForm", "Inline", "ScriptFor", "Cancelled":
+            document.getElementById(name).click()
+        # Only the handler which returned False prevented the default action.
+        log(document.getElementById("Inline").checked and not document.getElementById("Cancelled").checked)
+    finally:
+        window.close()
+</script></head><body language="Python" onload="run()">
+<button id="Named"></button>
+<form name="Form"><input type="button" name="InForm" id="InForm"></form>
+<input type="checkbox" id="Inline" language="Python" onclick="log('inline')">
+<button id="ScriptFor"></button>
+<script for="ScriptFor" event="onclick" language="Python">
+    log("script for")
+</script>
+<input type="checkbox" id="Cancelled" language="Python" onclick="log('cancelled'); return False">
+</body></html>

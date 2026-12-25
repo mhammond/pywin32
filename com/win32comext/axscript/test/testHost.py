@@ -1,9 +1,10 @@
+import ctypes
 import sys
 import unittest
+from ctypes import wintypes
 
 import pythoncom
 import pywintypes
-import win32com.server.policy
 import win32com.test.util
 from win32com.axscript import axscript
 from win32com.axscript.server import axsite
@@ -158,6 +159,69 @@ def _CheckEngineState(engine, name, state):
         )
 
 
+DISPID_THIS = -613
+
+
+class VARIANT(ctypes.Structure):
+    # Only what an integer needs, padded to the size of 2 pointers.
+    _fields_ = [
+        ("vt", wintypes.WORD),
+        ("reserved", wintypes.WORD * 3),
+        ("lVal", wintypes.LONG),
+        ("padding", ctypes.c_byte * (2 * ctypes.sizeof(ctypes.c_void_p) - 4)),
+    ]
+
+
+class DISPPARAMS(ctypes.Structure):
+    _fields_ = [
+        ("rgvarg", ctypes.POINTER(VARIANT)),
+        ("rgdispidNamedArgs", ctypes.POINTER(wintypes.LONG)),
+        ("cArgs", wintypes.UINT),
+        ("cNamedArgs", wintypes.UINT),
+    ]
+
+
+def InvokeWithThis(dispatch, arg):
+    """Call the default method like MSHTML does, which PyIDispatch.Invoke can't:
+    with the object an event fired on as an additional, named, argument.
+    """
+    address = int(repr(dispatch).rpartition(" ")[2].rstrip(">"), 16)
+    vtable = ctypes.cast(
+        ctypes.c_void_p.from_address(address).value, ctypes.POINTER(ctypes.c_void_p)
+    )
+    Invoke = ctypes.WINFUNCTYPE(
+        ctypes.c_long,
+        ctypes.c_void_p,
+        wintypes.LONG,
+        ctypes.c_void_p,
+        wintypes.DWORD,
+        wintypes.WORD,
+        ctypes.POINTER(DISPPARAMS),
+        ctypes.POINTER(VARIANT),
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    )(vtable[6])
+    # Named arguments come first
+    args = (VARIANT * 2)(
+        VARIANT(vt=pythoncom.VT_I4, lVal=-1), VARIANT(vt=pythoncom.VT_I4, lVal=arg)
+    )
+    params = DISPPARAMS(args, (wintypes.LONG * 1)(DISPID_THIS), 2, 1)
+    result = VARIANT()
+    iid_null = (ctypes.c_byte * 16)()
+    hresult = Invoke(
+        address,
+        pythoncom.DISPID_VALUE,
+        iid_null,
+        0,
+        pythoncom.DISPATCH_METHOD,
+        params,
+        result,
+        None,
+        None,
+    )
+    return hresult, result.lVal
+
+
 class EngineTester(win32com.test.util.TestCase):
     def _TestEngine(self, engineName, code, expected_exc=None):
         echoer = Test()
@@ -258,6 +322,10 @@ class EngineTester(win32com.test.util.TestCase):
             self.assertEqual(call(code, "b", 2), 3)
             self.assertEqual(echoer.last, "2")
             self.assertIsNone(call("", ""))
+            handler = parser.ParseProcedureText(
+                "return a + 1", "a", "", "", None, "", 0, 1, 0
+            )
+            self.assertEqual(InvokeWithThis(handler, 2), (0, 3))
             # Errors are reported to the site, with the right line.
             for code in "\nbad code", "\n1 / 0":
                 site.exception_seen = None
