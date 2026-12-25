@@ -51,18 +51,8 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
             except OSError:
                 # no CLSID or InProcServer32 - not registered
                 break
-            ok_files = [
-                Path(pythoncom.__file__).name,
-                "pythoncomloader%d%d.dll"
-                % (sys.version_info.major, sys.version_info.minor),
-            ]
-            if Path(dll).name not in ok_files:
-                why_not = (
-                    "{!r} is registered against a different Python version ({})".format(
-                        progid,
-                        dll,
-                    )
-                )
+            if Path(dll).name != Path(pythoncom.__file__).name:
+                why_not = f"{progid!r} is registered against a different Python version ({dll})"
                 break
         else:
             # print(f"Skipping registration of '{filename}' - already registered")
