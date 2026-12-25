@@ -1,9 +1,10 @@
 # Test AXScripting the best we can in an automated fashion...
 import os
+import subprocess
 import sys
+import tempfile
 
 import win32api
-import win32com.axscript
 import win32com.axscript.client
 import win32com.test.util
 
@@ -38,6 +39,23 @@ class AXScript(win32com.test.util.TestCase):
         if verbose:
             print("Testing Windows Scripting host with Python script")
         win32com.test.util.ExecuteShellCommand(cmd, self)
+
+    def testHTMLEvents(self):
+        """Every way to handle the events of an HTML element, in an HTML Application"""
+        file = os.path.join(os.path.dirname(__file__), "testHTMLEvents.hta")
+        with tempfile.TemporaryDirectory() as directory:
+            log = os.path.join(directory, "log.txt")
+            env = {**os.environ, "PYWIN32_TEST_LOG": log}
+            # In development mode, Python can't start in a process without a stderr.
+            env.pop("PYTHONDEVMODE", None)
+            subprocess.run(
+                ["mshta.exe", os.path.abspath(file)], env=env, timeout=60, check=True
+            )
+            with open(log, encoding="utf-8") as f:
+                got = f.read().splitlines()
+        self.assertEqual(
+            got, ["named", "form named", "inline", "script for", "cancelled", "True"]
+        )
 
 
 if __name__ == "__main__":

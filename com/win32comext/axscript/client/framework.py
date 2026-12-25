@@ -264,12 +264,17 @@ class EventSink:
                 numTypeInfos = 0
         # Create an event handler for the item.
         for item in range(numTypeInfos):
-            if isMulti:
-                typeinfo, flags = mainTypeInfo.GetInfoOfIndex(
-                    item, axscript.MULTICLASSINFO_GETTYPEINFO
-                )
-            else:
-                typeinfo = mainTypeInfo.GetClassInfo()
+            try:
+                if isMulti:
+                    typeinfo, flags = mainTypeInfo.GetInfoOfIndex(
+                        item, axscript.MULTICLASSINFO_GETTYPEINFO
+                    )
+                else:
+                    typeinfo = mainTypeInfo.GetClassInfo()
+            except pythoncom.com_error:
+                # eg, TYPE_E_LIBNOTREGISTERED for a <FORM> in MSHTML.
+                # We can't know its events, but the item itself is still usable.
+                continue
             sourceType = self.GetSourceTypeInfo(typeinfo)
             cFuncs = 0
             if sourceType:
@@ -477,9 +482,12 @@ class ScriptItem:
         except pythoncom.com_error:
             return
         for item in range(numTypeInfos):
-            typeinfo, flags = multiTypeInfo.GetInfoOfIndex(
-                item, axscript.MULTICLASSINFO_GETTYPEINFO
-            )
+            try:
+                typeinfo, flags = multiTypeInfo.GetInfoOfIndex(
+                    item, axscript.MULTICLASSINFO_GETTYPEINFO
+                )
+            except pythoncom.com_error:
+                continue  # See EventSink.BuildEvents
             defaultType = self.GetDefaultSourceTypeInfo(typeinfo)
             index = 0
             while 1:
@@ -527,18 +535,6 @@ class ScriptItem:
                             subObj = self.GetCreateSubItem(
                                 self, name, result, axscript.SCRIPTITEM_ISVISIBLE
                             )
-                            # print(
-                            #     "subobj",
-                            #     name,
-                            #     "flags are",
-                            #     subObj.flags,
-                            #     "mydisp=",
-                            #     self.dispatch,
-                            #     "result disp=",
-                            #     result,
-                            #     "compare=",
-                            #     self.dispatch == result,
-                            # )
                             subObj.BuildEvents()
                             subObj.Register()
                     except pythoncom.com_error:
@@ -622,7 +618,7 @@ class COMScript:
         axscript.IID_IActiveScript,
         axscript.IID_IActiveScriptParse,
         axscript.IID_IObjectSafety,
-    ]  # , axscript.IID_IActiveScriptParseProcedure]
+    ]
 
     def __init__(self):
         # Make sure we can print/trace without an exception!
@@ -715,28 +711,12 @@ class COMScript:
         startingLineNumber,
         flags,
     ):
-        trace(
-            "ParseProcedureText",
-            code,
-            formalParams,
-            procName,
-            itemName,
-            unkContext,
-            delimiter,
-            contextCookie,
-            startingLineNumber,
-            flags,
+        # Only called for engines which add IID_IActiveScriptParseProcedure to
+        # _com_interfaces_. Hosts then send all event code here instead of to
+        # AddScriptlet, and connect the object we return to the event themselves.
+        return self.DoParseProcedureText(
+            code, formalParams, procName, contextCookie, startingLineNumber, flags
         )
-        # NOTE - this is never called, as we have disabled this interface.
-        # Problem is, once enabled all even code comes via here, rather than AddScriptlet.
-        # However, the "procName" is always an empty string - ie, itemName is the object whose event we are handling,
-        # but no idea what the specific event is!?
-        # Problem is disabling this block is that AddScriptlet is _not_ passed
-        # <SCRIPT for="whatever" event="onClick" language="Python">
-        # (but even for those blocks, the "onClick" information is still missing!?!?!?)
-
-        # 		self.DoAddScriptlet(None, code, itemName, subItemName, eventName, delimiter,sourceContextCookie, startLineNumber)
-        return None
 
     #
     # IActiveScript
@@ -925,21 +905,14 @@ class COMScript:
     #
     # IObjectSafety
 
-    # Note that IE seems to insist we say we support all the flags, even tho
-    # we don't accept them all.  If unknown flags come in, they are ignored, and never
-    # reflected in GetInterfaceSafetyOptions and the QIs obviously fail, but still IE
-    # allows our engine to initialize.
     def SetInterfaceSafetyOptions(self, iid, optionsMask, enabledOptions):
-        # 		trace ("SetInterfaceSafetyOptions", iid, optionsMask, enabledOptions)
+        # trace("SetInterfaceSafetyOptions", iid, optionsMask, enabledOptions)
         if optionsMask & enabledOptions == 0:
             return
 
-        # See comments above.
-        # 		if (optionsMask & enabledOptions & \
-        # 			~(axscript.INTERFACESAFE_FOR_UNTRUSTED_DATA | axscript.INTERFACESAFE_FOR_UNTRUSTED_CALLER)):
-        # 			# request for options we don't understand
-        # 			RaiseAssert(scode=winerror.E_FAIL, desc="Unknown safety options")
-
+        # Unsupported options are deliberately ignored instead of raising: Internet Explorer
+        # refused to initialize the engine otherwise. GetInterfaceSafetyOptions only
+        # ever reports the supported ones.
         if iid in [
             pythoncom.IID_IPersist,
             pythoncom.IID_IPersistStream,

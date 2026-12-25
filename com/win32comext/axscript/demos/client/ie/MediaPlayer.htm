@@ -1,0 +1,84 @@
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5">
+<TITLE>Python Script sample:  Windows Media Player control</TITLE></HEAD>
+<BODY>
+
+<H1>Windows Media Player control</H1>
+
+<P>This sample shows how to script an ActiveX control from Python: it sets the
+properties of the control, calls its methods, and responds to its events.
+Windows Media Player must be installed.
+
+<P>
+<OBJECT ID="Player" CLASSID="CLSID:6BF52A52-394A-11D3-B153-00C04F79FAA6" WIDTH=400 HEIGHT=200>
+	<PARAM NAME="autoStart" VALUE="false">
+	<PARAM NAME="uiMode" VALUE="full">
+</OBJECT>
+
+<P>File: <INPUT TYPE="Text" ID="FileName" SIZE=50>
+<INPUT TYPE="Button" ID="OpenButton" VALUE="Open">
+
+<P>
+<INPUT TYPE="Button" ID="PlayButton" VALUE="Play">
+<INPUT TYPE="Button" ID="PauseButton" VALUE="Pause">
+<INPUT TYPE="Button" ID="StopButton" VALUE="Stop">
+<INPUT TYPE="Button" ID="QuieterButton" VALUE="Quieter">
+<INPUT TYPE="Button" ID="LouderButton" VALUE="Louder">
+<INPUT TYPE="Checkbox" ID="MuteBox">Mute
+<INPUT TYPE="Checkbox" ID="ControlsBox" CHECKED>Show the player's own controls
+
+<P>Version: <SPAN ID="Version"></SPAN>
+<BR>State: <SPAN ID="State"></SPAN>
+<BR>Volume: <SPAN ID="Volume"></SPAN>
+
+<SCRIPT LANGUAGE="Python">
+import os
+
+# The WMPPlayState enumeration
+play_states = [
+	"Undefined", "Stopped", "Paused", "Playing", "Scan forward", "Scan reverse",
+	"Buffering", "Waiting", "Media ended", "Transitioning", "Ready", "Reconnecting",
+]
+
+def Player_PlayStateChange(state):
+	window.State.innerText = play_states[state]
+
+def OpenButton_OnClick():
+	window.Player.URL = window.FileName.value
+
+def PlayButton_OnClick():
+	window.Player.controls.play()
+
+def PauseButton_OnClick():
+	window.Player.controls.pause()
+
+def StopButton_OnClick():
+	window.Player.controls.stop()
+
+def ChangeVolume(change):
+	settings = window.Player.settings
+	settings.volume = max(0, min(100, settings.volume + change))
+	window.Volume.innerText = str(settings.volume)
+
+def QuieterButton_OnClick():
+	ChangeVolume(-10)
+
+def LouderButton_OnClick():
+	ChangeVolume(10)
+
+def MuteBox_OnClick():
+	window.Player.settings.mute = window.MuteBox.checked
+
+def ControlsBox_OnClick():
+	window.Player.uiMode = "full" if window.ControlsBox.checked else "none"
+
+def Window_OnLoad():
+	window.Version.innerText = window.Player.versionInfo
+	window.FileName.value = os.path.join(os.environ["SystemRoot"], "Media", "Alarm01.wav")
+	ChangeVolume(0)
+	OpenButton_OnClick()
+</SCRIPT>
+
+</BODY>
+</HTML>

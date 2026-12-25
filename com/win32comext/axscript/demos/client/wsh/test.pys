@@ -1,9 +1,6 @@
 # Testall - test core AX support.
 
-# Test "Restricted Execution" (ie, IObjectSafety).
-# This will fail if in a "restricted execution" environment, but
-# will silently do nothing of not restricted.  This same line in an MSIE
-# script would cause an exception.
+# Test that scripts can import extension modules.
 print("Importing win32api...")
 import win32api  # noqa: F401
 
