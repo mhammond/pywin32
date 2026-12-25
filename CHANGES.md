@@ -32,6 +32,15 @@ Coming in build 313, as yet unreleased
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
+### isapi
+
+* Fixed `isapi.install.HandleCommandLine` raising `UnboundLocalError` when given an `opt_parser` that has its own usage text, which includes a plain `OptionParser()` ([@Avasam][Avasam])
+* Fixed `SimpleExtension` and `SimpleFilter` subclasses without a docstring failing to load. Their description is now empty ([@Avasam][Avasam])
+* Fixed `isapi.install.CheckLoaderModule` logging `bytes` paths as `b'...'` ([@Avasam][Avasam])
+* Fixed a build 312 regression where `isapi.install.HandleCommandLine` raised `TypeError` for `custom_arg_handlers` mappings that don't support `dict | other` ([@Avasam][Avasam])
+* Fixed a build 312 regression where `isapi.install.GetLoaderModuleName` kept the "w" suffix of frozen executables. `foow.exe` uses `foo.dll` again, like `foo.exe` ([@Avasam][Avasam])
+* Removed leftover Python 2 support for `bytes` server names in `isapi.install` (from when `sys.argv` was `bytes`). `Server` must be a `str` ([@Avasam][Avasam])
+
 ### pywin32
 
 * Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])

@@ -10,12 +10,16 @@ import shutil
 import stat
 import sys
 import traceback
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
 import pythoncom
 import win32api
 import winerror
 from win32com.client import GetObject
+
+if TYPE_CHECKING:
+    from optparse import OptionParser, Values
 
 _APP_INPROC = 0
 _APP_OUTPROC = 1
@@ -217,18 +221,13 @@ def LoadWebServer(path):
     return server
 
 
-def FindWebServer(options, server_desc):
+def FindWebServer(options: Values, server_desc: str | None):
     """
     Legacy function to allow options to define a .server property
     to override the other parameter.  Use GetWebServer instead.
     """
     # options takes precedence
     server_desc = options.server or server_desc
-    # make sure server_desc is unicode (could be mbcs if passed in
-    #  sys.argv).
-    if server_desc and not isinstance(server_desc, str):
-        server_desc = server_desc.decode("mbcs")
-
     # get the server (if server_desc is None, the default site is acquired)
     server = GetWebServer(server_desc)
     return server.adsPath
@@ -502,7 +501,10 @@ def DeleteExtensionFileRecords(params, options):
             deleted[filter_def.Path] = True
 
 
-def CheckLoaderModule(dll_name):
+def CheckLoaderModule(
+    dll_name: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+) -> None:
+    dll_name = os.fsdecode(dll_name)
     suffix = "_d" if "_d.pyd" in importlib.machinery.EXTENSION_SUFFIXES else ""
     template = os.path.join(this_dir, "PyISAPI_loader" + suffix + ".dll")
     if not os.path.isfile(template):
@@ -626,7 +628,7 @@ def _PatchParamsModule(params, dll_name, file_must_exist=True):
                 sm.Module = dll_name
 
 
-def GetLoaderModuleName(mod_name: str, check_module=None):
+def GetLoaderModuleName(mod_name: str, check_module: bool | None = None) -> str:
     # find the name of the DLL hosting us.
     # By default, this is "_{module_base_name}.dll"
     if hasattr(sys, "frozen"):
@@ -635,7 +637,7 @@ def GetLoaderModuleName(mod_name: str, check_module=None):
         base, ext = os.path.splitext(mod_name)
         path, base = os.path.split(base)
         # handle the common case of 'foo.exe'/'foow.exe'
-        base.removesuffix("w")
+        base = base.removesuffix("w")
         # For py2exe, we have '_foo.dll' as the standard pyisapi loader - but
         # 'foo.dll' is what we use (it just delegates).
         # So no leading '_' on the installed name.
@@ -714,13 +716,13 @@ def MergeStandardOptions(options, params):
 #   The function is called with (options, log_fn, arg).  The function's
 #   docstring is used in the usage output.
 def HandleCommandLine(
-    params,
-    argv=None,
-    conf_module_name=None,
-    default_arg="install",
-    opt_parser=None,
-    custom_arg_handlers={},
-):
+    params: ISAPIParameters,
+    argv: list[str] | None = None,
+    conf_module_name: str | None = None,
+    default_arg: str = "install",
+    opt_parser: OptionParser | None = None,
+    custom_arg_handlers: Mapping[str, Callable[..., object]] = {},
+) -> None:
     """Perform installation or removal of an ISAPI filter or extension.
 
     This module handles standard command-line options and configuration
@@ -757,9 +759,12 @@ def HandleCommandLine(
         # own options all setup.
         parser = opt_parser
 
+    all_handlers: dict[str, Callable[..., object]] = {
+        **standard_arguments,
+        **custom_arg_handlers,
+    }
     # build a usage string if we don't have one.
     if not parser.get_usage():
-        all_handlers = standard_arguments | custom_arg_handlers
         parser.set_usage(build_usage(all_handlers))
 
     # allow the user to use uninstall as a synonym for remove if it wasn't
