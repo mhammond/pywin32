@@ -8,7 +8,7 @@ strategy. Because of the language neutral nature of COM, any language
 that is capable of "Active X" (meaning COM) scripting can integrate
 with it. Python, with it's excellent COM support, is one of those
 languages. When you install it, by default, it is not setup for the
-ASP enviroment with IIS. If you look at the html documentation in:
+ASP environment with IIS. If you look at the html documentation in:
 C:\Program Files\Python\win32com\HTML\index.html at the bottom of the
 page you'll see 'Active X Scripting Demos'. If you then click on that
 it will describe how to register the engire.  Essentially, there is a

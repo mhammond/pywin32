@@ -40,7 +40,7 @@ try:
     import win32verstamp
 except ModuleNotFoundError:
     # If run with pywin32 not already installed
-    sys.path.append(os.path.abspath(__file__ + "/../../../Lib"))
+    sys.path.append(os.path.abspath(__file__ + "/../../../lib"))
     import win32verstamp
 
 g_patterns = [

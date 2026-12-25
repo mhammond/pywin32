@@ -83,7 +83,7 @@ PyObject *ReturnAPIError(const char *fn)
 static HHOOK hhook = 0;
 LRESULT CALLBACK CallWndProc(int nCode, WPARAM wParam, LPARAM lParam)
 {
-    // hooking seems to slow down the system alot - go for speed
+    // hooking seems to slow down the system a lot - go for speed
     // (but still gotta follow the rules!)
     if (nCode == HC_ACTION && !bInFatalShutdown) {  // I can process it.
         CWPSTRUCT *cwp = (CWPSTRUCT *)lParam;
@@ -708,7 +708,7 @@ PyObject *Python_do_callback(PyObject *themeth, PyObject *thearglst)
 // Copied from PyRecord.cpp, should move into PyWinTypes.h
 // Unicode versions of '_Concat' etc have different sigs.  Make them the
 // same here...
-void PyWinCoreString_Concat(register PyObject **pv, register PyObject *w)
+void PyWinCoreString_Concat(PyObject **pv, PyObject *w)
 {
     if (!w) {  // hrm - string version doesn't do this, but I saw PyObject_Repr() return NULL...
         Py_XDECREF(*pv);
@@ -2352,28 +2352,6 @@ int AddConstants(PyObject *module)
     return 0;
 }
 
-/* PyType_Ready assures that the type's tp_base is ready, but it does *not* call
-    itself for entries in tp_bases, leading to a crash or indecipherable errors
-    if one of multiple bases is not itself ready.
-    This should probably be reported as a bug.
-*/
-int PyWinType_Ready(PyTypeObject *pT)
-{
-    if (pT->tp_flags & Py_TPFLAGS_READY)
-        return 0;
-    if (pT->tp_bases == NULL)
-        return 0;
-    Py_ssize_t base_cnt = PyTuple_GET_SIZE(pT->tp_bases);
-    for (Py_ssize_t b = 0; b < base_cnt; b++) {
-        PyTypeObject *base_type = (PyTypeObject *)PyTuple_GET_ITEM(pT->tp_bases, b);
-        if (PyWinType_Ready(base_type) == -1)
-            return -1;
-        if (PyType_Ready(base_type) == -1)
-            return -1;
-    }
-    return 0;
-}
-
 extern bool CheckGoodWinApp();
 extern HINSTANCE hWin32uiDll;  // Handle to this DLL, from dllmain.cpp
 
@@ -2421,6 +2399,8 @@ PYWIN_MODULE_INIT_FUNC(win32ui)
         PYWIN_MODULE_INIT_RETURN_ERROR;
 
     // Add all the types.
+    if (PyCCtrlView_Type::SetBases() == -1)
+        PYWIN_MODULE_INIT_RETURN_ERROR;
     PyObject *typeDict = PyDict_New();
     POSITION pos = ui_type_CObject::typemap->GetStartPosition();
     while (pos) {

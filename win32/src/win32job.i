@@ -205,7 +205,7 @@ PyObject *PyQueryInformationJobObject(PyObject *self, PyObject *args)
 		// @flag JobObjectSecurityLimitInformation|JOBOBJECT_SECURITY_LIMIT_INFORMATION Not implemented
 		// @flag JobObjectAssociateCompletionPortInformation|JOBOBJECT_ASSOCIATE_COMPLETION_PORT Not implemented
 		default:
-			return PyErr_Format(PyExc_NotImplementedError, "Job information class %d is not supported yet");
+			return PyErr_Format(PyExc_NotImplementedError, "Job information class %d is not supported yet", infoclass);
 	}
 }
 %}
@@ -385,7 +385,7 @@ PyObject *PySetInformationJobObject(PyObject *self, PyObject *args)
 		// @flag JobObjectSecurityLimitInformation|Input is a JOBOBJECT_SECURITY_LIMIT_INFORMATION dict - Not implemented
 		// @flag JobObjectAssociateCompletionPortInformation|Input is a JOBOBJECT_ASSOCIATE_COMPLETION_PORT dict - Not implemented
 		default:
-			return PyErr_Format(PyExc_NotImplementedError, "Job information class %d is not supported yet");
+			return PyErr_Format(PyExc_NotImplementedError, "Job information class %d is not supported yet", infoclass);
 	}
 	Py_INCREF(Py_None);
 	return Py_None;

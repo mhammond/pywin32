@@ -38,6 +38,19 @@
 #define PYWIN_MODULE_INIT_RETURN_SUCCESS return module
 
 // To setup the module object itself and the module's dictionary.
+#ifdef Py_GIL_DISABLED
+#define PYWIN_MODULE_INIT_PREPARE(module_name, functions, docstring)                                        \
+    PyObject *dict, *module;                                                                                \
+    static PyModuleDef module_name##_def = {PyModuleDef_HEAD_INIT, #module_name, docstring, -1, functions}; \
+    if (PyWinGlobals_Ensure() == -1)                                                                        \
+        return NULL;                                                                                        \
+    if (!(module = PyModule_Create(&module_name##_def)))                                                    \
+        return NULL;                                                                                        \
+    PyUnstable_Module_SetGIL(module, Py_MOD_GIL_NOT_USED);                                                  \
+    if (!(dict = PyModule_GetDict(module)))                                                                 \
+        return NULL;
+
+#else
 #define PYWIN_MODULE_INIT_PREPARE(module_name, functions, docstring)                                        \
     PyObject *dict, *module;                                                                                \
     static PyModuleDef module_name##_def = {PyModuleDef_HEAD_INIT, #module_name, docstring, -1, functions}; \
@@ -47,6 +60,7 @@
         return NULL;                                                                                        \
     if (!(dict = PyModule_GetDict(module)))                                                                 \
         return NULL;
+#endif
 
 // Helpers for our types.
 // Macro to handle PyObject layout changes in Py3k
@@ -91,6 +105,9 @@ extern PYWINTYPES_EXPORT PyObject *PyBuffer_FromMemory(void *buf, Py_ssize_t siz
 
 // Formats a python traceback into a character string - result must be free()ed
 PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_value, PyObject *exc_tb);
+
+// PyType_Ready, but also readies every type in tp_bases (and their bases) first.
+PYWINTYPES_EXPORT int PyWinType_Ready(PyTypeObject *pT);
 
 #include <tchar.h>
 /*
@@ -570,7 +587,7 @@ BOOL PySocket_AsSOCKET
 // ----------------------------------------------------------------------
 // WARNING - NEVER EVER USE new() ON THIS CLASS
 // This class can be used as a local variable, typically in a Python/C
-// function, and can be passed whereever a TCHAR/WCHAR is expected.
+// function, and can be passed wherever a TCHAR/WCHAR is expected.
 // Typical Usage:
 // PyWin_AutoFreeBstr arg;
 // PyArg_ParseTuple("O", &obStr);
@@ -702,17 +719,23 @@ class CEnterLeavePython {
     BOOL released;
 };
 
-// A helper for simple exception handling.
 #if defined(__MINGW32__)
+// MSVC's min/max macros don't need matching parameter types.
+// Replicate them here instead of using algorithm.h's std::min/std::max.
+#ifndef min
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#endif
+#ifndef max
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#endif
+
+// HACK: Maps __except to catch(...), which only catches C++ exceptions.
+// SEH/hardware faults (e.g. access violations) will crash on MinGW.
+// Proper fix requires input validation to prevent the fault.
+// libstdc++ defines __try as try, but libc++ doesn't, and Clang would then parse it as native SEH.
 #define __try try
 #define __except(filter) catch (...)
-#define PYWINTYPES_TRY try
-#define PYWINTYPES_EXCEPT catch (...)
-#else
-#define PYWINTYPES_TRY __try
-#define PYWINTYPES_EXCEPT __except (EXCEPTION_EXECUTE_HANDLER)
-#endif
-// End of exception helper macros.
+#endif  // __MINGW32__
 
 // Class to hold a temporary reference that decrements itself
 class TmpPyObject {
