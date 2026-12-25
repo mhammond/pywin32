@@ -20,6 +20,9 @@ src_dir = os.path.dirname(file_abs)
 pythonwinexe_path = os.path.dirname(win32ui.__file__) + "\\Pythonwin.exe"
 
 
+@unittest.skipIf(
+    sys.implementation.name == "pypy", "Pythonwin.exe isn't built for PyPy"
+)
 class TestPythonwinExe(unittest.TestCase):
     """Starts up Pythonwin.exe and runs exetestscript.py inside for a few tests"""
 

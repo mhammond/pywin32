@@ -163,6 +163,9 @@ PyTypeObject PyWinDateTimeType = {
     0, /* tp_new */
 };
 
+// PyWinDateTimeType on CPython, a subclass created at runtime on PyPy. Set by _PyWinDateTime_Init.
+static PyTypeObject *g_PyWinDateTimeType = NULL;
+
 BOOL PyWinObject_AsDATE(PyObject *ob, DATE *pDate)
 {
     SYSTEMTIME st;
@@ -319,7 +322,7 @@ PyObject *PyWin_NewTime(PyObject *timeOb)
         PyObject *args = Py_BuildValue("(d)", dval);
         if (!args)
             return NULL;
-        result = PyDateTimeAPI->DateTime_FromTimestamp((PyObject *)(&PyWinDateTimeType), args, NULL);
+        result = PyDateTimeAPI->DateTime_FromTimestamp((PyObject *)g_PyWinDateTimeType, args, NULL);
         Py_DECREF(args);
     }
     else
@@ -344,7 +347,7 @@ PyObject *PyWinObject_FromSYSTEMTIME(const SYSTEMTIME &t)
     }
     else {
         ret = PyDateTimeAPI->DateTime_FromDateAndTime(t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond,
-                                                      t.wMilliseconds * 1000, obtz, &PyWinDateTimeType);
+                                                      t.wMilliseconds * 1000, obtz, g_PyWinDateTimeType);
     }
     Py_DECREF(obtz);
     return ret;
@@ -405,7 +408,7 @@ PyObject *PyWinTimeObject_Fromtime_t(time_t t)
     PyObject *args = Py_BuildValue("(i)", (int)t);
     if (!args)
         return NULL;
-    PyObject *ret = PyDateTimeAPI->DateTime_FromTimestamp((PyObject *)(&PyWinDateTimeType), args, NULL);
+    PyObject *ret = PyDateTimeAPI->DateTime_FromTimestamp((PyObject *)g_PyWinDateTimeType, args, NULL);
     if (ret == NULL) {
         // datetime throws an OSError on failure, but for compatibility with
         // Python 2, we turn that into a ValueError.
@@ -431,19 +434,38 @@ BOOL _PyWinDateTime_Init()
 {
     PyDateTime_IMPORT;
     if (!PyDateTimeAPI)
-        return NULL;
+        return FALSE;
+#ifdef PYPY_VERSION
+    // PyPy's datetime.datetime is a Python class that keeps its fields in __slots__,
+    // which a static C subclass has no room for. So create the subclass like a class statement:
+    // class datetime(datetime.datetime): __slots__ = ()
+    PyObject *type = PyObject_CallFunction((PyObject *)&PyType_Type, "s(O){s:s,s:()}", "datetime",
+                                           PyDateTimeAPI->DateTimeType, "__module__", "pywintypes", "__slots__");
+    if (!type)
+        return FALSE;
+    PyObject *format = PyDescr_NewMethod((PyTypeObject *)type, &PyWinDateTimeType_methods[0]);
+    int rc = format ? PyObject_SetAttrString(type, "Format", format) : -1;
+    Py_XDECREF(format);
+    if (rc == -1) {
+        Py_DECREF(type);
+        return FALSE;
+    }
+    g_PyWinDateTimeType = (PyTypeObject *)type;
+#else
     PyWinDateTimeType.tp_base = PyDateTimeAPI->DateTimeType;
     PyWinDateTimeType.tp_basicsize = PyDateTimeAPI->DateTimeType->tp_basicsize;
     PyWinDateTimeType.tp_new = PyDateTimeAPI->DateTimeType->tp_new;
     PyWinDateTimeType.tp_dealloc = PyDateTimeAPI->DateTimeType->tp_dealloc;
     if (PyType_Ready(&PyWinDateTimeType) == -1)
         return FALSE;
+    g_PyWinDateTimeType = &PyWinDateTimeType;
+#endif
     return TRUE;
 }
 
 BOOL _PyWinDateTime_PrepareModuleDict(PyObject *dict)
 {
-    if (PyDict_SetItemString(dict, "TimeType", (PyObject *)&PyWinDateTimeType) == -1)
+    if (PyDict_SetItemString(dict, "TimeType", (PyObject *)g_PyWinDateTimeType) == -1)
         return FALSE;
     return TRUE;
 }

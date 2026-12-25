@@ -163,6 +163,82 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  pypy:
+    name: Build and test PyPy
+    runs-on: windows-2022
+    timeout-minutes: *timeout-minutes
+    strategy:
+      fail-fast: false
+      matrix:
+        # Needs multiple fixes that are not in PyPy 8.1.1, so wait for the release after it.
+        # The nightly below has them, and reports PyPy 8.1.2-alpha0.
+        # TODO: Very temporary. Go back to `python-version: ["pypy>=3.12.16"]` and a plain
+        # setup-uv `python-version` once that release is published and uv knows about it.
+        # Until then, use a py3.12 branch nightly build, pinned to one revision and hash.
+        #
+        # uv selects PyPy by the Python version it implements, not by PyPy's own version.
+        python-version: ["pypy3.12-nightly-189948"]
+    env:
+      PYPY_NIGHTLY_ZIP: pypy-c-jit-189948-6ce8eebe9bc3-win64
+      PYPY_NIGHTLY_SHA256: c5ac667a01ca3ada767a9b820b5c59483fe8d5e7e0d4eb94da91dd0080cf39e6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Not built from source: translating PyPy takes hours, far beyond this job's timeout.
+      # buildbot.pypy.org builds the py3.12 branch nightly, and we use its Windows x64 zip.
+      - name: Download PyPy nightly build (py3.12 branch)
+        run: |
+          # Only the -latest- alias moves. Revision-named zips stay until buildbot prunes them.
+          Invoke-WebRequest "https://buildbot.pypy.org/nightly/py3.12/$env:PYPY_NIGHTLY_ZIP.zip" -OutFile pypy.zip
+          $Hash = (Get-FileHash pypy.zip -Algorithm SHA256).Hash
+          if ($Hash -ne $env:PYPY_NIGHTLY_SHA256) { throw "Unexpected sha256 for pypy.zip: $Hash" }
+          Expand-Archive pypy.zip -DestinationPath "$env:RUNNER_TEMP\pypy"
+          # No venv: the runner is thrown away, so `python` and `uv pip` both use the nightly directly.
+          $PyPyDir = "$env:RUNNER_TEMP\pypy\$env:PYPY_NIGHTLY_ZIP"
+          echo "$PyPyDir" >> $env:GITHUB_PATH
+          echo "UV_PYTHON=$PyPyDir\python.exe" >> $env:GITHUB_ENV
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        # with:
+        # python-version: ${{ matrix.python-version }}
+        # activate-environment: true
+
+      # Build once, then test the very wheel that gets uploaded.
+      # Helpfiles are not shipped with the PyPy wheels anyway
+      - name: Build wheels
+        run: uv build --wheel
+      # --no-cache so uv installs from dist and not a cached wheel w/ the same name from an earlier run.
+      - name: Install
+        run: uv pip install pywin32 --no-index --find-links=dist --no-cache
+
+      # Checks PyPy finds pywintypesXY.dll through os.add_dll_directory. Tests import pywintypes first.
+      - name: "Smoketest: Import win32api before pywintypes"
+        run: python -c "import win32api; import pywintypes; print(win32api.__file__, pywintypes.__file__)"
+
+      # com/win32com/test/testArrays.py needs its server dll
+      - *add-msbuild
+      - *register-pycomtest
+
+      # No "Install test dependencies" step: numpy publishes no PyPy 3.12 wheels.
+      # Building from sdist would be too slow and cumbersome for a single 3rd-party support test.
+
+      - name: Run tests
+        # The Visual Studio developer environment, for this step only, provides `midl`
+        # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
+        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
+        # Run the tests directly from the source dir so support files (eg, .wav files etc)
+        # can be found - they aren't installed into the Python tree.
+        run: python win32/scripts/pywin32_testall.py -v
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Upload artifacts even if tests fail, so a failure can be reproduced from the built wheel
+        if: ${{ !cancelled() }}
+        with:
+          name: artifacts-${{ matrix.python-version }}-x64
+          path: dist/*.whl
+          if-no-files-found: error
+
   # actions/setup-python does not provide prebuilt arm64 Python before 3.11, so we cross-compile.
   cross_compile_arm64:
     name: Cross-compile ARM64
@@ -196,7 +272,7 @@ jobs:
 
   merge:
     runs-on: ubuntu-latest
-    needs: [build_and_test, cross_compile_arm64]
+    needs: [build_and_test, pypy, cross_compile_arm64]
     steps:
       - name: Merge Artifacts
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
