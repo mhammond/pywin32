@@ -350,7 +350,9 @@ jobs:
           name: freethreaded-${{ matrix.python-version }}-x64
           path: dist
       - name: Install pywin32 from this commit's wheel
-        run: uv pip install --no-index --find-links=dist pywin32
+        # --no-cache: setup-uv restores uv's cache from previous runs, and uv would install the pywin32 wheel
+        # cached there instead of this one, since both have the same file name.
+        run: uv pip install --no-cache --no-index --find-links=dist pywin32
       - name: Install test dependencies
         run: "uv pip install --only-binary=:all: numpy pytest-run-parallel"
 

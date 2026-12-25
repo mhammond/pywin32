@@ -34,6 +34,7 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* `win32gui.EnumWindows`, `EnumThreadWindows` and `EnumDesktopWindows` no longer raise a spurious `pywintypes.error` when the callback returns `False` to stop early while `LastError` happens to be non-zero. As a result, calling `SetLastError` and returning `False` no longer signals a failure: raise an exception from the callback instead (mhammond#2875, [@chanyang721][chanyang721])
 * Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
 * All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
@@ -537,6 +538,7 @@ for them.
 [andreabravetti]: https://github.com/andreabravetti
 [Avasam]: https://github.com/Avasam
 [avivbrg]: https://github.com/avivbrg
+[chanyang721]: https://github.com/chanyang721
 [clin1234]: https://github.com/clin1234
 [CristiFati]: https://github.com/CristiFati
 [geppi]: https://github.com/geppi
