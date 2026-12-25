@@ -12,9 +12,9 @@ from __future__ import annotations
 
 
 class SimpleExtension:
-    "Base class for a simple ISAPI extension"
+    """Base class for a simple ISAPI extension"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     def GetExtensionVersion(self, vi):
@@ -39,11 +39,11 @@ class SimpleExtension:
 
 
 class SimpleFilter:
-    "Base class for a a simple ISAPI filter"
+    """Base class for a a simple ISAPI filter"""
 
     filter_flags: int | None = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     def GetFilterVersion(self, fv):
