@@ -1,0 +1,123 @@
+<HTML>
+<BODY>
+
+<SCRIPT>
+b="Hello"
+</SCRIPT>
+
+<SCRIPT LANGUAGE="Python">
+import win32traceutil
+import sys
+# The global 'print' is window.print() here
+from builtins import print
+print("Hello")
+a="Hi there"
+print("Location is", document.location)
+document.write("Hello", " from version ", 2, " of the Python AXScript Engine","<P>")
+document.writeln("This is Python", sys.version)
+
+</SCRIPT>
+
+<P>The caption on the first button is set by the Window Load code.  Clicking
+that button changes the text in the first edit box.
+
+<P>The second button changes its own text when clicked.
+
+<P>The buttons call the Python functions through JScript, as the engine does not
+connect Python handlers to the events of individual elements.
+
+<P>The fourth button calls a global function, defined in the global 'script' scope,
+rather than the 'MyForm' scope.
+
+<FORM NAME="MyForm" METHOD="GET">
+   <SCRIPT LANGUAGE="Python">
+print("Hello from in the form")
+   </SCRIPT>
+   <INPUT NAME="Button1" TYPE="Button" OnClick="SetText('MyForm', 'Text1', 'Hi')" LANGUAGE="JScript">
+   <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
+   <INPUT NAME="Button2" TYPE="Button" VALUE="Click for 'Hi'" OnClick="SetText('MyForm', 'Button2', 'Hi')" LANGUAGE="JScript">
+   <INPUT NAME="Button3" TYPE="Button" VALUE="Click for URL" OnClick="ShowURL('Text2')" LANGUAGE="JScript">
+   <INPUT TYPE="TEXT" SIZE=25 NAME="Text2">
+   <INPUT NAME="Button4" TYPE="Button" VALUE="Call global fn" OnClick="foo1()" LANGUAGE="JScript">
+   <INPUT NAME="Button5" TYPE="Button" VALUE="Script for... Test">
+<script for="Button5" event="onclick" language="JScript">
+ScriptForTest()
+</script>
+   <INPUT NAME="Button6" TYPE="Button" VALUE="Set Other" OnClick="SetText('Form2', 'Text1', 'Hi from other')" LANGUAGE="JScript">
+
+</FORM><BR>
+<P>
+And here is a second form
+<P>
+<FORM NAME="Form2" METHOD="GET">
+   <INPUT NAME="Button1" TYPE="Button" OnClick="SetText('Form2', 'Text1', 'Hi')" LANGUAGE="JScript">
+   <INPUT NAME="Button2" TYPE="Button" VALUE="Set Other" OnClick="SetText('MyForm', 'Text1', 'Hi from other')" LANGUAGE="JScript">
+   <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
+   <INPUT NAME="ButWin32" TYPE="Button" VALUE="Call win32api" OnClick="CallWin32()" LANGUAGE="JScript">
+   <INPUT NAME="ButCOM" TYPE="Button" VALUE="Create COM object" OnClick="CreateCOMObject()" LANGUAGE="JScript">
+   <INPUT NAME="ButVB" TYPE="Button" VALUE="VBScript Button" OnClick='alert("Hi from VBScript")' LANGUAGE="VBScript">
+   <INPUT NAME="ButCallChain" TYPE="Button" VALUE="Multi-Language call" OnClick='CallPython()' LANGUAGE="VBScript">
+</FORM><BR>
+
+<SCRIPT LANGUAGE="VBScript">
+function CallPython()
+	alert("Hello from VB - I'm about to call Python!")
+	PythonGlobalFunction()
+end function
+</SCRIPT>
+
+<SCRIPT LANGUAGE="JScript">
+function JScriptFunction()
+{
+  alert("Hello from JScript");
+}
+</SCRIPT>
+
+<SCRIPT LANGUAGE="Python">
+x=13
+
+def SetText(form, name, text):
+	getattr(getattr(document, form), name).value = text
+
+def ShowURL(name):
+	SetText("MyForm", name, document.location.href)
+
+def ScriptForTest():
+	print("HelloThere")
+	window.alert("Hello")
+
+def CallWin32():
+	import win32api
+	win32api.MessageBox(0, "Hello from win32api")
+
+def CreateCOMObject():
+	import win32com.client
+	fso = win32com.client.Dispatch("Scripting.FileSystemObject")
+	window.alert("Temporary folder: " + fso.GetSpecialFolder(2).Path)
+
+def foo1():
+   y = 14
+   for name, item in list(globals().items()):
+        print(name, "item")
+   alert ("Hello from AXCode")
+   print("Y is ", y)
+
+def PythonGlobalFunction():
+	window.alert("Hello from Python - I'm about to call JScript!")
+	window.JScriptFunction()
+
+def Window_OnLoad():
+	print("X is", x)
+	print("a is", a)
+#	print("------ GLOBALS ----------")
+#	for n,v in globals().items():
+#		print(n, '=', v)
+	print("MyForm is", document.MyForm)
+	print("MyForm.Button1 is", document.MyForm.Button1)
+	SetText("MyForm", "Button1", "Python Rules!")
+	SetText("Form2", "Button1", "Form2!")
+	ShowURL("Text1")
+</SCRIPT>
+
+</BODY>
+</HTML>

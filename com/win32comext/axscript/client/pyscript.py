@@ -308,8 +308,9 @@ class PyScript(framework.COMScript):
     ):
         # Just store the code away - compile when called.  (JIT :-)
         item = self.GetNamedItem(itemName)
-        if itemName == subItemName:
-            # Explicit handler: the host names the item itself, not a sub-item
+        if (
+            itemName == subItemName
+        ):  # Explicit handlers - eg <SCRIPT LANGUAGE="Python" for="TestForm" Event="onSubmit">
             subItem = item
         else:
             subItem = item.GetCreateSubItem(item, subItemName, None, None)

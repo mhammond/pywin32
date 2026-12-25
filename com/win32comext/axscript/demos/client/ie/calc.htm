@@ -1,0 +1,121 @@
+<HTML>
+<HEAD><TITLE>Python Script sample:  Calculator</TITLE></HEAD>
+<BODY><FONT FACE=ARIAL SIZE=3> <!-- global default -->
+<!-- The engine does not connect Python handlers to the events of individual elements,
+     so the buttons call the Python functions through JScript. -->
+<SCRIPT LANGUAGE="Python">
+# The global 'print' is window.print() here
+from builtins import print
+
+# globals
+Accum = 0.0	  # Previous number (operand) awaiting operation
+FlagNewNum = 1    # Flag to indicate a new number (operand) is being entered
+NullOp = lambda x,y: y
+PendingOp = NullOp# Pending operation waiting for completion of second operand
+
+def NumPressed(Num):
+	print("NumPressed", Num)
+	global FlagNewNum
+	if FlagNewNum:
+		ax.document.Keypad.ReadOut.Value = Num
+		FlagNewNum = None
+	else:
+		if ax.document.Keypad.ReadOut.Value == "0":
+			ax.document.Keypad.ReadOut.Value = str(Num)
+		else:
+			ax.document.Keypad.ReadOut.Value= ax.document.Keypad.ReadOut.Value + str(Num)
+
+def Decimal_OnClick():
+	global curReadOut, FlagNewNum
+	curReadOut = ax.document.Keypad.ReadOut.Value
+	if FlagNewNum:
+		curReadOut = "0."
+		FlagNewNum = None
+	else:
+		if not ("." in curReadOut):
+			curReadOut = curReadOut + "."
+	ax.document.Keypad.ReadOut.Value = curReadOut
+
+Operations = {
+	"+": lambda x,y: x+y,
+	"-": lambda x,y: x-y,
+	"*": lambda x,y: x*y,
+	"/": lambda x,y: x/y,
+	"%": lambda x,y: x*y/100.0,
+	"=": lambda x,y: x,
+}
+
+def Operation(Op):
+	global FlagNewNum, PendingOp, Accum
+	ReadOut = ax.document.Keypad.ReadOut.Value
+	print("Operation", Op, ReadOut, PendingOp, Accum)
+	if FlagNewNum:
+		# User is hitting op keys repeatedly, so don't do anything
+		PendingOp = NullOp
+	else:
+		FlagNewNum = 1
+		Accum = PendingOp( Accum, float(ReadOut) )
+	ax.document.Keypad.ReadOut.Value = str(Accum)
+	PendingOp = Operations[Op]
+
+def ClearEntry_OnClick():
+	# Remove current number and reset state
+	global FlagNewNum
+	ax.document.Keypad.ReadOut.Value = "0"
+	FlagNewNum = 1
+
+def Clear_OnClick():
+	global Accum, PendingOp
+	Accum = 0
+	PendingOp = NullOp
+	ClearEntry_OnClick()
+
+def Neg_OnClick():
+	ax.document.Keypad.ReadOut.Value = str(-float(ax.document.Keypad.ReadOut.Value))
+</SCRIPT>
+
+
+<form action="" Name="Keypad">
+<TABLE>
+<B>
+<TABLE BORDER=2 WIDTH=50 HEIGHT=60 CELLPADDING=1 CELLSPACING=5>
+<CAPTION ALIGN=top> <b>Calculator</b><p> </CAPTION>
+<TR>
+ <TD COLSPAN=3 ALIGN=MIDDLE><INPUT NAME="ReadOut" TYPE="Text" SIZE=24 VALUE="0" WIDTH=100%></TD>
+ <TD></TD>
+ <TD><INPUT NAME="Clear" TYPE="Button" VALUE="  C  " OnClick="Clear_OnClick()" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="ClearEntry" TYPE="Button" VALUE="  CE " OnClick="ClearEntry_OnClick()" LANGUAGE="JScript"></TD>
+</TR>
+<TR>
+ <TD><INPUT NAME="Seven" TYPE="Button" VALUE="  7  " OnClick="NumPressed(7)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Eight" TYPE="Button" VALUE="  8  " OnClick="NumPressed(8)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Nine" TYPE="Button" VALUE="  9  " OnClick="NumPressed(9)" LANGUAGE="JScript"></TD>
+ <TD></TD>
+ <TD><INPUT NAME="Neg" TYPE="Button" VALUE=" +/- " OnClick="Neg_OnClick()" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Percent" TYPE="Button" VALUE="  % " OnClick="Operation('%')" LANGUAGE="JScript"></TD>
+</TR>
+
+<TR>
+ <TD><INPUT NAME="Four" TYPE="Button" VALUE="  4  " OnClick="NumPressed(4)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Five" TYPE="Button" VALUE="  5  " OnClick="NumPressed(5)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Six" TYPE="Button" VALUE="  6  " OnClick="NumPressed(6)" LANGUAGE="JScript"></TD>
+ <TD></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Plus" TYPE="Button" VALUE="  +  " OnClick="Operation('+')" LANGUAGE="JScript"></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Minus" TYPE="Button" VALUE="   -   " OnClick="Operation('-')" LANGUAGE="JScript"></TD>
+</TR>
+<TR>
+ <TD><INPUT NAME="One" TYPE="Button" VALUE="  1  " OnClick="NumPressed(1)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Two" TYPE="Button" VALUE="  2  " OnClick="NumPressed(2)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Three" TYPE="Button" VALUE="  3  " OnClick="NumPressed(3)" LANGUAGE="JScript"></TD>
+ <TD></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Multiply" TYPE="Button" VALUE="  *  " OnClick="Operation('*')" LANGUAGE="JScript"></TD>
+ <TD ALIGN=MIDDLE><INPUT NAME="Divide" TYPE="Button" VALUE="   /   " OnClick="Operation('/')" LANGUAGE="JScript"></TD>
+</TR>
+<TR>
+ <TD><INPUT NAME="Zero" TYPE="Button" VALUE="  0  " OnClick="NumPressed(0)" LANGUAGE="JScript"></TD>
+ <TD><INPUT NAME="Decimal" TYPE="Button" VALUE="   .  " OnClick="Decimal_OnClick()" LANGUAGE="JScript"></TD>
+ <TD COLSPAN=3></TD>
+ <TD><INPUT NAME="Equals" TYPE="Button" VALUE="  =  " OnClick="Operation('=')" LANGUAGE="JScript"></TD>
+</TR></TABLE></TABLE></B>
+</FORM>
+</FONT></BODY></HTML>

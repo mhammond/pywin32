@@ -1,0 +1,22 @@
+<HTML>
+<BODY>
+
+<FORM NAME="TestForm" METHOD="POST" OnSubmit="return Validate()" LANGUAGE="JScript">
+   <INPUT TYPE="TEXT" SIZE=25 NAME="Name">Name<br>
+   <INPUT TYPE="TEXT" SIZE=25 NAME="Address">Address<br>
+   <INPUT TYPE=SUBMIT>
+</FORM>
+
+<SCRIPT LANGUAGE="Python">
+
+def Validate():
+	elements = document.TestForm.elements
+	if not elements.item("Name").value or not elements.item("Address").value:
+		window.alert("You must enter a name and address.")
+		return False
+	return True
+
+</SCRIPT>
+
+</BODY>
+</HTML>

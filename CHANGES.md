@@ -72,7 +72,7 @@ Coming in build 313, as yet unreleased
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
 * Pythonwin: `scintilla.dll` no longer includes the OCaml lexer, which Pythonwin doesn't use and which is affected by [CVE-2019-16294](https://nvd.nist.gov/vuln/detail/CVE-2019-16294) (mhammond#2793, [@Avasam][Avasam])
 * Fixed Pythonwin crashing instead of raising `RecursionError` on deep recursion, on Python 3.13 and older (mhammond/pywin32#2069, [@Avasam][Avasam])
-* Removed the `win32com.axscript.client.pyscript_rexec` scripting engine and the Internet Explorer ActiveX Scripting demos. Python has had no restricted execution since 2.3, so that engine let any web page run arbitrary code. If you registered it, run `pyscript_rexec.py --unregister` before upgrading. The regular engine (`pyscript.py`) is unchanged (mhammond/pywin32#2449, [@Avasam][Avasam])
+* Fixed the Python ActiveX Scripting engine failing with "Library not registered" on HTML pages containing a named `<form>` (mhammond/pywin32#2449, [@Avasam][Avasam])
 
 Build 312, released 2026/06/04
 ------------------------------

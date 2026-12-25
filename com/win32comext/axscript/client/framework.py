@@ -264,12 +264,17 @@ class EventSink:
                 numTypeInfos = 0
         # Create an event handler for the item.
         for item in range(numTypeInfos):
-            if isMulti:
-                typeinfo, flags = mainTypeInfo.GetInfoOfIndex(
-                    item, axscript.MULTICLASSINFO_GETTYPEINFO
-                )
-            else:
-                typeinfo = mainTypeInfo.GetClassInfo()
+            try:
+                if isMulti:
+                    typeinfo, flags = mainTypeInfo.GetInfoOfIndex(
+                        item, axscript.MULTICLASSINFO_GETTYPEINFO
+                    )
+                else:
+                    typeinfo = mainTypeInfo.GetClassInfo()
+            except pythoncom.com_error:
+                # eg, TYPE_E_LIBNOTREGISTERED for a <FORM> in MSHTML.
+                # We can't know its events, but the item itself is still usable.
+                continue
             sourceType = self.GetSourceTypeInfo(typeinfo)
             cFuncs = 0
             if sourceType:
@@ -477,9 +482,12 @@ class ScriptItem:
         except pythoncom.com_error:
             return
         for item in range(numTypeInfos):
-            typeinfo, flags = multiTypeInfo.GetInfoOfIndex(
-                item, axscript.MULTICLASSINFO_GETTYPEINFO
-            )
+            try:
+                typeinfo, flags = multiTypeInfo.GetInfoOfIndex(
+                    item, axscript.MULTICLASSINFO_GETTYPEINFO
+                )
+            except pythoncom.com_error:
+                continue  # See EventSink.BuildEvents
             defaultType = self.GetDefaultSourceTypeInfo(typeinfo)
             index = 0
             while 1:
@@ -510,6 +518,16 @@ class ScriptItem:
                         result = self.dispatch.Invoke(
                             dispid, 0x0, pythoncom.DISPATCH_PROPERTYGET, 1
                         )
+                        # IE has an interesting problem - there are lots of synonyms for the same object.  Eg
+                        # in a simple form, "window.top", "window.window", "window.parent", "window.self"
+                        # all refer to the same object.  Our event implementation code does not differentiate
+                        # eg, "window_onload" will fire for *all* objects named "window".  Thus,
+                        # "window" and "window.window" will fire the same event handler :(
+                        # One option would be to check if the sub-object is indeed the
+                        # parent object - however, this would stop "top_onload" from firing,
+                        # as no event handler for "top" would work.
+                        # I think we simply need to connect to a *single* event handler.
+                        # As use in IE is deprecated, I am not solving this now.
                         if isinstance(
                             result, pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
                         ):

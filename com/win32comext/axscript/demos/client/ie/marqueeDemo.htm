@@ -1,0 +1,48 @@
+<HTML>
+<HEAD>
+<base target="text">
+<TITLE> Internet Workshop </TITLE>
+</HEAD>
+<BODY leftmargin=8 bgcolor="#FFFFFF" VLINK="#666666" LINK="#FF0000">
+<FONT FACE="ARIAL,HELVETICA" SIZE="2">
+
+<P>
+<BR>
+<P><FONT FACE="ARIAL,HELVETICA" SIZE="5"><B>Marquee Demo</B></FONT>
+
+<P>
+
+
+<MARQUEE ID="Marquee1" DIRECTION=UP SCROLLAMOUNT=5 SCROLLDELAY=100 WIDTH=100% HEIGHT=80>
+<IFRAME SRC="MarqueeText1.htm" WIDTH=100% HEIGHT=400 FRAMEBORDER=0></IFRAME>
+</MARQUEE>
+
+<br> <br>
+
+<INPUT TYPE="Button" NAME="btnFaster" VALUE="Faster" OnClick="btnFaster_Onclick()" LANGUAGE="JScript">
+<INPUT TYPE="Button" NAME="btnNormal" VALUE="Normal" OnClick="btnNormal_Onclick()" LANGUAGE="JScript">
+<INPUT TYPE="Button" NAME="btnSlower" VALUE="Slower" OnClick="btnSlower_Onclick()" LANGUAGE="JScript">
+
+<SCRIPT Language="Python">
+
+def btnFaster_Onclick():
+	document.getElementById("Marquee1").scrollDelay = 10
+
+def btnNormal_Onclick():
+	document.getElementById("Marquee1").scrollDelay = 50
+
+def btnSlower_Onclick():
+	document.getElementById("Marquee1").scrollDelay = 300
+
+</SCRIPT>
+
+
+<P>&nbsp;
+<HR>
+<B>Notes:</B>
+<P>
+
+
+</FONT>
+</BODY>
+</HTML>
