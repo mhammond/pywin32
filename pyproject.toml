@@ -83,7 +83,7 @@ checkers = [ # Also used by .pre-commit-config.yaml
 type-checkers = [
   # Typed libs
   "setuptools >=83.0.0; python_version >= '3.10'", # setuptools/_distutils vendor is py.typed
-  "types-setuptools",
+  "types-setuptools >=80.9.0.20251221",
   "PyOpenGL",
   "pytest",
   # Checkers

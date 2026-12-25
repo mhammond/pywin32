@@ -51,14 +51,12 @@ def profile(fn, *args):
 
     prof = profile.Profile()
     try:
-        # roll on 1.6 :-)
-        # 		return prof.runcall(fn, *args)
-        return prof.runcall(*(fn,) + args)
+        return prof.runcall(fn, *args)
     finally:
         import pstats
 
         # Damn - really want to send this to Excel!
-        #      width, list = pstats.Stats(prof).strip_dirs().get_print_list([])
+        # width, list = pstats.Stats(prof).strip_dirs().get_print_list([])
         pstats.Stats(prof).strip_dirs().sort_stats("time").print_stats()
 
 
