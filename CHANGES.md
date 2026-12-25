@@ -34,6 +34,16 @@ Coming in build 313, as yet unreleased
 
 ### pywin32
 
+* The following classes will now use the correct subclass name in `repr`: (mhammond/pywin32#2570, [@Avasam][Avasam])
+  * `pywin.tools.browser.HLIPythonObject`
+  * `win32com.client.VARIANT`
+  * `win32com.client.build.MapEntry`
+  * `win32com.server.exception.COMException`
+  * `win32comext.axdebug.debugger.ModuleTreeNode`
+  * `win32comext.axscript.client.pyscript.NamedScriptAttribute`
+  * `win32comext.axscript.client.error.AXScriptException`
+  * `win32pdhquery.QueryError`
+  * `win32rcparser.StringDef`
 * Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
 * All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
