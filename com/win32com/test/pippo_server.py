@@ -60,19 +60,22 @@ def BuildTypelib():
 
 def UnregisterTypelib():
     k = CPippo
+    tlb = Path(__file__).absolute().parent / "pippo.tlb"
+    if tlb.is_file():
+        syskind = pythoncom.LoadTypeLib(str(tlb)).GetLibAttr()[2]
+    else:
+        syskind = pythoncom.SYS_WIN32
     try:
         pythoncom.UnRegisterTypeLib(
             k._typelib_guid_,
             k._typelib_version_[0],
             k._typelib_version_[1],
             0,
-            pythoncom.SYS_WIN32,
+            syskind,
         )
         print("Unregistered typelib")
     except pythoncom.error as details:
-        if details[0] == winerror.TYPE_E_REGISTRYACCESS:
-            pass
-        else:
+        if details.hresult != winerror.TYPE_E_REGISTRYACCESS:
             raise
 
 
