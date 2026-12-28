@@ -1,9 +1,12 @@
+import ctypes
 import os
 import sys
 import unittest
+import uuid
 
 import pythoncom
-from win32com.client import Dispatch
+import pywintypes
+from win32com.client import Dispatch, gencache
 from win32com.client.gencache import EnsureDispatch
 
 
@@ -32,6 +35,38 @@ class PippoTester(unittest.TestCase):
         end = gtrc()
         if end - start > 5:
             self.fail("We lost %d references!" % (end - start,))
+
+    def testVTableOutInterface(self):
+        # makepy used to write interface IIDs in vtable definitions as strings,
+        # breaking interface [out] args of vtable calls to the universal gateway.
+        from win32com.test.pippo_server import CPippo
+
+        mod = gencache.EnsureModule(CPippo._typelib_guid_, 0, *CPippo._typelib_version_)
+        iid = pywintypes.IID(mod.NamesToIIDMap["IPippo"])
+        # Like universal.RegisterInterfaces, as bForDemand modules are packages
+        iface_mod = gencache.GetModuleForCLSID(iid)
+        assert iface_mod is not None
+        self.assertEqual(iface_mod.IPippo_vtables_[0][2][2][0][3], iid)  # Method1's arg
+
+        # ctypes, because pywin32 has no client for IPippo's vtable:
+        # its calls go through IDispatch::Invoke, bypassing the universal gateway.
+        Release = ctypes.WINFUNCTYPE(ctypes.c_ulong)(2, "Release")
+        # Vtable slot 7: after IUnknown's 3 and IDispatch's 4 methods
+        Method1 = ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p)(7, "Method1")
+        pippo, result = ctypes.c_void_p(), ctypes.c_void_p()
+        ctypes.oledll.ole32.CoCreateInstance(
+            uuid.UUID(CPippo._reg_clsid_).bytes_le,
+            None,
+            pythoncom.CLSCTX_INPROC_SERVER,
+            uuid.UUID(str(iid)).bytes_le,
+            ctypes.byref(pippo),
+        )
+        self.addCleanup(Release, pippo)
+        Method1(pippo, ctypes.byref(result))
+        self.addCleanup(Release, result)
+        # IPippo is dual, so also an IDispatch
+        disp = pythoncom.ObjectFromAddress(result.value, pythoncom.IID_IDispatch)
+        self.assertEqual(Dispatch(disp).Method2(123, 111), (123, 222))
 
     def testResults(self):
         rc, out1 = self.object.Method2(123, 111)
