@@ -225,23 +225,7 @@ def RegisterServer(
                 )
         else:
             # Normal case - running from .py file, so register pythoncom's DLL.
-            # Although now we prefer a 'loader' DLL if it exists to avoid some
-            # manifest issues (the 'loader' DLL has a manifest, but pythoncom does not)
-            pythoncom_dir = os.path.dirname(pythoncom.__file__)
-            suffix = (
-                "_d"
-                if os.path.splitext(os.path.basename(pythoncom.__file__))[0].endswith(
-                    "_d"
-                )
-                else ""
-            )
-            # Always register with the full path to the DLLs.
-            loadername = os.path.join(
-                pythoncom_dir,
-                "pythoncomloader%d%d%s.dll"
-                % (sys.version_info.major, sys.version_info.minor, suffix),
-            )
-            dllName = loadername if os.path.isfile(loadername) else pythoncom.__file__
+            dllName = pythoncom.__file__
 
         _set_subkeys(
             keyNameRoot + "\\InprocServer32",
