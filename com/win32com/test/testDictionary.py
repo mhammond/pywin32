@@ -53,8 +53,9 @@ def TestDict(quiet=None):
 
     now = win32timezone.now()
     # We want to keep the milliseconds but discard microseconds as they
-    # don't survive the conversion.
-    now = now.replace(microsecond=round(now.microsecond / 1000) * 1000)
+    # don't survive the conversion. Truncate rather than round, as rounding
+    # 999500+ microseconds would overflow to 1_000_000.
+    now = now.replace(microsecond=now.microsecond // 1000 * 1000)
     dict["Now"] = now
     checkDict["Now"] = now
     TestDictAgainst(dict, checkDict)
