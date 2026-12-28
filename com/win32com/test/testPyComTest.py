@@ -802,6 +802,15 @@ def TestGenerated():
     TestApplyResult(o.Test6, (constants.WideAttr5,), constants.WideAttr5)
 
     TestApplyResult(o.TestInOut, (2.0, True, 4), (4.0, False, 8))
+    # Explicit VARIANTs of the declared types work too, and get updated.
+    arg1 = VARIANT(pythoncom.VT_R4 | pythoncom.VT_BYREF, 2.0)
+    arg2 = VARIANT(pythoncom.VT_BOOL | pythoncom.VT_BYREF, True)
+    arg3 = VARIANT(pythoncom.VT_I4 | pythoncom.VT_BYREF, 4)
+    TestApplyResult(o.TestInOut, (arg1, arg2, arg3), (4.0, False, 8))
+    assert (arg1.value, arg2.value, arg3.value) == (4.0, False, 8)
+    arg = VARIANT(pythoncom.VT_BSTR | pythoncom.VT_BYREF, "foo")
+    TestApplyResult(o.DoubleInOutString, (arg,), "foofoo")
+    assert arg.value == "foofoo", arg
 
     o.SetParamProp(0, 1)
     assert o.ParamProp(0) == 1, o.paramProp(0)
