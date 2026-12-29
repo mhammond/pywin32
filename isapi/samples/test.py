@@ -69,7 +69,7 @@ def TransmitFileCallback(ecb, hFile, cbIO, errCode):
 class Extension(SimpleExtension):
     """Python test Extension"""
 
-    def __init__(self) --> None:
+    def __init__(self) -> None:
         self.reload_watcher = ReloadWatcherThread()
         self.reload_watcher.start()
 
