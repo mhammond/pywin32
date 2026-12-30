@@ -590,12 +590,15 @@ PYWIN_MODULE_INIT_FUNC(win32trace)
 
     assert(hMutex == NULL);
 
-    // CreateFileMapping is used to determine which namespace to use for all
+    // The file mapping is used to determine which namespace to use for all
     // of the win32trace objects. We first check for an existing local mapping,
     // then try the Global\ namespace and fall back to the local namespace if
     // the global mapping cannot be created.
-    HANDLE h = CreateFileMapping((HANDLE)-1, &sa, PAGE_READWRITE, 0, BUFFER_SIZE, FixupObjectName(MAP_OBJECT_NAME));
-    if (GetLastError() != ERROR_ALREADY_EXISTS) {
+    // The local check must only open the mapping, never create it: otherwise
+    // another process starting at the same time could mistake our check for a
+    // real local user, and end up in a different namespace than its reader.
+    HANDLE h = OpenFileMapping(FILE_MAP_READ, FALSE, FixupObjectName(MAP_OBJECT_NAME));
+    if (h == NULL) {
         // no local one exists - see if we can create it globally - if
         // we can, we go global, else we stick with local.
         use_global_namespace = TRUE;
@@ -605,7 +608,7 @@ PYWIN_MODULE_INIT_FUNC(win32trace)
         if (h2)
             CloseHandle(h2);
     }
-    if (h)
+    else
         CloseHandle(h);
     // use_global_namespace is now set and will not change - all objects
     // we use are in the same namespace.
