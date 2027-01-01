@@ -8,12 +8,14 @@ import sys
 import traceback
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import pythoncom
 import win32com.test.util
 import winerror
-from win32com.client import gencache, makepy, selecttlb
+from pywintypes import IID
+from win32com.client import build, gencache, makepy, selecttlb
 
 # The "OLE Automation" type library ships with every Windows install
 STDOLE_TLB = "stdole2.tlb"
@@ -210,6 +212,103 @@ class TestGenerateFromTypeLibSpec(win32com.test.util.TestCase):
         self.assertGeneratedForTypelibVersion(spec)
         # The caller's spec isn't modified
         self.assertEqual((spec.major, spec.minor), ("CS2", "0"))
+
+
+IN_ARG = (pythoncom.VT_I4, pythoncom.PARAMFLAG_FIN, None, None)
+OUT_RECORD_ARG = (
+    pythoncom.VT_BYREF | pythoncom.VT_RECORD,
+    pythoncom.PARAMFLAG_FOUT,
+    None,
+    # Any IID will do, GetRecordFromGuids is faked
+    pythoncom.IID_IUnknown,
+)
+
+
+def call_generated_method(names, arg_descs, args, num_opt_args=0):
+    """Generate a method, call it with `args`, and return the values it passes on to COM"""
+    fdesc = (
+        1,  # memid
+        None,  # scodes
+        arg_descs,
+        pythoncom.FUNC_DISPATCH,
+        pythoncom.INVOKE_FUNC,
+        4,  # CC_STDCALL, which pythoncom doesn't expose
+        num_opt_args,
+        0,  # vtable offset
+        (pythoncom.VT_VOID, 0, None, None),  # return type
+        0,  # flags
+    )
+    entry = build.MapEntry(fdesc, names)
+    lines = build.DispatchItem().MakeDispatchFuncMethod(entry, "Method", bMakeClass=0)
+    namespace = {
+        "pythoncom": SimpleNamespace(
+            Missing=pythoncom.Missing,
+            GetRecordFromGuids=lambda *args: "new record",
+        ),
+        "IID": IID,
+        "CLSID": None,
+        "MajorVersion": 1,
+        "MinorVersion": 0,
+        "LCID": 0,
+    }
+    exec("\n".join(lines), namespace)
+    self = mock.Mock()
+    namespace["Method"](self, *args)
+    if self._ApplyTypes_.called:
+        # dispid, wFlags, retType, argTypes, user, resultCLSID, *args
+        return self._ApplyTypes_.call_args[0][6:]
+    # dispid, LCID, wFlags, retType, argTypes, *args
+    return self._oleobj_.InvokeTypes.call_args[0][5:]
+
+
+class TestGeneratedMethodArgNames(win32com.test.util.TestCase):
+    def testArgsReachCom(self):
+        for names in (
+            ("Method", "a", "b"),
+            ("Method", "a", None),
+            ("Method", None, "b"),
+            ("Method", None, None),
+            # Fewer names than args
+            ("Method", "a"),
+            ("Method",),
+            # More names than args
+            ("Method", "a", "b", "ret"),
+            # Not usable as is in Python
+            ("Method", "class", "None"),
+        ):
+            with self.subTest(names=names):
+                self.assertEqual(
+                    call_generated_method(names, (IN_ARG, IN_ARG), (1, 2)), (1, 2)
+                )
+
+    def testOmittedOutRecord(self):
+        for names in (
+            ("Method", "a", "record"),
+            ("Method", "a", None),
+            ("Method", "a"),
+            ("Method", "a", "class"),
+        ):
+            with self.subTest(names=names):
+                self.assertEqual(
+                    call_generated_method(names, (IN_ARG, OUT_RECORD_ARG), (1,)),
+                    (1, "new record"),
+                )
+
+    def testVarArgs(self):
+        for names in (
+            ("Method", "a", "rest"),
+            ("Method", "a", None),
+            ("Method", "a"),
+            ("Method", "a", "rest", "ret"),
+            ("Method", "a", "class"),
+        ):
+            with self.subTest(names=names):
+                self.assertEqual(
+                    call_generated_method(
+                        names, (IN_ARG, IN_ARG), (1, 2, 3), num_opt_args=-1
+                    ),
+                    (1, (2, 3)),
+                )
 
 
 def TestAll(verbose=False):
