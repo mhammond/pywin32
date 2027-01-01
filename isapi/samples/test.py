@@ -19,14 +19,13 @@ import win32con
 import win32event
 import win32file
 import winerror
-
 from isapi import InternalReloadException
 
 
 # A watcher thread that checks for __file__ changing.
 # When it detects it, it simply sets "change_detected" to true.
 class ReloadWatcherThread(threading.Thread):
-    def __init__(self):
+    def __init__(self) -> None:
         self.change_detected = False
         self.filename = __file__
         if self.filename.endswith("c") or self.filename.endswith("o"):
@@ -67,9 +66,9 @@ def TransmitFileCallback(ecb, hFile, cbIO, errCode):
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(SimpleExtension):
-    "Python test Extension"
+    """Python test Extension"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.reload_watcher = ReloadWatcherThread()
         self.reload_watcher.start()
 
@@ -154,7 +153,7 @@ def PostInstall(params, options):
 
 # Handler for our custom 'status' argument.
 def status_handler(options, log, arg):
-    "Query the status of something"
+    """Query the status of something"""
     print("Everything seems to be fine!")
 
 

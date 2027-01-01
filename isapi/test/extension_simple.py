@@ -10,7 +10,6 @@
 # somewhere useful - in this case, the standard win32 trace collector.
 import win32api
 import winerror
-
 from isapi import ExtensionError, threaded_extension
 
 try:
@@ -23,7 +22,7 @@ except win32api.error:
 # The ISAPI extension - handles requests in our virtual dir, and sends the
 # response to the client.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python ISAPI Tester"
+    """Python ISAPI Tester"""
 
     def Dispatch(self, ecb):
         print('Tester dispatching "{}"'.format(ecb.GetServerVariable("URL")))
@@ -67,19 +66,16 @@ class Extension(threaded_extension.ThreadPoolExtension):
             ecb.DoneWithSession()
             return None
         if qs == expected_query:
-            return "Total length of variable is %d - test worked!" % (len(qs),)
+            return f"Total length of variable is {len(qs)} - test worked!"
         else:
-            return "Unexpected query portion!  Got %d chars, expected %d" % (
-                len(qs),
-                len(expected_query),
-            )
+            return f"Unexpected query portion!  Got {len(qs)} chars, expected {len(expected_query)}"
 
     def test_unicode_vars(self, ecb):
         # We need to check that we are running IIS6!  This seems the only
         # effective way from an extension.
         ver = float(ecb.GetServerVariable("SERVER_SOFTWARE").split("/")[1])
         if ver < 6.0:
-            return "This is IIS version %g - unicode only works in IIS6 and later" % ver
+            return f"This is IIS version {ver:g} - unicode only works in IIS6 and later"
 
         us = ecb.GetServerVariable("UNICODE_SERVER_NAME")
         assert isinstance(us, str), "unexpected type!"

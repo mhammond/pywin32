@@ -20,7 +20,6 @@ import sys
 from urllib.request import urlopen
 
 import win32api
-
 from isapi import isapicon, threaded_extension
 
 # sys.isapidllhandle will exist when we are loaded by the IIS framework.
@@ -41,8 +40,8 @@ def io_callback(ecb, url, cbIO, errcode):
     # Get the status of our ExecURL
     httpstatus, substatus, win32 = ecb.GetExecURLStatus()
     print(
-        "ExecURL of %r finished with http status %d.%d, win32 status %d (%s)"
-        % (url, httpstatus, substatus, win32, win32api.FormatMessage(win32).strip())
+        f"ExecURL of {url!r} finished with http status {httpstatus}.{substatus}, "
+        + f"win32 status {win32} ({win32api.FormatMessage(win32).strip()})"
     )
     # nothing more to do!
     ecb.DoneWithSession()
@@ -50,7 +49,7 @@ def io_callback(ecb, url, cbIO, errcode):
 
 # The ISAPI extension - handles all requests in the site.
 class Extension(threaded_extension.ThreadPoolExtension):
-    "Python sample Extension"
+    """Python sample Extension"""
 
     def Dispatch(self, ecb):
         # Note that our ThreadPoolExtension base class will catch exceptions
@@ -60,7 +59,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
         url = ecb.GetServerVariable("URL").decode("ascii")
         for exclude in excludes:
             if url.lower().startswith(exclude):
-                print("excluding %s" % url)
+                print(f"excluding {url}")
                 if ecb.Version < 0x60000:
                     print("(but this is IIS5 or earlier - can't do 'excludes')")
                 else:
@@ -76,7 +75,7 @@ class Extension(threaded_extension.ThreadPoolExtension):
                     return isapicon.HSE_STATUS_PENDING
 
         new_url = proxy + url
-        print("Opening %s" % new_url)
+        print(f"Opening {new_url}")
         fp = urlopen(new_url)
         headers = fp.info()
         # subtle breakage: str(headers) normalizes \r\n
