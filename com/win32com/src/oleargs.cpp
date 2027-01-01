@@ -1190,15 +1190,18 @@ BOOL PythonOleArgHelper::MakeObjToVariant(PyObject *obj, VARIANT *var, PyObject 
         if (!ParseTypeInformation(reqdObjectTuple))
             return FALSE;
     }
-    if (m_convertDirection == POAH_CONVERT_UNKNOWN && m_reqdType == VT_VARIANT) {
+    if (m_convertDirection == POAH_CONVERT_UNKNOWN && (m_reqdType == VT_VARIANT || reqdObjectTuple)) {
         BOOL converted;
         PyObject *newObj;
         VARTYPE newType;
         if (!MaybeExtractPyVariant(obj, &newType, &newObj, &converted))
             return FALSE;
-        if (converted) {
-            m_reqdType = newType;
-            m_bIsOut = (m_reqdType & VT_BYREF) != 0;
+        // If a specific type is required, only a VARIANT of that type is unwrapped.
+        if (converted && (m_reqdType == VT_VARIANT || m_reqdType == newType)) {
+            if (m_reqdType == VT_VARIANT) {
+                m_reqdType = newType;
+                m_bIsOut = (m_reqdType & VT_BYREF) != 0;
+            }
             assert(!m_pyVariant);
             m_pyVariant = obj;
             Py_INCREF(m_pyVariant);
