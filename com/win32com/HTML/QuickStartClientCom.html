@@ -18,6 +18,7 @@
 <LI><A HREF="#Using">Using a COM object from Python</A> </LI>
 <LI><A HREF="#WhatObjects">How do I know which objects are available?</A> </LI>
 <LI><A HREF="#StaticDispatch">Static Dispatch/Type Safe objects (using the new improved makepy.py)</A></LI>
+<LI><A HREF="#IndexingCollections">Indexing collections: why <CODE>ob[1]</CODE> can return different items</A></LI>
 <LI><A HREF="#UsingComConstants">Using COM Constants with makepy.</A></LI></UL>
 
 <H2>Quick Start</H2>
@@ -74,6 +75,23 @@ o.Cells(1,1).Value = "Hello"</CODE> </P>
 <P>&gt;&gt;&gt; w</P>
 <P>&lt;win32com.gen_py.Microsoft Word 8.0 Object Library._Application&gt;</P>
 </CODE><P>Note that now Python knows the explicit type of the object.</P>
+<H3><A NAME="IndexingCollections">Indexing collections</A></H3>
+<P><B>The same integer index can return a different item depending on whether the object uses dynamic or static dispatch.</B> For example, with an Excel workbook <CODE>wb</CODE>:</P>
+<TABLE BORDER="1" CELLPADDING="4">
+<TR><TH>Expression</TH><TH>Dynamic dispatch</TH><TH>Static dispatch (makepy)</TH></TR>
+<TR><TD><CODE>wb.Worksheets[0]</CODE></TD><TD>First worksheet</TD><TD>Raises <CODE>com_error</CODE></TD></TR>
+<TR><TD><CODE>wb.Worksheets[1]</CODE></TD><TD>Second worksheet</TD><TD>First worksheet</TD></TR>
+<TR><TD><CODE>wb.Worksheets(1)</CODE></TD><TD>First worksheet</TD><TD>First worksheet</TD></TR>
+<TR><TD><CODE>wb.Worksheets.Item(1)</CODE></TD><TD>First worksheet</TD><TD>First worksheet</TD></TR>
+</TABLE>
+
+<UL>
+<LI>With dynamic dispatch, an integer index is a position in the object's enumerator, if it has one. It always starts at 0.</LI>
+<LI>With static dispatch, the index is passed as is to the object's <CODE>Item</CODE>. The COM object decides what it means. Microsoft Office collections usually start at 1.</LI></UL>
+
+<P><CODE>win32com.client.Dispatch</CODE> uses static dispatch as soon as generated support exists for the object, so running makepy can change what existing code returns.</P>
+<P>To get the same item either way, call <CODE>Item</CODE> explicitly, as in <CODE>wb.Worksheets.Item(1)</CODE>. To visit every item, use <CODE>for ws in wb.Worksheets</CODE>, which needs no index.</P>
+<P>You can also choose the kind of object yourself: <CODE>win32com.client.gencache.EnsureDispatch</CODE> for static dispatch, or <CODE>win32com.client.dynamic.Dispatch</CODE> for dynamic dispatch.</P>
 <H3><A NAME="UsingComConstants">Using COM Constants</A></H3>
 <P>Makepy automatically installs all generated constants from a type library in an object called <I>win32com.clients.constants</I>.  You do not need to do anything special to make these constants work, other than create the object itself (ie, in the example above, the constants relating to <I>Word</I> would automatically be available after the <CODE>w=win32com.client.Dispatch("Word.Application</CODE>") statement<CODE>.</P>
 </CODE><P>For example, immediately after executing the code above, you could execute the following:</P>
