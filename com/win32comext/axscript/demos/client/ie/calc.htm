@@ -1,7 +1,12 @@
 <HTML>
-<HEAD><TITLE>Python Script sample:  Calculator</TITLE></HEAD>
+<HEAD>
+<META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5">
+<TITLE>Python Script sample:  Calculator</TITLE></HEAD>
 <BODY><FONT FACE=ARIAL SIZE=3> <!-- global default -->
 <SCRIPT LANGUAGE="Python">
+# The global 'print' is window.print() here
+from builtins import print
+
 # globals
 Accum = 0.0	  # Previous number (operand) awaiting operation
 FlagNewNum = 1    # Flag to indicate a new number (operand) is being entered
@@ -24,7 +29,7 @@ def NumPressed(Num):
 # Dynamically create handlers for all the decimal buttons.
 # (ie, this will dynamically create "One_OnClick()"... etc handlers
 for i in range(len(numberButNames)):
-	exec "def %s_OnClick():\tNumPressed(%d)\n" % (numberButNames[i],i)
+	exec("def %s_OnClick():\tNumPressed(%d)\n" % (numberButNames[i],i))
 
 def Decimal_OnClick():
 	global curReadOut, FlagNewNum
@@ -36,8 +41,6 @@ def Decimal_OnClick():
 		if not ("." in curReadOut):
 			curReadOut = curReadOut + "."
 	ax.document.Keypad.ReadOut.Value = curReadOut
-
-import sys, string
 
 def Operation(Op, fn):
 	global FlagNewNum, PendingOp, Accum

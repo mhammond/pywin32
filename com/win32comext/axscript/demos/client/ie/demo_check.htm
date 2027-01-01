@@ -1,4 +1,5 @@
 <HTML>
+<HEAD><META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5"></HEAD>
 <H1>Engine Registration</H1>
 
 <BODY>
@@ -8,32 +9,35 @@
 <p>Due to a <a href="https://web.archive.org/web/20080305234321/http://starship.python.net:80/crew/mhammond/win32/PrivacyProblem.html">
 privacy concern</a> discovered in the engine, the use of Python inside IE has been disabled.</p>
 
-Before any of the supplied demos will work, the engine must be successfully registered.
+<p>Before any of the supplied demos will work, an engine must be registered.  Choose one of:</p>
 
-<P>To install a version of the engine, that does work with IE, you can execute the Python program
-<CODE>win32com\axscript\client\pyscript_rexec.py</CODE> must be run.  You can either do this manually, or follow the instructions below.</p>
+<H2>Run the demos as an HTML Application</H2>
 
-<H2>Register the engine now!</H2>
+<p>HTML Applications are fully trusted, so the standard engine works.  From an administrator command prompt, run:</p>
+<PRE>
+python win32com\axscript\client\pyscript.py
+mshta.exe C:\full\path\to\win32comext\axscript\demos\client\ie\demo.htm
+</PRE>
 
-<p>If you have read about the <a href="https://web.archive.org/web/20080305234321/http://starship.python.net:80/crew/mhammond/win32/PrivacyProblem.html">
-privacy concern</a> and still wish to register the engine, just follow the process outlined below:</p>
-<OL>
-  <LI>Click on the link below
-  <LI><B>A dialog will be presented asking if the file should be opened or saved to disk.  Select "Open it".</B>
-  <LI>A Console program will briefly open, while the server is registered.
-</OL>
+<p>With 32-bit Python on 64-bit Windows, use <CODE>C:\Windows\SysWOW64\mshta.exe</CODE> instead.</p>
 
-<P><A HREF="..\..\..\client\pyscript_rexec.py">Register the engine now</A>
+<H2>Run the demos in Internet Explorer's engine</H2>
+
+<p>Elsewhere, such as in applications that embed the WebBrowser control, the standard engine is refused, due to the
+privacy concern above.  <CODE>win32com\axscript\client\pyscript_rexec.py</CODE> registers an engine which is accepted.
+<B>Any web page opened there can then do anything on your machine.</B></p>
+
+<p>Internet Explorer runs pages in 32-bit processes by default, even on 64-bit Windows, which requires 32-bit Python.</p>
+
+<p>Python is only available in document modes older than IE9, which these demos request with a
+<CODE>X-UA-Compatible</CODE> tag.</p>
 
 <H2>Checking the registration</H2>
 After the registration is complete, simply hit the Reload button.  If the
-registration was successful, the page will change to the Python/AvtiveX Demo Page.
+registration was successful, the page will change to the Python/ActiveX Demo Page.
 
 
 <SCRIPT LANGUAGE="Python">
-try:
-	window.open("demo_intro.htm", "Body")
-except:
-	history.back()
+window.location.replace("demo_intro.htm")
 </SCRIPT>
 </BODY></HTML>

@@ -1,27 +1,33 @@
 <HTML>
 
-<HEAD><TITLE>Python Scripting sample:  Mouse tracking</TITLE></HEAD>
+<HEAD>
+<META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5">
+<TITLE>Python Scripting sample:  Mouse tracking</TITLE></HEAD>
 <BODY BGCOLOR="#FFFFFF" TOPMARGIN=8>
 <FONT SIZE=5>
 <TABLE Border=0><TR VALIGN=MIDDLE><TD>
-<A ID="Image"> <IMG
-SRC="file:..\..\..\..\..\win32com\html\image\pycom_blowing.gif"
+<A ID="Banner"> <IMG
+SRC="pycom_blowing.gif"
 ALT="Clickable Map Image" HEIGHT=113 WIDTH=624 BORDER=0></A>
 
 </TD></TR>
  <TR><TD>&nbsp;</TD></TR>
  <TR VALIGN=MIDDLE><TD VALIGN=MIDDLE ALIGN=CENTER><FONT SIZE=5><INPUT
-TYPE="text" NAME="TxtLinkDescription" SIZE=50></FONT></TD></TR></TABLE>
+TYPE="text" ID="TxtLinkDescription" SIZE=50></FONT></TD></TR></TABLE>
 </FONT>
 
 <P>
 A mouse tracking demo.  Move the mouse over the image above...
 
 <SCRIPT Language="Python">
-<!--
 # Remember the last location clicked
 # print("here we go", 1)
 mx = my = 0
+
+coords = ""
+
+def show(text):
+    window.TxtLinkDescription.value = text
 
 # class for rectangle testing
 class rect:
@@ -35,11 +41,11 @@ class rect:
        return result
    def mouse_move(self):
        # print("move", self.desc)
-       ax.TxtLinkDescription.Value = coords + " - " + self.desc
+       show(coords + " - " + self.desc)
    def onclick(self):
        # print("click", self.desc)
-       ax.TxtLinkDescription.Value = coords +" click! " + `self.url`
-       if self.url: ax.location = self.url
+       show(coords + " click! " + repr(self.url))
+       if self.url: window.open(self.url)
 
 blows = "Blows away "
 rects =[rect(12,48,59,101,blows+"Visual Basic", ""),
@@ -52,9 +58,10 @@ rects =[rect(12,48,59,101,blows+"Visual Basic", ""),
 
 default = rect(0,0,0,0,"Click on an icon","")
 
-def Image_MouseMove(s, b, x, y):
+def Banner_OnMouseMove():
     global mx, my, coords
-    coords =`(x,y)`
+    x, y = window.event.offsetX, window.event.offsetY
+    coords = repr((x, y))
     # print(coords)
     mx, my = x, y
     for r in rects:
@@ -66,12 +73,11 @@ def Image_MouseMove(s, b, x, y):
         # print(default.desc)
         default.mouse_move()
 
-def Image_OnClick():
+def Banner_OnClick():
     for r in rects:
         if r.inside(mx,my):
            r.onclick()
            break
--->
 </SCRIPT>
 
 <P>

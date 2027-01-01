@@ -7,13 +7,17 @@ either double-click on it, or run "python.exe pyscript.py" from the
 command line.
 """
 
+import ast
 import re
+import textwrap
 import types
 
 import pythoncom
 import win32com
 import win32com.client.dynamic
+import win32com.server.policy
 import win32com.server.register
+import win32com.server.util
 import winerror
 from win32com.axscript import axscript
 from win32com.axscript.client import framework, scriptdispatch
@@ -186,7 +190,25 @@ class ScriptItem(framework.ScriptItem):
 # 		framework.ScriptItem.Disconnect(self)
 
 
+class EventHandler:
+    """The object a host calls to run event code it gave to ParseProcedureText"""
+
+    def __init__(self, engine, codeBlock, function):
+        self.engine = engine
+        self.codeBlock = codeBlock
+        self.function = function
+
+    def _dynamic_(self, name, lcid, wFlags, args):
+        if name != "_value_" or not wFlags & pythoncom.DISPATCH_METHOD:
+            raise COMException(scode=winerror.DISP_E_MEMBERNOTFOUND)
+        return self.engine.ApplyInScriptedSection(self.codeBlock, self.function, args)
+
+
 class PyScript(framework.COMScript):
+    _com_interfaces_ = [
+        *framework.COMScript._com_interfaces_,
+        axscript.IID_IActiveScriptParseProcedure,
+    ]
     # Setup the auto-registration stuff...
     _reg_verprogid_ = "Python.AXScript.2"
     _reg_progid_ = "Python"
@@ -321,6 +343,92 @@ class PyScript(framework.COMScript):
         )
         self._AddScriptCodeBlock(codeBlock)
         subItem.scriptlets[funcName] = codeBlock
+
+    def DoParseProcedureText(
+        self,
+        code,
+        formalParams,
+        procName,
+        sourceContextCookie,
+        startLineNumber,
+        flags,
+    ):
+        name = procName or "ScriptEvent"
+        codeBlock = AXScriptCodeBlock(
+            f"Script Event {self._GetNextCodeBlockNumber()}",
+            code,
+            sourceContextCookie,
+            startLineNumber,
+            flags,
+        )
+        self._AddScriptCodeBlock(codeBlock)
+        try:
+            # Build the function from the parsed code, rather than by indenting the
+            # text, so line numbers and multi-line strings are left alone.
+            body = ast.parse(textwrap.dedent(framework.RemoveCR(code)).strip(" \t"))
+            tree = ast.parse(f"def {name}({formalParams or ''}): pass")
+            if body.body:
+                tree.body[0].body = body.body
+            codeBlock.codeObject = compile(tree, codeBlock.GetFileName(), "exec")
+        except SyntaxError:
+            self.HandleException(codeBlock)
+        namespace: dict[str, types.FunctionType] = {}
+        self.ExecInScriptedSection(
+            codeBlock, self.globalNameSpaceModule.__dict__, namespace
+        )
+        return win32com.server.util.wrap(
+            EventHandler(self, codeBlock, namespace[name]),
+            usePolicy=win32com.server.policy.DynamicPolicy,
+        )
+
+    def ParseScriptText(self, *args):
+        result = framework.COMScript.ParseScriptText(self, *args)
+        if self.scriptState == axscript.SCRIPTSTATE_CONNECTED:
+            self.ConnectNamedHandlers()
+        return result
+
+    def ConnectEventHandlers(self):
+        framework.COMScript.ConnectEventHandlers(self)
+        self.ConnectNamedHandlers()
+
+    def ConnectNamedHandlers(self):
+        """Connect to the objects which script functions are named after.
+
+        eg, for a function named `Button1_OnClick`, connect to the events of `Button1`.
+        """
+        globs = self.globalNameSpaceModule.__dict__
+        names = {
+            name.rpartition("_")[0]
+            for name, value in globs.items()
+            # Ignore functions imported from elsewhere.
+            if isinstance(value, types.FunctionType) and value.__globals__ is globs
+        }
+        names.discard("")
+        for item in self.subItems.values():
+            if item.dispatch is None or not item.flags & axscript.SCRIPTITEM_ISSOURCE:
+                continue
+            for name in names:
+                if name.lower() in (item.name.lower(), *item.subItems):
+                    continue  # Already connected.
+                try:
+                    dispatch = item.dispatch.Invoke(
+                        item.dispatch.GetIDsOfNames(name),
+                        0x0,
+                        pythoncom.DISPATCH_PROPERTYGET,
+                        1,
+                    )
+                    if not isinstance(
+                        dispatch, pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
+                    ):
+                        continue
+                    subItem = item.GetCreateSubItem(
+                        item, name, dispatch, axscript.SCRIPTITEM_ISVISIBLE
+                    )
+                    subItem.BuildEvents()
+                    subItem.Register()
+                    subItem.Connect()
+                except pythoncom.com_error:
+                    pass  # Not an object of this item, or it has no events.
 
     def DoProcessScriptItemEvent(self, item, event, lcid, wFlags, args):
         # 		trace("ScriptItemEvent", self, item, event, event.name, lcid, wFlags, args)

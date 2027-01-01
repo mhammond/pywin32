@@ -2243,6 +2243,7 @@ dist = setup(
                 "pythonwin/pywin/idle/*.txt",
                 "win32/License.txt",
                 # win32com test utility files.
+                "com/win32com/test/*.hta",
                 "com/win32com/test/*.idl",
                 "com/win32com/test/*.js",
                 "com/win32com/test/*.sct",

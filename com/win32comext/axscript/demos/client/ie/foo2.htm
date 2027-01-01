@@ -1,4 +1,5 @@
 <HTML>
+<HEAD><META HTTP-EQUIV="X-UA-Compatible" CONTENT="IE=5"></HEAD>
 <BODY>
 
 <SCRIPT>
@@ -8,6 +9,8 @@ b="Hello"
 <SCRIPT LANGUAGE="Python">
 import win32traceutil
 import sys
+# The global 'print' is window.print() here
+from builtins import print
 print("Hello")
 a="Hi there"
 print("Location is", document.location)
@@ -31,7 +34,7 @@ print("Hello from in the form")
    <INPUT NAME="Button1" TYPE="Button" OnClick="MyForm.Text1.value='Hi'" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
    <INPUT NAME="Button2" TYPE="Button" VALUE="Click for 'Hi'" OnClick="a='Howdy'; MyForm.Button2.value='Hi'" LANGUAGE="Python">
-   <INPUT NAME="Button3" TYPE="Button" VALUE="Click for URL" OnClick="MyForm.Text2.value=document.location" LANGUAGE="Python">
+   <INPUT NAME="Button3" TYPE="Button" VALUE="Click for URL" OnClick="MyForm.Text2.value=document.location.href" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text2">
    <INPUT NAME="Button4" TYPE="Button" VALUE="Call global fn" OnClick="foo1()" LANGUAGE="Python">
    <INPUT NAME="Button5" TYPE="Button" VALUE="Script for... Test">
@@ -53,10 +56,10 @@ And here is a second form
    <INPUT NAME="Button1" TYPE="Button" OnClick="Form2.Text1.Value='Hi'" LANGUAGE="Python">
    <INPUT NAME="Button2" TYPE="Button" VALUE="Set Other" OnClick="MyForm.Text1.Value='Hi from other'" LANGUAGE="Python">
    <INPUT TYPE="TEXT" SIZE=25 NAME="Text1">
-   <INPUT NAME="ButRExec" TYPE="Button" VALUE="RExec fail" OnClick="import win32api;win32api.MessageBox(0,'Oops')" LANGUAGE="Python">
-   <INPUT NAME="ButRExec2" TYPE="Button" VALUE="RExec fail 2" OnClick="import sys,win32traceutil;print(sys.modules);from win32com.client import dynamic;import win32com.client.dynamic, pythoncom, win32com.client;o=win32com.client.Dispatch('Word.Application')" LANGUAGE="Python">
-   <INPUT NAME="ButVB" TYPE="Button" VALUE="VBScript Button" OnClick='alert("Hi from VBScript")'>
-   <INPUT NAME="ButCallChain" TYPE="Button" VALUE="Multi-Language call" OnClick='CallPython()'>
+   <INPUT NAME="ButWin32" TYPE="Button" VALUE="Call win32api" OnClick="import win32api;win32api.MessageBox(0,'Hello from win32api')" LANGUAGE="Python">
+   <INPUT NAME="ButCOM" TYPE="Button" VALUE="Create COM object" OnClick="import win32com.client;fso=win32com.client.Dispatch('Scripting.FileSystemObject');window.alert(fso.GetSpecialFolder(2).Path)" LANGUAGE="Python">
+   <INPUT NAME="ButVB" TYPE="Button" VALUE="VBScript Button" OnClick='alert("Hi from VBScript")' LANGUAGE="VBScript">
+   <INPUT NAME="ButCallChain" TYPE="Button" VALUE="Multi-Language call" OnClick='CallPython()' LANGUAGE="VBScript">
 </FORM><BR>
 
 <SCRIPT LANGUAGE="VBScript">
@@ -98,7 +101,7 @@ def Window_OnLoad():
 	print("MyForm.Button1 is", "MyForm.Button1")
 	MyForm.Button1.Value = "Python Rules!"
 	Form2.Button1.value = "Form2!"
-	MyForm.Text1.value = document.location
+	MyForm.Text1.value = document.location.href
 </SCRIPT>
 
 </BODY>

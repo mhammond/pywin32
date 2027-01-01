@@ -370,6 +370,12 @@ static HRESULT invoke_setup(DISPPARAMS FAR *params, LCID lcid, PyObject **pPyArg
         params->cNamedArgs != 1 || params->rgdispidNamedArgs[0] != DISPID_PROPERTYPUT ? params->cNamedArgs : 0;
 
     for (i = 0; i < numNamedArgs; i++) {
+        // Script hosts (eg, MSHTML) pass the object an event fired on as DISPID_THIS.
+        // It isn't one of the function's params, so we don't pass it on.
+        if (params->rgdispidNamedArgs[i] == DISPID_THIS) {
+            numArgs--;
+            continue;
+        }
         // make sure it's not a special DISPID we don't understand.
         if (params->rgdispidNamedArgs[i] < 0)
             return DISP_E_PARAMNOTFOUND;
@@ -399,6 +405,8 @@ static HRESULT invoke_setup(DISPPARAMS FAR *params, LCID lcid, PyObject **pPyArg
     }
     // Fill the named params.
     for (i = 0; i < numNamedArgs; i++) {
+        if (params->rgdispidNamedArgs[i] == DISPID_THIS)
+            continue;
         UINT ndx = params->rgdispidNamedArgs[i];
         assert(PyTuple_GET_ITEM(argList, ndx) == NULL);  // must not have seen it before
         PyObject *ob = PyCom_PyObjectFromVariant(params->rgvarg + i);
@@ -464,8 +472,8 @@ int qsort_compare(const void *arg1, const void *arg2)
 // is fixed - so we sort the named params by their ID to work out the order.
 static void fill_byref_offsets(DISPPARAMS *pDispParams, unsigned *pOffsets, unsigned noffsets)
 {
-    // See above - special case DISPID_PROPERTYPUT.  All other negative
-    // DISPIDs have already been rejected.
+    // See above - special case DISPID_PROPERTYPUT.  DISPID_THIS is an object, so
+    // never byref.  All other negative DISPIDs have already been rejected.
     UINT numNamedArgs = pDispParams->cNamedArgs != 1 || pDispParams->rgdispidNamedArgs[0] != DISPID_PROPERTYPUT
                             ? pDispParams->cNamedArgs
                             : 0;
