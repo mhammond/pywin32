@@ -207,18 +207,8 @@ PyDict_SetItemString(d, "g_HWNDMap", g_HWNDMap);
 PyDict_SetItemString(d, "g_DLGMap", g_DLGMap);
 #endif
 
-// hack borrowed from win32security since version of SWIG we use doesn't do keyword arguments
-for (PyMethodDef *pmd = win32guiMethods; pmd->ml_name; pmd++)
-	if	 (strcmp(pmd->ml_name, "SetLayeredWindowAttributes")==0
-		||strcmp(pmd->ml_name, "GetLayeredWindowAttributes")==0
-		||strcmp(pmd->ml_name, "UpdateLayeredWindow")==0
-		||strcmp(pmd->ml_name, "AnimateWindow")==0
-		||strcmp(pmd->ml_name, "GetOpenFileNameW")==0
-		||strcmp(pmd->ml_name, "GetSaveFileNameW")==0
-		||strcmp(pmd->ml_name, "SystemParametersInfo")==0
-		||strcmp(pmd->ml_name, "DrawTextW")==0
-		)
-		pmd->ml_flags = METH_VARARGS | METH_KEYWORDS;
+if (PyModule_AddFunctions(m, win32guiNativeMethods) == -1)
+	PYWIN_MODULE_INIT_RETURN_ERROR;
 %}
 
 %{
@@ -951,7 +941,6 @@ static PyObject *MakeWNDCLASS(PyObject *self, PyObject *args)
 }
 
 %}
-%native (WNDCLASS) MakeWNDCLASS;
 
 %{
 // Support for a BITMAP object.
@@ -1333,7 +1322,6 @@ PyObject *set_logger(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (set_logger) set_logger;
 
 %typemap(python,in) LOGFONT *{
 	if (!PyLOGFONT_Check($source))
@@ -1343,8 +1331,6 @@ PyObject *set_logger(PyObject *self, PyObject *args)
 }
 
 // @pyswig <o PyLOGFONT>|LOGFONT|Creates a LOGFONT object.
-%native (LOGFONT) MakeLOGFONT;
-%native (EnumFontFamilies) PyEnumFontFamilies;
 
 // @pyswig <o PyGdiHandle>|CreateFontIndirect|function creates a logical font that has the specified characteristics.
 // The font can subsequently be selected as the current font for any device context.
@@ -1397,7 +1383,6 @@ static PyObject *PyGetObject(PyObject *self, PyObject *args)
 	}
 }
 %}
-%native (GetObject) PyGetObject;
 
 %{
 // @pyswig int|GetObjectType|Returns the type (OBJ_* constant) of a GDI handle
@@ -1417,7 +1402,6 @@ static PyObject *PyGetObjectType(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLong(t);
 }
 %}
-%native (GetObjectType) PyGetObjectType;
 
 %{
 // NOTE: PyMakeBuffer() is a dumb name for lots of reasons, including that
@@ -1449,7 +1433,6 @@ static PyObject *PyMakeBuffer(PyObject *self, PyObject *args)
 	}
 }
 %}
-%native (PyMakeBuffer) PyMakeBuffer;
 
 %{
 // @pyswig object|PyGetMemory|Returns a buffer object from and address and length
@@ -1475,7 +1458,6 @@ static PyObject *PyGetMemory(PyObject *self, PyObject *args)
 	return PyBuffer_FromMemory(addr, len);
 }
 %}
-%native (PyGetMemory) PyGetMemory;
 
 %{
 // @pyswig string|PyGetString|Returns a string from an address.
@@ -1512,7 +1494,6 @@ static PyObject *PyGetString(PyObject *self, PyObject *args)
 	return PyWinObject_FromTCHAR(addr);
 }
 %}
-%native (PyGetString) PyGetString;
 
 %{
 // @pyswig object|PySetString|Copies a string to an address (null terminated).
@@ -1553,7 +1534,6 @@ static PyObject *PySetString(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (PySetString) PySetString;
 
 %{
 // @pyswig object|PySetMemory|Copies bytes to an address.
@@ -1581,7 +1561,6 @@ static PyObject *PySetMemory(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (PySetMemory) PySetMemory;
 
 
 %{
@@ -1607,7 +1586,6 @@ static PyObject *PyGetArraySignedLong(PyObject *self, PyObject *args)
 	return PyLong_FromLong(l[offset]);
 }
 %}
-%native (PyGetArraySignedLong) PyGetArraySignedLong;
 
 %{
 // @pyswig object|PyGetBufferAddressAndLen|Returns a buffer object address and len
@@ -1625,7 +1603,6 @@ static PyObject *PyGetBufferAddressAndLen(PyObject *self, PyObject *args)
 	return Py_BuildValue("NN", PyWinLong_FromVoidPtr(pybuf.ptr()), PyLong_FromSsize_t(pybuf.len()));
 }
 %}
-%native (PyGetBufferAddressAndLen) PyGetBufferAddressAndLen;
 
 
 %typedef TCHAR *STRING_OR_ATOM_CW
@@ -1699,7 +1676,6 @@ PyObject *PyFlashWindowEx(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native(FlashWindowEx) PyFlashWindowEx;
 
 // @pyswig int|GetWindowLong|
 // @pyparm int|hwnd||
@@ -1754,7 +1730,6 @@ static PyObject *PySetWindowLong(PyObject *self, PyObject *args)
 	return PyWinLong_FromVoidPtr((void *)oldval);
 }
 %}
-%native (SetWindowLong) PySetWindowLong;
 
 // @pyswig int|CallWindowProc|
 %{
@@ -1788,7 +1763,6 @@ static PyObject *PyCallWindowProc(PyObject *self, PyObject *args)
 	return PyWinLong_FromVoidPtr((void *)rc);
 }
 %}
-%native (CallWindowProc) PyCallWindowProc;
 
 %typemap(python,in) WPARAM(PyWin_PARAMHolder wtemp) {
    if (!PyWinObject_AsPARAM($source, &wtemp))
@@ -1832,7 +1806,6 @@ static PyObject *PySendMessage(PyObject *self, PyObject *args)
 	return PyWinLong_FromVoidPtr((void *)rc);
 }
 %}
-%native (SendMessage) PySendMessage;
 
 %{
 // @pyswig int,int|SendMessageTimeout|Sends a message to the window.
@@ -1872,7 +1845,6 @@ static PyObject *PySendMessageTimeout(PyObject *self, PyObject *args)
 	return Py_BuildValue("NN", PyWinLong_FromVoidPtr((void *)rc), PyWinObject_FromDWORD_PTR(dwresult));
 }
 %}
-%native (SendMessageTimeout) PySendMessageTimeout;
 
 // @pyswig |PostMessage|
 // @pyparm int|hwnd||The handle to the Window
@@ -2055,10 +2027,6 @@ static PyObject *PyEnumDesktopWindows(PyObject *self, PyObject *args)
 }
 
 %}
-%native (EnumWindows) PyEnumWindows;
-%native (EnumThreadWindows) PyEnumThreadWindows;
-%native (EnumChildWindows) PyEnumChildWindows;
-%native (EnumDesktopWindows) PyEnumDesktopWindows;
 
 HDESK GetThreadDesktop(DWORD dwThreadId);
 
@@ -2099,9 +2067,7 @@ static PyObject *PyDialogBox(PyObject *self, PyObject *args)
 	return PyWinLong_FromVoidPtr((void *)rc);
 }
 %}
-%native (DialogBox) PyDialogBox;
 // @pyswig int|DialogBoxParam|See <om win32gui.DialogBox>
-%native (DialogBoxParam) PyDialogBox;
 
 
 
@@ -2157,9 +2123,7 @@ static PyObject *PyDialogBoxIndirect(PyObject *self, PyObject *args)
 	return PyWinLong_FromVoidPtr((void *)rc);
 }
 %}
-%native (DialogBoxIndirect) PyDialogBoxIndirect;
 // @pyswig int|DialogBoxIndirectParam|See <om win32gui.DialogBoxIndirect>
-%native (DialogBoxIndirectParam) PyDialogBoxIndirect;
 
 
 // @pyswig int|CreateDialogIndirect|Creates a modeless dialog box from a template, see <om win32ui.CreateDialogIndirect>
@@ -2205,9 +2169,7 @@ static PyObject *PyCreateDialogIndirect(PyObject *self, PyObject *args)
 
 }
 %}
-%native (CreateDialogIndirect) PyCreateDialogIndirect;
 // @pyswig int|DialogBoxIndirectParam|See <om win32gui.CreateDialogIndirect>
-%native (CreateDialogIndirectParam) PyCreateDialogIndirect;
 
 // @pyswig |EndDialog|Ends a dialog box.
 // @pyparm int|hwnd||Handle to the window.
@@ -2246,7 +2208,6 @@ static PyObject *PyGetDlgItemInt(PyObject *self, PyObject *args)
 	return PyLong_FromUnsignedLong(val);
 }
 %}
-%native (GetDlgItemInt) PyGetDlgItemInt;
 
 // @pyswig |SetDlgItemInt|Places an integer value in a dialog control
 BOOLAPI SetDlgItemInt(
@@ -2261,7 +2222,6 @@ BOOLAPI SetDlgItemInt(
 int GetDlgCtrlID( HWND hwnd);
 
 // @pyswig string|GetDlgItemText|Returns the text of a dialog control
-%native (GetDlgItemText) PyGetDlgItemText;
 %{
 static PyObject *PyGetDlgItemText(PyObject *self, PyObject *args)
 {
@@ -2349,7 +2309,6 @@ static PyObject *PyGetWindowText(PyObject *self, PyObject *args)
 	return PyWinObject_FromTCHAR(buffer, len);
 }
 %}
-%native (GetWindowText) PyGetWindowText;
 
 int GetWindowTextLength(HWND hwnd);
 
@@ -2373,7 +2332,6 @@ static PyObject *PyInitCommonControlsEx(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (InitCommonControlsEx) PyInitCommonControlsEx;
 
 // @pyswig HCURSOR|LoadCursor|Loads a cursor.
 HCURSOR LoadCursor(
@@ -2402,7 +2360,6 @@ PyObject *PyGetCursorInfo(PyObject *self, PyObject *args)
 	return Py_BuildValue("iN(ii)", ci.flags, PyWinLong_FromHANDLE(ci.hCursor), ci.ptScreenPos.x, ci.ptScreenPos.y);
 }
 %}
-%native(GetCursorInfo) PyGetCursorInfo;
 
 // @pyswig HACCEL|CreateAcceleratorTable|Creates an accelerator table
 %{
@@ -2447,7 +2404,6 @@ done:
     return ret;
 }
 %}
-%native (CreateAcceleratorTable) PyCreateAcceleratorTable;
 
 // @pyswig |DestroyAccleratorTable|Destroys an accelerator table
 // @pyparm int|haccel||
@@ -2528,7 +2484,6 @@ static PyObject *PyCreateIconFromResource(PyObject *self, PyObject *args)
 	return PyWinLong_FromHANDLE(ret);
 }
 %}
-%native (CreateIconFromResource) PyCreateIconFromResource;
 
 // @pyswig HANDLE|LoadImage|Loads a bitmap, cursor or icon
 HANDLE LoadImage(HINSTANCE hInst, // @pyparm int|hinst||Handle to an instance of the module that contains the image to be loaded. To load an OEM image, set this parameter to zero.
@@ -2580,7 +2535,6 @@ static PyObject *PyDeleteObject(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (DeleteObject) PyDeleteObject;
 
 // @pyswig |BitBlt|Performs a bit-block transfer of the color data corresponding
 // to a rectangle of pixels from the specified source device context into a
@@ -2750,9 +2704,6 @@ static PyObject *PyAlphaBlend(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (TransparentBlt) PyTransparentBlt;
-%native (MaskBlt) PyMaskBlt;
-%native (AlphaBlend) PyAlphaBlend;
 
 // @pyswig int|ImageList_Add|Adds an image or images to an image list.
 // @rdesc Returns the index of the first new image if successful, or -1 otherwise.
@@ -2975,7 +2926,6 @@ static PyObject *PyCascadeWindows(PyObject *self, PyObject *args)
     return PyLong_FromLong(res);
 }
 %}
-%native (CascadeWindows) PyCascadeWindows;
 
 
 // @pyswig boolean|ShowWindow|Shows or hides a window and changes its state
@@ -3165,8 +3115,6 @@ PySetWindowPlacement(PyObject *self, PyObject *args)
 }
 
 %}
-%native (GetWindowPlacement) PyGetWindowPlacement;
-%native (SetWindowPlacement) PySetWindowPlacement;
 
 %{
 // @pyswig int|RegisterClass|Registers a window class.
@@ -3201,7 +3149,6 @@ static PyObject *PyRegisterClass(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (RegisterClass) PyRegisterClass;
 
 %{
 // @pyswig |UnregisterClass|Unregisters a window class created by <om win32gui.RegisterClass>
@@ -3242,7 +3189,6 @@ static PyObject *PyUnregisterClass(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (UnregisterClass) PyUnregisterClass;
 
 %{
 // @pyswig |PumpMessages|Runs a message loop until a WM_QUIT message is received.
@@ -3307,8 +3253,6 @@ static PyObject *PyPumpWaitingMessages(PyObject *self, PyObject *args)
 }
 
 %}
-%native (PumpMessages) PyPumpMessages;
-%native (PumpWaitingMessages) PyPumpWaitingMessages;
 
 // @pyswig (int, <o PyMSG>)|GetMessage|
 BOOL GetMessage(MSG *OUTPUT,
@@ -3348,7 +3292,6 @@ PyHIWORD(PyObject *self, PyObject *args)
 	return PyLong_FromLong(HIWORD(n));
 }
 %}
-%native (HIWORD) PyHIWORD;
 
 %{
 static PyObject *
@@ -3359,7 +3302,6 @@ PyLOWORD(PyObject *self, PyObject *args)
 	return PyLong_FromLong(LOWORD(n));
 }
 %}
-%native (LOWORD) PyLOWORD;
 
 // Should go in win32sh?
 %{
@@ -3477,7 +3419,6 @@ static PyObject *PyEdit_GetLine(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (Edit_GetLine) PyEdit_GetLine;
 
 
 // DAVID ASCHER DAA
@@ -3560,7 +3501,6 @@ PyObject *Pylpstr(PyObject *self, PyObject *args) {
 	return PyBytes_FromString(address);
 }
 %}
-%native (lpstr) Pylpstr;
 
 // @pyswig int|CommDlgExtendedError|
 DWORD CommDlgExtendedError(void);
@@ -3655,7 +3595,6 @@ done:
     return ret;
 }
 %}
-%native (ExtractIconEx) PyExtractIconEx;
 
 // @pyswig |DestroyIcon|
 // @pyparm int|hicon||The icon to destroy.
@@ -3991,21 +3930,6 @@ static PyObject *PySetPolyFillMode(PyObject *self, PyObject *args)
 	return PyLong_FromLong(prevmode);
 }
 %}
-%native (GetTextExtentPoint32) PyGetTextExtentPoint32;
-%native (GetTextMetrics) PyGetTextMetrics;
-%native (GetTextCharacterExtra) PyGetTextCharacterExtra;
-%native (SetTextCharacterExtra) PySetTextCharacterExtra;
-%native (GetTextAlign) PyGetTextAlign;
-%native (SetTextAlign) PySetTextAlign;
-%native (GetTextFace) PyGetTextFace;
-%native (GetMapMode) PyGetMapMode;
-%native (SetMapMode) PySetMapMode;
-%native (GetGraphicsMode) PyGetGraphicsMode;
-%native (SetGraphicsMode) PySetGraphicsMode;
-%native (GetLayout) PyGetLayout;
-%native (SetLayout) PySetLayout;
-%native (GetPolyFillMode) PyGetPolyFillMode;
-%native (SetPolyFillMode) PySetPolyFillMode;
 
 %{
 // @object PyXFORM|Dict representing an XFORM struct used as a world transformation matrix
@@ -4124,10 +4048,6 @@ static PyObject *PyCombineTransform(PyObject *self, PyObject *args)
 	return PyWinObject_FromXFORM(&ret_xform);
 }
 %}
-%native (GetWorldTransform) PyGetWorldTransform;
-%native (SetWorldTransform) PySetWorldTransform;
-%native (ModifyWorldTransform) PyModifyWorldTransform;
-%native (CombineTransform) PyCombineTransform;
 
 
 // @pyswig (int,int)|GetWindowOrgEx|Retrievs the window origin for a DC
@@ -4238,10 +4158,6 @@ static PyObject *PySetViewportExtEx(PyObject *self, PyObject *args)
 	return PyWinObject_FromSIZE(&sz);
 }
 %}
-%native (GetWindowExtEx) PyGetWindowExtEx;
-%native (SetWindowExtEx) PySetWindowExtEx;
-%native (GetViewportExtEx) PyGetViewportExtEx;
-%native (SetViewportExtEx) PySetViewportExtEx;
 
 %{
 // @object PyTRIVERTEX|Dict representing a TRIVERTEX struct containing color information at a point
@@ -4404,7 +4320,6 @@ static PyObject *PyGradientFill(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (GradientFill) PyGradientFill;
 
 
 // @pyswig int|GetOpenFileName|Creates an Open dialog box that lets the user specify the drive, directory, and the name of a file or set of files to open.
@@ -4457,7 +4372,6 @@ static PyObject *PyInsertMenuItem(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (InsertMenuItem) PyInsertMenuItem;
 
 %{
 // @pyswig |SetMenuItemInfo|Sets menu information
@@ -4500,7 +4414,6 @@ static PyObject *PySetMenuItemInfo(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (SetMenuItemInfo) PySetMenuItemInfo;
 
 %{
 // @pyswig |GetMenuItemInfo|Gets menu information
@@ -4543,7 +4456,6 @@ static PyObject *PyGetMenuItemInfo(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (GetMenuItemInfo) PyGetMenuItemInfo;
 
 
 // @pyswig int|GetMenuItemCount|
@@ -4658,7 +4570,6 @@ PyObject *PySetMenuInfo(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (SetMenuInfo) PySetMenuInfo;
 
 
 // @pyswig |GetMenuInfo|Gets information about a specified menu.
@@ -4693,8 +4604,6 @@ PyObject *PyGetMenuInfo(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-
-%native (GetMenuInfo) PyGetMenuInfo;
 
 // @pyswig |DrawFocusRect|Draws a standard focus outline around a rectangle
 BOOLAPI DrawFocusRect(
@@ -4786,7 +4695,6 @@ static PyObject *PyAngleArc(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (AngleArc) PyAngleArc;
 
 
 // @pyswig |Chord|Draws a chord defined by an ellipse and 2 radials
@@ -4891,10 +4799,6 @@ static PyObject *PySetROP2(PyObject *self, PyObject *args)
 	return PyLong_FromLong(oldmode);
 }
 %}
-%native (SetPixel) PySetPixel;
-%native (GetPixel) PyGetPixel;
-%native (GetROP2) PyGetROP2;
-%native (SetROP2) PySetROP2;
 
 // @pyswig |SetPixelV|Sets the color of a single pixel to an approximation of specified color
 BOOLAPI SetPixelV(
@@ -5161,13 +5065,6 @@ static PyObject *PyCreatePolygonRgn(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (Polygon) PyPolygon;
-%native (Polyline) PyPolyline;
-%native (PolylineTo) PyPolylineTo;
-%native (PolyBezier) PyPolyBezier;
-%native (PolyBezierTo) PyPolyBezierTo;
-%native (PlgBlt) PyPlgBlt;
-%native (CreatePolygonRgn) PyCreatePolygonRgn;
 
 %{
 //@pyswig int|ExtTextOut|Writes text to a DC.
@@ -5244,7 +5141,6 @@ static PyObject *PyExtTextOut(PyObject *self, PyObject *args)
 }
 
 %}
-%native (ExtTextOut) PyExtTextOut;
 
 
 // @pyswig int|GetTextColor|Returns the text color for a DC
@@ -5601,7 +5497,6 @@ static PyObject *PyGetPath(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (GetPath) PyGetPath;
 
 // @pyswig <o PyGdiHandle>|CreateRoundRectRgn|Create a rectangular region with elliptically rounded corners,
 HRGN CreateRoundRectRgn(
@@ -5861,7 +5756,6 @@ static PyObject *PySetScrollInfo(PyObject *self, PyObject *args) {
 	return PyLong_FromLong(rc);
 }
 %}
-%native (SetScrollInfo) PySetScrollInfo;
 
 %{
 // @pyswig <o PySCROLLINFO>|GetScrollInfo|Returns information about a scroll bar
@@ -5892,7 +5786,6 @@ PyGetScrollInfo (PyObject *self, PyObject *args)
 	return MakeSCROLLINFOTuple(&info);
 }
 %}
-%native (GetScrollInfo) PyGetScrollInfo;
 
 %{
 #define MAX_CHARS 0x100
@@ -5936,8 +5829,6 @@ PyRealGetWindowClass(PyObject *self, PyObject *args)
 }
 
 %}
-%native (GetClassName) PyGetClassName;
-%native (RealGetWindowClass) PyRealGetWindowClass;
 
 // @pyswig int|WindowFromPoint|Retrieves a handle to the window that contains the specified point.
 // @pyparm (int, int)|point||The point.
@@ -6034,8 +5925,6 @@ PyListView_SortItems(PyObject *self, PyObject *args)
 }
 %}
 
-%native (ListView_SortItems) PyListView_SortItems;
-
 %{
 // @pyswig |ListView_SortItemsEx|Uses an application-defined comparison function to sort the items of a list view control.
 static PyObject *
@@ -6067,7 +5956,6 @@ PyListView_SortItemsEx(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native (ListView_SortItemsEx) PyListView_SortItemsEx;
 
 %typemap(python,in) DEVMODE *INPUT
 {
@@ -6085,7 +5973,6 @@ PyListView_SortItemsEx(PyObject *self, PyObject *args)
 // @pyparm string|Device||Name of specific device, eg printer name returned from GetDefaultPrinter
 // @pyparm <o PyDEVMODE>|InitData||A PyDEVMODE that specifies printing parameters, use None for printer defaults
 
-%native (CreateDC) PyCreateDC;
 %{
 static PyObject *PyCreateDC(PyObject *self, PyObject *args)
 {
@@ -6121,7 +6008,6 @@ static PyObject *PyCreateDC(PyObject *self, PyObject *args)
 // @pyswig int|ResetDC|Resets a DC
 // @pyparm int|hdc||The source DC
 // @pyparam <o PyDEVMODE>|devmode||Information about the new DC.
-%native (ResetDC) PyResetDC;
 %{
 static PyObject *PyResetDC(PyObject *self, PyObject *args)
 {
@@ -6195,8 +6081,6 @@ PyObject *PyReturn_OPENFILENAMEW_Output(OPENFILENAMEW *pofn)
 %}
 
 
-%native (GetSaveFileNameW) pfnPyGetSaveFileNameW;
-%native (GetOpenFileNameW) pfnPyGetOpenFileNameW;
 
 %{
 // @pyswig (string, string,int)|GetSaveFileNameW|Creates a dialog for user to specify location to save a file or files
@@ -6345,13 +6229,8 @@ BOOL PyParse_OPENFILENAMEW_Args(PyObject *args, PyObject *kwargs, OPENFILENAMEW 
 	PyWinObject_FreeWCHAR(customfilter);
 	return ret;
 }
-
-// Swig 1.2 chokes on functions that takes keywords
-PyCFunction pfnPyGetSaveFileNameW=(PyCFunction)PyGetSaveFileNameW;
-PyCFunction pfnPyGetOpenFileNameW=(PyCFunction)PyGetOpenFileNameW;
 %}
 
-%native (SystemParametersInfo) pfnPySystemParametersInfo;
 // @pyswig |SystemParametersInfo|Queries or sets system-wide parameters. This function can also update the user profile while setting a parameter.
 // @rdesc SPI_SET functions all return None on success.  Types returned by SPI_GET functions are dependent on the operation
 // @comm Param and WinIni are not used with any of the SPI_GET operations<nl>
@@ -7059,10 +6938,8 @@ static PyObject *PySystemParametersInfo(PyObject *self, PyObject *args, PyObject
 		}
 	return ret;
 }
-PyCFunction pfnPySystemParametersInfo=(PyCFunction)PySystemParametersInfo;
 %}
 
-%native (SetLayeredWindowAttributes) pfnPySetLayeredWindowAttributes;
 %{
 // @pyswig |SetLayeredWindowAttributes|Sets the opacity and transparency color key of a layered window.
 // @comm Accepts keyword arguments
@@ -7087,10 +6964,8 @@ PyObject *PySetLayeredWindowAttributes(PyObject *self, PyObject *args, PyObject 
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPySetLayeredWindowAttributes=(PyCFunction)PySetLayeredWindowAttributes;
 %}
 
-%native (GetLayeredWindowAttributes) pfnPyGetLayeredWindowAttributes;
 %{
 // @pyswig (int,int,int)|GetLayeredWindowAttributes|Retrieves the layering parameters of a window with the WS_EX_LAYERED extended style
 // @comm Accepts keyword arguments.
@@ -7112,7 +6987,6 @@ PyObject *PyGetLayeredWindowAttributes(PyObject *self, PyObject *args, PyObject 
 		return PyWin_SetAPIError("GetLayeredWindowAttributes");
 	return Py_BuildValue("kbk", Key, Alpha, Flags);
 }
-PyCFunction pfnPyGetLayeredWindowAttributes=(PyCFunction)PyGetLayeredWindowAttributes;
 %}
 
 // @pyswig |UpdateLayeredWindow|Updates the position, size, shape, content, and translucency of a layered window.
@@ -7178,9 +7052,7 @@ PyObject *PyUpdateLayeredWindow(PyObject *self, PyObject *args, PyObject *kwargs
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPyUpdateLayeredWindow=(PyCFunction)PyUpdateLayeredWindow;
 %}
-%native (UpdateLayeredWindow) pfnPyUpdateLayeredWindow;
 
 %{
 // @pyswig |AnimateWindow|Enables you to produce special effects when showing or hiding windows. There are three types of animation: roll, slide, and alpha-blended fade.
@@ -7207,9 +7079,7 @@ PyObject *PyAnimateWindow(PyObject *self, PyObject *args, PyObject *kwargs)
 	Py_INCREF(Py_None);
 	return Py_None;
 }
-PyCFunction pfnPyAnimateWindow=(PyCFunction)PyAnimateWindow;
 %}
-%native (AnimateWindow) pfnPyAnimateWindow;
 
 %{
 // @object PyLOGBRUSH|Dict representing a LOGBRUSH struct as used with <om win32gui.CreateBrushIndirect> and <om win32gui.ExtCreatePen>
@@ -7278,8 +7148,6 @@ static PyObject *PyExtCreatePen(PyObject *self, PyObject *args)
 	return PyWinObject_FromGdiHANDLE(hpen);
 }
 %}
-%native (CreateBrushIndirect) PyCreateBrushIndirect;
-%native (ExtCreatePen) PyExtCreatePen;
 
 // @pyswig int,<o PyRECT>|DrawTextW|Draws Unicode text on a device context.
 // @comm Accepts keyword args.
@@ -7317,9 +7185,7 @@ PyObject *PyDrawTextW(PyObject *self, PyObject *args, PyObject *kwargs)
 		height,
 		PyWinObject_FromRECT(&rc));
 }
-PyCFunction pfnPyDrawTextW=(PyCFunction)PyDrawTextW;
 %}
-%native (DrawTextW) pfnPyDrawTextW;
 
 %{
 BOOL CALLBACK PyEnumPropsExCallback(HWND hwnd, LPWSTR propname, HANDLE propdata, ULONG_PTR callback_data)
@@ -7382,7 +7248,6 @@ PyObject *PyEnumPropsEx(PyObject *self, PyObject *args)
 	return Py_None;
 }
 %}
-%native(EnumPropsEx) PyEnumPropsEx;
 
 %{
 // @pyswig <o PyHDEVNOTIFY>|RegisterDeviceNotification|Registers the device or type of device for which a window will receive notifications.
@@ -7418,7 +7283,6 @@ PyObject *PyRegisterDeviceNotification(PyObject *self, PyObject *args)
 	return PyWinObject_FromHDEVNOTIFY(notify);
 }
 %}
-%native(RegisterDeviceNotification) PyRegisterDeviceNotification;
 
 // @pyswig |UnregisterDeviceNotification|Unregisters a Device Notification handle.
 // It is generally not necessary to call this function manually, but in some cases,
@@ -7438,3 +7302,125 @@ BOOLAPI RegisterHotKey(HWND, int, UINT, UINT);
 // @pyparm <o PyHANDLE>|hWnd||A handle to the window associated with the hot key to be freed
 // @pyparm int|id||The identifier of the hot key
 BOOLAPI UnregisterHotKey(HWND, int);
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef win32guiNativeMethods[] = {
+	{"WNDCLASS", MakeWNDCLASS, METH_VARARGS},
+	{"set_logger", set_logger, METH_VARARGS},
+	{"LOGFONT", MakeLOGFONT, METH_VARARGS},
+	{"EnumFontFamilies", PyEnumFontFamilies, METH_VARARGS},
+	{"GetObject", PyGetObject, METH_VARARGS},
+	{"GetObjectType", PyGetObjectType, METH_VARARGS},
+	{"PyMakeBuffer", PyMakeBuffer, METH_VARARGS},
+	{"PyGetMemory", PyGetMemory, METH_VARARGS},
+	{"PyGetString", PyGetString, METH_VARARGS},
+	{"PySetString", PySetString, METH_VARARGS},
+	{"PySetMemory", PySetMemory, METH_VARARGS},
+	{"PyGetArraySignedLong", PyGetArraySignedLong, METH_VARARGS},
+	{"PyGetBufferAddressAndLen", PyGetBufferAddressAndLen, METH_VARARGS},
+	{"FlashWindowEx", PyFlashWindowEx, METH_VARARGS},
+	{"SetWindowLong", PySetWindowLong, METH_VARARGS},
+	{"CallWindowProc", PyCallWindowProc, METH_VARARGS},
+	{"SendMessage", PySendMessage, METH_VARARGS},
+	{"SendMessageTimeout", PySendMessageTimeout, METH_VARARGS},
+	{"EnumWindows", PyEnumWindows, METH_VARARGS},
+	{"EnumThreadWindows", PyEnumThreadWindows, METH_VARARGS},
+	{"EnumChildWindows", PyEnumChildWindows, METH_VARARGS},
+	{"EnumDesktopWindows", PyEnumDesktopWindows, METH_VARARGS},
+	{"DialogBox", PyDialogBox, METH_VARARGS},
+	{"DialogBoxParam", PyDialogBox, METH_VARARGS},
+	{"DialogBoxIndirect", PyDialogBoxIndirect, METH_VARARGS},
+	{"DialogBoxIndirectParam", PyDialogBoxIndirect, METH_VARARGS},
+	{"CreateDialogIndirect", PyCreateDialogIndirect, METH_VARARGS},
+	{"CreateDialogIndirectParam", PyCreateDialogIndirect, METH_VARARGS},
+	{"GetDlgItemInt", PyGetDlgItemInt, METH_VARARGS},
+	{"GetDlgItemText", PyGetDlgItemText, METH_VARARGS},
+	{"GetWindowText", PyGetWindowText, METH_VARARGS},
+	{"InitCommonControlsEx", PyInitCommonControlsEx, METH_VARARGS},
+	{"GetCursorInfo", PyGetCursorInfo, METH_VARARGS},
+	{"CreateAcceleratorTable", PyCreateAcceleratorTable, METH_VARARGS},
+	{"CreateIconFromResource", PyCreateIconFromResource, METH_VARARGS},
+	{"DeleteObject", PyDeleteObject, METH_VARARGS},
+	{"TransparentBlt", PyTransparentBlt, METH_VARARGS},
+	{"MaskBlt", PyMaskBlt, METH_VARARGS},
+	{"AlphaBlend", PyAlphaBlend, METH_VARARGS},
+	{"CascadeWindows", PyCascadeWindows, METH_VARARGS},
+	{"GetWindowPlacement", PyGetWindowPlacement, METH_VARARGS},
+	{"SetWindowPlacement", PySetWindowPlacement, METH_VARARGS},
+	{"RegisterClass", PyRegisterClass, METH_VARARGS},
+	{"UnregisterClass", PyUnregisterClass, METH_VARARGS},
+	{"PumpMessages", PyPumpMessages, METH_VARARGS},
+	{"PumpWaitingMessages", PyPumpWaitingMessages, METH_VARARGS},
+	{"HIWORD", PyHIWORD, METH_VARARGS},
+	{"LOWORD", PyLOWORD, METH_VARARGS},
+	{"Edit_GetLine", PyEdit_GetLine, METH_VARARGS},
+	{"lpstr", Pylpstr, METH_VARARGS},
+	{"ExtractIconEx", PyExtractIconEx, METH_VARARGS},
+	{"GetTextExtentPoint32", PyGetTextExtentPoint32, METH_VARARGS},
+	{"GetTextMetrics", PyGetTextMetrics, METH_VARARGS},
+	{"GetTextCharacterExtra", PyGetTextCharacterExtra, METH_VARARGS},
+	{"SetTextCharacterExtra", PySetTextCharacterExtra, METH_VARARGS},
+	{"GetTextAlign", PyGetTextAlign, METH_VARARGS},
+	{"SetTextAlign", PySetTextAlign, METH_VARARGS},
+	{"GetTextFace", PyGetTextFace, METH_VARARGS},
+	{"GetMapMode", PyGetMapMode, METH_VARARGS},
+	{"SetMapMode", PySetMapMode, METH_VARARGS},
+	{"GetGraphicsMode", PyGetGraphicsMode, METH_VARARGS},
+	{"SetGraphicsMode", PySetGraphicsMode, METH_VARARGS},
+	{"GetLayout", PyGetLayout, METH_VARARGS},
+	{"SetLayout", PySetLayout, METH_VARARGS},
+	{"GetPolyFillMode", PyGetPolyFillMode, METH_VARARGS},
+	{"SetPolyFillMode", PySetPolyFillMode, METH_VARARGS},
+	{"GetWorldTransform", PyGetWorldTransform, METH_VARARGS},
+	{"SetWorldTransform", PySetWorldTransform, METH_VARARGS},
+	{"ModifyWorldTransform", PyModifyWorldTransform, METH_VARARGS},
+	{"CombineTransform", PyCombineTransform, METH_VARARGS},
+	{"GetWindowExtEx", PyGetWindowExtEx, METH_VARARGS},
+	{"SetWindowExtEx", PySetWindowExtEx, METH_VARARGS},
+	{"GetViewportExtEx", PyGetViewportExtEx, METH_VARARGS},
+	{"SetViewportExtEx", PySetViewportExtEx, METH_VARARGS},
+	{"GradientFill", PyGradientFill, METH_VARARGS},
+	{"InsertMenuItem", PyInsertMenuItem, METH_VARARGS},
+	{"SetMenuItemInfo", PySetMenuItemInfo, METH_VARARGS},
+	{"GetMenuItemInfo", PyGetMenuItemInfo, METH_VARARGS},
+	{"SetMenuInfo", PySetMenuInfo, METH_VARARGS},
+	{"GetMenuInfo", PyGetMenuInfo, METH_VARARGS},
+	{"AngleArc", PyAngleArc, METH_VARARGS},
+	{"SetPixel", PySetPixel, METH_VARARGS},
+	{"GetPixel", PyGetPixel, METH_VARARGS},
+	{"GetROP2", PyGetROP2, METH_VARARGS},
+	{"SetROP2", PySetROP2, METH_VARARGS},
+	{"Polygon", PyPolygon, METH_VARARGS},
+	{"Polyline", PyPolyline, METH_VARARGS},
+	{"PolylineTo", PyPolylineTo, METH_VARARGS},
+	{"PolyBezier", PyPolyBezier, METH_VARARGS},
+	{"PolyBezierTo", PyPolyBezierTo, METH_VARARGS},
+	{"PlgBlt", PyPlgBlt, METH_VARARGS},
+	{"CreatePolygonRgn", PyCreatePolygonRgn, METH_VARARGS},
+	{"ExtTextOut", PyExtTextOut, METH_VARARGS},
+	{"GetPath", PyGetPath, METH_VARARGS},
+	{"SetScrollInfo", PySetScrollInfo, METH_VARARGS},
+	{"GetScrollInfo", PyGetScrollInfo, METH_VARARGS},
+	{"GetClassName", PyGetClassName, METH_VARARGS},
+	{"RealGetWindowClass", PyRealGetWindowClass, METH_VARARGS},
+	{"ListView_SortItems", PyListView_SortItems, METH_VARARGS},
+	{"ListView_SortItemsEx", PyListView_SortItemsEx, METH_VARARGS},
+	{"CreateDC", PyCreateDC, METH_VARARGS},
+	{"ResetDC", PyResetDC, METH_VARARGS},
+	{"CreateBrushIndirect", PyCreateBrushIndirect, METH_VARARGS},
+	{"ExtCreatePen", PyExtCreatePen, METH_VARARGS},
+	{"EnumPropsEx", PyEnumPropsEx, METH_VARARGS},
+	{"RegisterDeviceNotification", PyRegisterDeviceNotification, METH_VARARGS},
+	{"SetLayeredWindowAttributes", (PyCFunction)PySetLayeredWindowAttributes, METH_VARARGS | METH_KEYWORDS},
+	{"GetLayeredWindowAttributes", (PyCFunction)PyGetLayeredWindowAttributes, METH_VARARGS | METH_KEYWORDS},
+	{"UpdateLayeredWindow", (PyCFunction)PyUpdateLayeredWindow, METH_VARARGS | METH_KEYWORDS},
+	{"AnimateWindow", (PyCFunction)PyAnimateWindow, METH_VARARGS | METH_KEYWORDS},
+	{"GetOpenFileNameW", (PyCFunction)PyGetOpenFileNameW, METH_VARARGS | METH_KEYWORDS},
+	{"GetSaveFileNameW", (PyCFunction)PyGetSaveFileNameW, METH_VARARGS | METH_KEYWORDS},
+	{"SystemParametersInfo", (PyCFunction)PySystemParametersInfo, METH_VARARGS | METH_KEYWORDS},
+	{"DrawTextW", (PyCFunction)PyDrawTextW, METH_VARARGS | METH_KEYWORDS},
+	{NULL},
+};
+%}

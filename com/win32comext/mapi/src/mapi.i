@@ -142,6 +142,9 @@ static PyObject *PyMAPIUninitialize(PyObject *self, PyObject *args)
 %}
 
 %init %{
+	if (PyModule_AddFunctions(m, mapiNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
+
 	if ( PyCom_RegisterClientType(&PyIMAPISession::type, &IID_IMAPISession) != 0 ) return NULL;
 	ADD_IID(IID_IMAPISession);
 
@@ -630,7 +633,6 @@ HRESULT MAPIInitialize
 	MAPIINIT_0 *INPUT // @pyparm <o MAPIINIT_0>|init||MAPI Initialization flags.
 );
 
-%native(MAPILogonEx) PyMAPILogonEx;
 %{
 // @pyswig <o PyIMAPISession>|MAPILogonEx|
 PyObject *PyMAPILogonEx(PyObject *self, PyObject *args)
@@ -682,12 +684,6 @@ HRESULT MAPIAdminProfiles(
 	IProfAdmin **OUTPUT
 );
 
-%native (MAPIUninitialize) PyMAPIUninitialize;
-
-%native (HexFromBin) PyHexFromBin;
-%native (BinFromHex) PyBinFromHex;
-
-
 // @pyswig <o SRowSet>|HrQueryAllRows|
 HRESULT HrQueryAllRows(
 	IMAPITable *INPUT, // @pyparm <o PyIMAPITable>|table||
@@ -720,7 +716,6 @@ HRESULT WrapCompressedRTFStream(
 
 // @pyswig (<o PyIStream>, ULONG)|WrapCompressedRTFStreamEx|
 // @rdesc Result is a tuple of (bodyStream, bodyType);
-%native(WrapCompressedRTFStreamEx) PyWrapCompressedRTFStreamEx;
 %{
 PyObject *PyWrapCompressedRTFStreamEx(PyObject *self, PyObject *args)
 {
@@ -756,7 +751,6 @@ PyObject *PyWrapCompressedRTFStreamEx(PyObject *self, PyObject *args)
 }
 %}
 
-%native(MAPIUIDFromBinary) MAPIUIDFromBinary;
 %{
 PyObject *MAPIUIDFromBinary(PyObject *self, PyObject *args)
 {
@@ -776,7 +770,6 @@ PyObject *MAPIUIDFromBinary(PyObject *self, PyObject *args)
 %}
 
 // @pyswig object|OpenIMsgSession|
-%native(OpenIMsgSession) PyOpenIMsgSession;
 %{
 PyObject *PyOpenIMsgSession(PyObject *self, PyObject *args)
 {
@@ -795,7 +788,6 @@ PyObject *PyOpenIMsgSession(PyObject *self, PyObject *args)
 }
 %}
 // @pyswig |CloseIMsgSession|
-%native(CloseIMsgSession) PyCloseIMsgSession;
 %{
 PyObject *PyCloseIMsgSession(PyObject *self, PyObject *args)
 {
@@ -812,7 +804,6 @@ PyObject *PyCloseIMsgSession(PyObject *self, PyObject *args)
 
 
 // @pyswig <o PyIMessage>|OpenIMsgOnIStg|Builds a new IMessage object on top of an existing OLE IStorage object, to be used within a message session.
-%native(OpenIMsgOnIStg) PyOpenIMsgOnIStg;
 %{
 PyObject *PyOpenIMsgOnIStg(PyObject *self, PyObject *args)
 {
@@ -1023,10 +1014,8 @@ exit:
   return ret;
 }
 %}
-%native(RTFStreamToHTML) MyRTFStreamToHTML;
 
 // @pyswig <o PyIStream>|OpenStreamOnFile|Allocates and initializes an OLE IStream object to access the contents of a file.
-%native(OpenStreamOnFile) PyOpenStreamOnFile;
 %{
 PyObject *PyOpenStreamOnFile(PyObject *self, PyObject *args)
 {
@@ -1072,7 +1061,6 @@ PyObject *PyOpenStreamOnFile(PyObject *self, PyObject *args)
 %}
 
 // @pyswig <o PyIStream>|OpenStreamOnFileW|Allocates and initializes an OLE IStream object to access the contents of a file.
-%native(OpenStreamOnFileW) PyOpenStreamOnFileW;
 %{
 
 // Missing declaration copied from MFCMAPI
@@ -1127,7 +1115,6 @@ PyObject *PyOpenStreamOnFileW(PyObject *self, PyObject *args)
 %}
 
 // @pyswig item|HrGetOneProp|Retrieves the value of a single property from an IMAPIProp object.
-%native(HrGetOneProp) PyHrGetOneProp;
 %{
 PyObject *PyHrGetOneProp(PyObject *self, PyObject *args)
 {
@@ -1180,7 +1167,6 @@ done:
 %}
 
 // @pyswig item|HrSetOneProp|Sets the value of a single property on a IMAPIProp object.
-%native(HrSetOneProp) PyHrSetOneProp;
 %{
 PyObject *PyHrSetOneProp(PyObject *self, PyObject *args)
 {
@@ -1228,7 +1214,6 @@ done:
 %}
 
 // @pyswig <o PyIMAPIAdviseSink>|HrAllocAdviseSink|Creates an advise sink object, given a context specified by the calling implementation and a callback function to be triggered by an event notification.
-%native(HrAllocAdviseSink) PyHrAllocAdviseSink;
 %{
 PyObject *PyHrAllocAdviseSink(PyObject *self, PyObject *args)
 {
@@ -1260,3 +1245,26 @@ HRESULT HrThisThreadAdviseSink(
 
 HRESULT HrDispatchNotifications(
 	ULONG ulFlags);
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef mapiNativeMethods[] = {
+	{"MAPILogonEx", PyMAPILogonEx, METH_VARARGS},
+	{"MAPIUninitialize", PyMAPIUninitialize, METH_VARARGS},
+	{"HexFromBin", PyHexFromBin, METH_VARARGS},
+	{"BinFromHex", PyBinFromHex, METH_VARARGS},
+	{"WrapCompressedRTFStreamEx", PyWrapCompressedRTFStreamEx, METH_VARARGS},
+	{"MAPIUIDFromBinary", MAPIUIDFromBinary, METH_VARARGS},
+	{"OpenIMsgSession", PyOpenIMsgSession, METH_VARARGS},
+	{"CloseIMsgSession", PyCloseIMsgSession, METH_VARARGS},
+	{"OpenIMsgOnIStg", PyOpenIMsgOnIStg, METH_VARARGS},
+	{"RTFStreamToHTML", MyRTFStreamToHTML, METH_VARARGS},
+	{"OpenStreamOnFile", PyOpenStreamOnFile, METH_VARARGS},
+	{"OpenStreamOnFileW", PyOpenStreamOnFileW, METH_VARARGS},
+	{"HrGetOneProp", PyHrGetOneProp, METH_VARARGS},
+	{"HrSetOneProp", PyHrSetOneProp, METH_VARARGS},
+	{"HrAllocAdviseSink", PyHrAllocAdviseSink, METH_VARARGS},
+	{NULL},
+};
+%}

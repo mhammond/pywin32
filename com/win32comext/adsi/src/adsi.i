@@ -89,7 +89,6 @@ done:
 	return ret;
 }
 %}
-%native (ADsGetObject) PyADsGetObject;
 
 %{
 // @pyswig com_object|ADsGetObject|Binds to an object given its path and a specified interface identifier (IID).
@@ -121,7 +120,6 @@ done:
 	return ret;
 }
 %}
-%native (ADsOpenObject) PyADsOpenObject;
 
 %{
 
@@ -160,7 +158,6 @@ static PyObject *PyADsBuildEnumerator(PyObject *self, PyObject *args)
 	return ret;
 }
 %}
-%native (ADsBuildEnumerator) PyADsBuildEnumerator;
 
 %{
 // @pyswig <o PyIEnumerator>|ADsEnumerateNext|
@@ -224,7 +221,6 @@ static PyObject *PyADsEnumerateNext(PyObject *self, PyObject *args)
 	// an error condition - an empty tuple is simply returned.
 }
 %}
-%native (ADsEnumerateNext) PyADsEnumerateNext;
 
 %{
 // @pyswig (int, unicode, unicode)|ADsGetLastError|
@@ -243,17 +239,18 @@ static PyObject *PyADsGetLastError(PyObject *self, PyObject *args)
 	return Py_BuildValue("iuu", dwErrCode, szErrorBuf, szNameBuf);
 }
 %}
-%native (ADsGetLastError) PyADsGetLastError;
 
 %{
 // @pyswig <o PyDS_SELECTION_LIST>|StringAsDS_SELECTION_LIST|Unpacks a string (generally fetched via <om PyIDataObject.GetData>) into a <o PyDS_SELECTION_LIST> list.
 // @pyparm str|buf||The raw buffer
 extern PyObject *PyStringAsDS_SELECTION_LIST(PyObject *self, PyObject *args);
 %}
-%native (StringAsDS_SELECTION_LIST) PyStringAsDS_SELECTION_LIST;
 
 %init %{
 	PyDict_SetItemString(d, "error", PyWinExc_COMError);
+
+	if (PyModule_AddFunctions(m, adsiNativeMethods) == -1)
+		PYWIN_MODULE_INIT_RETURN_ERROR;
 
 	// @pyswig <o DSOP_SCOPE_INIT_INFOs>|DSOP_SCOPE_INIT_INFOs|The type object for <o PyDSOP_SCOPE_INIT_INFOs> objects.
 	// @pyparm int|size||The number of <o PyDSOP_SCOPE_INIT_INFO> objects to create in the array.
@@ -329,4 +326,18 @@ extern PyObject *PyStringAsDS_SELECTION_LIST(PyObject *self, PyObject *args);
 
 	if ( PyCom_RegisterClientType(&PyIADsDeleteOps::type, &IID_IADsDeleteOps) != 0 ) return NULL;
 	ADD_IID(IID_IADsDeleteOps);
+%}
+
+%{
+// Functions implemented by hand. They are registered by the module's init code,
+// because SWIG's %native can't set METH_KEYWORDS or a docstring.
+static PyMethodDef adsiNativeMethods[] = {
+	{"ADsGetObject", PyADsGetObject, METH_VARARGS},
+	{"ADsOpenObject", PyADsOpenObject, METH_VARARGS},
+	{"ADsBuildEnumerator", PyADsBuildEnumerator, METH_VARARGS},
+	{"ADsEnumerateNext", PyADsEnumerateNext, METH_VARARGS},
+	{"ADsGetLastError", PyADsGetLastError, METH_VARARGS},
+	{"StringAsDS_SELECTION_LIST", PyStringAsDS_SELECTION_LIST, METH_VARARGS},
+	{NULL},
+};
 %}
