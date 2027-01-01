@@ -778,11 +778,12 @@ AllConverters: dict[
 
 def make_arg_converter(arg):
     try:
-        clz = AllConverters[arg.type][0]
-        bin = AllConverters[arg.type][1]
+        converter = AllConverters[arg.type]
+        clz = converter[0]
+        bin = converter[1]
         decl = 0
-        if len(AllConverters[arg.type]) > 2:
-            decl = AllConverters[arg.type][2]
+        if len(converter) > 2:
+            decl = converter[2]
         return clz(arg, bin, decl)
     except KeyError:
         if arg.type[0] == "I":

@@ -122,7 +122,7 @@ def _GetDescInvokeType(entry, invoke_type):
 def Dispatch(
     IDispatch,
     userName=None,
-    createClass=None,
+    createClass: type[CDispatch] | None = None,
     typeinfo=None,
     clsctx=pythoncom.CLSCTX_SERVER,
 ):
@@ -176,7 +176,7 @@ def MakeOleRepr(IDispatch, typeinfo, typecomp):
 def DumbDispatch(
     IDispatch,
     userName=None,
-    createClass=None,
+    createClass: type[CDispatch] | None = None,
     clsctx=pythoncom.CLSCTX_SERVER,
 ):
     "Dispatch with no type info"
