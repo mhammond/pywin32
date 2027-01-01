@@ -1,6 +1,7 @@
 # Test AXScripting the best we can in an automated fashion...
 import os
 import sys
+import unittest
 
 import win32api
 import win32com.axscript
@@ -10,6 +11,10 @@ import win32com.test.util
 verbose = "-v" in sys.argv
 
 
+@unittest.skipIf(
+    sys.implementation.name == "pypy",
+    "The Python scripting engine runs in-process, where pywin32 doesn't embed PyPy",
+)
 class AXScript(win32com.test.util.TestCase):
     def setUp(self):
         file = win32api.GetFullPathName(

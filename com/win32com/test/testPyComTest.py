@@ -6,6 +6,7 @@ import sys
 sys.coinit_flags = 0  # Must be free-threaded!
 import datetime
 import decimal
+import gc
 import os
 import time
 
@@ -785,6 +786,10 @@ def TestGenerated():
     # Arbitrary count, but at least 3 for a leak to clearly exceed the limit below
     for _ in range(5):
         o.GetByteArray(size)
+    # PyPy has no refcounting: the returned bytearray is only freed once collected.
+    # CPython frees it right away, keep expecting that there.
+    if sys.implementation.name == "pypy":
+        gc.collect()
     mem_after = GetMemoryUsage()
     delta = mem_after - mem_before
     assert delta < 2 * size, f"Memory not freed - delta {delta / (1024 * 1024):.3f} MiB"

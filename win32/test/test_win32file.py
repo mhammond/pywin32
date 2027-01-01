@@ -2,6 +2,8 @@ import datetime
 import os
 import shutil
 import socket
+import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -16,7 +18,7 @@ import win32file
 import win32pipe
 import win32timezone
 import winerror
-from pywin32_testutil import testmain
+from pywin32_testutil import expected_failure_if_never_freed, testmain
 
 
 class TestReadBuffer(unittest.TestCase):
@@ -125,6 +127,10 @@ class TestSimpleOps(unittest.TestCase):
             "Expected GetFileAttributesEx to return the same attributes as GetFileAttributes",
         )
 
+        if sys.implementation.name == "pypy":
+            # pywin32 allocates its objects with C++ new, which PyPy never frees:
+            # https://github.com/pypy/pypy/issues/5822#issuecomment-7243979294
+            h.Close()
         h = None  # Close the file by removing the last reference to the handle!
 
         self.assertTrue(
@@ -351,6 +357,7 @@ class TestOverlapped(unittest.TestCase):
                 break
         h.Close()
 
+    @expected_failure_if_never_freed
     def testCompletionPortsMultiple(self):
         # Mainly checking that we can "associate" an existing handle.  This
         # failed in build 203.
@@ -466,6 +473,13 @@ class TestOverlapped(unittest.TestCase):
             t.join(3)
             self.assertFalse(t.is_alive(), "thread didn't finish")
 
+    @expected_failure_if_never_freed  # The dropped OVERLAPPED must be freed for GetQueuedCompletionStatus to notice it's dead
+    @unittest.skipIf(
+        sysconfig.get_platform() == "win-arm64"
+        and not sysconfig.get_config_var("Py_GIL_DISABLED"),
+        # GetQueuedCompletionStatus can only guess from the freed memory, which the heap reuses differently on ARM64
+        "Freed OVERLAPPED isn't detected on ARM64 GIL builds",
+    )
     def testCompletionPortsNonQueuedBadReference(self):
         self.testCompletionPortsNonQueued(True)
 

@@ -961,6 +961,9 @@ From <https://github.com/devdanzin/cext-review-toolkit>:
   Finding: _Py_NewReference (119 sites), ob_type = field writes (~350 sites) —
     architectural migration to PyObject_Init + Py_SET_TYPE; track as multi-sprint
     initiative separate from individual bug fixes
+  Note: worked around on PyPy only. PyWinTypes.h redefines _Py_NewReference to set
+    ob_refcnt to 1 (pypy/pypy#5822), and win32com.test.testFreshProcesses guards it.
+    The sites themselves are unchanged.
   ────────────────────────────────────────
   #: P11
   Finding: pygcapi-compat not used; vendoring pythoncapi_compat.h would eliminate all

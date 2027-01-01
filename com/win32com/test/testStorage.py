@@ -3,10 +3,12 @@ import unittest
 import pythoncom
 import win32api
 import win32com.test.util
+from pywin32_testutil import expected_failure_if_never_freed
 from win32com import storagecon
 
 
 class TestEnum(win32com.test.util.TestCase):
+    @expected_failure_if_never_freed
     def testit(self):
         fname, tmp = win32api.GetTempFileName(win32api.GetTempPath(), "stg")
         m = storagecon.STGM_READWRITE | storagecon.STGM_SHARE_EXCLUSIVE
