@@ -5,19 +5,20 @@ if (-not $IsLinux) {
 
 uv pip install build setuptools
 
-$Msys2RepoUrl = 'https://repo.msys2.org/mingw/mingw64/'
+$Msys2RepoUrl = 'https://repo.msys2.org/mingw/ucrt64/'
 
 $Msys2PythonTmpDir = '/tmp/msys2-python'
 $PythonVer = uv run python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
-$WinPythonLib = "$Msys2PythonTmpDir/mingw64/lib"
-$WinPythonInclude = "$Msys2PythonTmpDir/mingw64/include/python${PythonVer}"
+$WinPythonLib = "$Msys2PythonTmpDir/ucrt64/lib"
+$WinPythonInclude = "$Msys2PythonTmpDir/ucrt64/include/python${PythonVer}"
 
 if (-not (Test-Path "$WinPythonInclude/Python.h")) {
     # Find the correct Python package on the MSYS2 repo
     $Html = Invoke-WebRequest $Msys2RepoUrl -UseBasicParsing
-    $PkgName = ([regex]::Matches($Html.Content, 'href="([^"]*python-' + [regex]::Escape($PythonVer) + '\.[^"]*)"')
-        | Where-Object { $_.Groups[1].Value -notmatch 'docs|test|tkinter|pyc|pip|setuptools' }
-        | Select-Object -First 1).Groups[1].Value
+    # Pick the newest patch and package release, files look like python-3.14.11-1-any.pkg.tar.zst
+    $PkgName = ([regex]::Matches($Html.Content, 'href="(mingw-w64-ucrt-x86_64-python-' + [regex]::Escape($PythonVer) + '\.(\d+)-(\d+)-any\.pkg\.tar\.zst)"')
+        | Sort-Object { [version]"$($_.Groups[2].Value).$($_.Groups[3].Value)" }
+        | Select-Object -Last 1).Groups[1].Value
 
     if (-not $PkgName) {
         Write-Error "No MSYS2 package found for Python $PythonVer at ${Msys2RepoUrl}. Run 'uv python pin <ver>' to match an available MSYS2 Python version."
@@ -27,7 +28,7 @@ if (-not (Test-Path "$WinPythonInclude/Python.h")) {
     Write-Host "Downloading $PkgName ..."
     New-Item -ItemType Directory -Force $Msys2PythonTmpDir | Out-Null
     Invoke-WebRequest "${Msys2RepoUrl}${PkgName}" -OutFile "$Msys2PythonTmpDir/python.pkg.tar.zst"
-    bash -c "cd $Msys2PythonTmpDir && tar -x --zstd -f python.pkg.tar.zst mingw64/lib/libpython${PythonVer}.dll.a mingw64/include/python${PythonVer}/"
+    bash -c "cd $Msys2PythonTmpDir && tar -x --zstd -f python.pkg.tar.zst ucrt64/lib/libpython${PythonVer}.dll.a ucrt64/include/python${PythonVer}/"
 }
 else {
     Write-Host "$WinPythonInclude already extracted, skipping download"
@@ -35,16 +36,18 @@ else {
 
 # Distros mingw-w64 headers lag behind upstream (missing constants pywin32 uses),
 # so use the same headers MSYS2 ships, like the native MinGW CI job does.
-$Msys2HeadersTmpDir = '/tmp/msys2-headers'
-$WinHeadersInclude = "$Msys2HeadersTmpDir/mingw64/include"
+# Distros also build their CRT for MSVCRT, take MSYS2's UCRT one to match UCRT64's libpython.
+$Msys2CrtTmpDir = '/tmp/msys2-crt'
+$WinHeadersInclude = "$Msys2CrtTmpDir/ucrt64/include"
+$WinCrtLib = "$Msys2CrtTmpDir/ucrt64/lib"
 
-if (-not (Test-Path "$WinHeadersInclude/windows.h") -or -not (Test-Path "$WinHeadersInclude/pthread_time.h")) {
+if (-not (Test-Path "$WinHeadersInclude/windows.h") -or -not (Test-Path "$WinHeadersInclude/pthread_time.h") -or -not (Test-Path "$WinCrtLib/dllcrt2.o")) {
     $Html = Invoke-WebRequest $Msys2RepoUrl -UseBasicParsing
-    New-Item -ItemType Directory -Force $Msys2HeadersTmpDir | Out-Null
+    New-Item -ItemType Directory -Force $Msys2CrtTmpDir | Out-Null
     # Distros ship winpthreads headers alongside the others (time.h includes pthread_time.h), MSYS2 splits them
-    foreach ($Pkg in 'headers', 'winpthreads') {
+    foreach ($Pkg in 'headers', 'winpthreads', 'crt') {
         # Pick the newest snapshot, versions look like 14.0.0.r569.g<commit>
-        $PkgName = ([regex]::Matches($Html.Content, "href=""(mingw-w64-x86_64-$Pkg-(\d+\.\d+\.\d+)\.r(\d+)\.[^""]*\.pkg\.tar\.zst)""")
+        $PkgName = ([regex]::Matches($Html.Content, "href=""(mingw-w64-ucrt-x86_64-$Pkg-(\d+\.\d+\.\d+)\.r(\d+)\.[^""]*\.pkg\.tar\.zst)""")
             | Sort-Object { [version]"$($_.Groups[2].Value).$($_.Groups[3].Value)" }
             | Select-Object -Last 1).Groups[1].Value
 
@@ -54,12 +57,12 @@ if (-not (Test-Path "$WinHeadersInclude/windows.h") -or -not (Test-Path "$WinHea
         }
 
         Write-Host "Downloading $PkgName ..."
-        Invoke-WebRequest "${Msys2RepoUrl}${PkgName}" -OutFile "$Msys2HeadersTmpDir/$Pkg.pkg.tar.zst"
-        bash -c "cd $Msys2HeadersTmpDir && tar -x --zstd -f $Pkg.pkg.tar.zst mingw64/include/"
+        Invoke-WebRequest "${Msys2RepoUrl}${PkgName}" -OutFile "$Msys2CrtTmpDir/$Pkg.pkg.tar.zst"
+        bash -c "cd $Msys2CrtTmpDir && tar -x --zstd -f $Pkg.pkg.tar.zst ucrt64/"
     }
 }
 else {
-    Write-Host "$WinHeadersInclude already extracted, skipping download"
+    Write-Host "$Msys2CrtTmpDir already extracted, skipping download"
 }
 
 
@@ -79,11 +82,13 @@ function Get-SystemIncludeFlags([string]$Compiler, [string]$Language) {
     return '-nostdinc ' + (($Dirs | ForEach-Object { "-isystem $_" }) -join ' ')
 }
 
-$Env:CC = 'x86_64-w64-mingw32-gcc ' + (Get-SystemIncludeFlags 'x86_64-w64-mingw32-gcc' 'c')
-$Env:CXX = 'x86_64-w64-mingw32-g++ ' + (Get-SystemIncludeFlags 'x86_64-w64-mingw32-g++' 'c++')
+# -B picks MSYS2's startup objects (crt2.o, dllcrt2.o), -L its libmsvcrt.a (an alias of libucrt.a there) and libmingwex.a
+$CrtFlags = "-B$WinCrtLib -L$WinCrtLib"
+$Env:CC = "x86_64-w64-mingw32-gcc $CrtFlags " + (Get-SystemIncludeFlags 'x86_64-w64-mingw32-gcc' 'c')
+$Env:CXX = "x86_64-w64-mingw32-g++ $CrtFlags " + (Get-SystemIncludeFlags 'x86_64-w64-mingw32-g++' 'c++')
 $Env:AR = 'x86_64-w64-mingw32-ar'
 $Env:RANLIB = 'x86_64-w64-mingw32-ranlib'
-$Env:LDSHARED = 'x86_64-w64-mingw32-gcc -shared'
+$Env:LDSHARED = "x86_64-w64-mingw32-gcc -shared $CrtFlags"
 
 $Env:WIN_PYTHON_LIB = $WinPythonLib
 $Env:WIN_PYTHON_INC = $WinPythonInclude
