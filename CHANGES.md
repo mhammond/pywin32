@@ -74,6 +74,7 @@ Coming in build 313, as yet unreleased
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
 * Pythonwin: `scintilla.dll` no longer includes the OCaml lexer, which Pythonwin doesn't use and which is affected by [CVE-2019-16294](https://nvd.nist.gov/vuln/detail/CVE-2019-16294) (mhammond#2793, [@Avasam][Avasam])
 * Fixed Pythonwin crashing instead of raising `RecursionError` on deep recursion, on Python 3.13 and older (mhammond/pywin32#2069, [@Avasam][Avasam])
+* Fixed `win32trace` output being lost when several processes import it at the same time: one process's check for a local mapping could be mistaken for a real one by another, which then wrote where no reader was looking (mhammond#2894, [@jssrom][jssrom])
 
 Build 312, released 2026/06/04
 ------------------------------
@@ -546,6 +547,7 @@ for them.
 [gesslerpd]: https://github.com/gesslerpd
 [hujiaxing]: https://github.com/hujiaxing
 [jmartens]: https://github.com/jmartens
+[jssrom]: https://github.com/jssrom
 [kxrob]: https://github.com/kxrob
 [markuskimius]: https://github.com/markuskimius
 [maxim-krikun]: https://github.com/maxim
