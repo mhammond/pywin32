@@ -161,8 +161,6 @@ class WinExt(Extension):
                 define_macros.extend((("_M_X64", None), ("_AMD64_", None)))
             elif "ARM64" in sys.version:
                 define_macros.extend((("_M_ARM64", None), ("_ARM64_", None)))
-            else:
-                define_macros.extend((("_M_IX86", None), ("_X86_", None)))
         self.optional_headers = optional_headers
         self.is_regular_dll = is_regular_dll
         self.implib_name = implib_name
