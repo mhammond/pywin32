@@ -56,9 +56,6 @@ class ScintillaNotification:
 
 class ScintillaControlInterface:
     def SCIUnpackNotifyMessage(self, msg):
-        # Everything after the `nmhdr` member of `struct SCNotification`, up to `margin`.
-        # See pythonwin/Scintilla/include/Scintilla.h
-        # `Sci_Position` is pointer-sized, hence "n".
         format = "niiiPnniPPniii"
         bytes = win32ui.GetBytes(msg, struct.calcsize(format))
         (

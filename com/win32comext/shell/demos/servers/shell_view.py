@@ -845,9 +845,6 @@ class ScintillaShellView:
             None,
         )
 
-        # message_map = {win32con.WM_SIZE: self.OnSize}
-        # win32gui.SetWindowLong(self.hwnd, win32con.GWL_WNDPROC, message_map)
-
         with open(self.filename, "rb") as f:
             file_data = f.read()
 
