@@ -77,15 +77,17 @@
       "reportAssignmentType": "warning", // python/typeshed#16680
       "reportIndexIssue": "warning" // python/typeshed#16680
     },
-    // adodbapi uses "standard" mode. Environments can't set typeCheckingMode, so each one spells out its rules.
+    // Fully type-checked: everything relaxed above is an error again, except for
+    // reportMissingModuleSource (C modules have no source) and reportUnusedImport (Ruff's job)
     {
-      "root": "adodbapi/test",
+      "root": "isapi",
+      // Replaces the top-level extraPaths. The repo's root is needed to resolve "import isapi"
+      // to its source, instead of the types-pywin32 stubs bundled with pyright
       "extraPaths": [
-        // Resolve `adodbapi` to the package, not to the adodbapi/adodbapi.py module.
         ".",
         // Overriding extraPaths replaces the global ones, so repeat them.
         "com",
-        "win32/Lib",
+        "win32/lib",
         "pythonwin",
       ],
       // Relaxed globally
@@ -96,7 +98,35 @@
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
+      "reportOptionalMemberAccess": "error",
+      "reportOptionalSubscript": "error",
+      "reportMissingImports": "error",
+      // Off in "basic" mode, on in "standard"
+      // TODO: Remove once "typeCheckingMode" is set to "standard"
+      "reportFunctionMemberAccess": "error",
+      "reportIncompatibleMethodOverride": "error",
+      "reportIncompatibleVariableOverride": "error",
+      "reportOverlappingOverload": "error",
+    },
+    // adodbapi uses "standard" mode. Environments can't set typeCheckingMode, so each one spells out its rules.
+    {
+      "root": "adodbapi/test",
+      "extraPaths": [
+        // Resolve `adodbapi` to the package, not to the adodbapi/adodbapi.py module.
+        ".",
+        // Overriding extraPaths replaces the global ones, so repeat them.
+        "com",
+        "win32/lib",
+        "pythonwin",
+      ],
+      // Relaxed globally
+      // TODO: Remove as they're resolved globally
+      "reportGeneralTypeIssues": "error",
+      "reportArgumentType": "error",
+      "reportAttributeAccessIssue": "error",
+      "reportCallIssue": "error",
+      "reportOperatorIssue": "error",
+      "reportOptionalCall": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",
@@ -114,7 +144,7 @@
         ".",
         // Overriding extraPaths replaces the global ones, so repeat them.
         "com",
-        "win32/Lib",
+        "win32/lib",
         "pythonwin",
       ],
       // Relaxed globally
@@ -125,7 +155,6 @@
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",
@@ -147,7 +176,6 @@
       "reportCallIssue": "error",
       "reportOperatorIssue": "error",
       "reportOptionalCall": "error",
-      "reportOptionalIterable": "error",
       "reportOptionalMemberAccess": "error",
       "reportOptionalSubscript": "error",
       "reportMissingImports": "error",

@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import pythoncom
 import win32api
-from win32com.adsi import *
+from win32com.adsi import ADsGetObject, IID_IADsContainer, IID_IDirectoryObject
 
 verbose_level = 0
 

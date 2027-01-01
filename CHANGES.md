@@ -33,6 +33,16 @@ Coming in build 313, as yet unreleased
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
+### isapi
+
+* isapi is now as typed as typeshed's `types-pywin32` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed `isapi.install.HandleCommandLine` raising `UnboundLocalError` when given an `opt_parser` that has its own usage text, which includes a plain `OptionParser()` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed `SimpleExtension` and `SimpleFilter` subclasses without a docstring failing to load. Their description is now empty (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed `isapi.install.CheckLoaderModule` logging `bytes` paths as `b'...'` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed a build 312 regression where `isapi.install.HandleCommandLine` raised `TypeError` for `custom_arg_handlers` mappings that don't support `dict | other` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Fixed a build 312 regression where `isapi.install.GetLoaderModuleName` kept the "w" suffix of frozen executables. `foow.exe` uses `foo.dll` again, like `foo.exe` (mhammond/pywin32#2862, [@Avasam][Avasam])
+* Removed leftover Python 2 support for `bytes` server names in `isapi.install` (from when `sys.argv` was `bytes`). `Server` must be a `str` (mhammond/pywin32#2862, [@Avasam][Avasam])
+
 ### pywin32
 
 * `win32gui.EnumWindows`, `EnumThreadWindows` and `EnumDesktopWindows` no longer raise a spurious `pywintypes.error` when the callback returns `False` to stop early while `LastError` happens to be non-zero. As a result, calling `SetLastError` and returning `False` no longer signals a failure: raise an exception from the callback instead (mhammond#2875, [@chanyang721][chanyang721])
