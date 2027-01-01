@@ -4,11 +4,11 @@ import pywintypes
 from ntsecuritycon import FILE_READ_DATA, FILE_WRITE_DATA
 
 
-def CTL_CODE(DeviceType, Function, Method, Access):
+def CTL_CODE(DeviceType, Function, Method, Access) -> int:
     return (DeviceType << 16) | (Access << 14) | (Function << 2) | Method
 
 
-def DEVICE_TYPE_FROM_CTL_CODE(ctrlCode):
+def DEVICE_TYPE_FROM_CTL_CODE(ctrlCode) -> int:
     return (ctrlCode & 0xFFFF0000) >> 16
 
 

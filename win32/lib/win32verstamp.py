@@ -4,6 +4,7 @@ import glob
 import optparse
 import os
 import struct
+from typing import Final, Literal
 
 from _win32verstamp_pywin32ctypes import (
     BeginUpdateResource,
@@ -11,30 +12,32 @@ from _win32verstamp_pywin32ctypes import (
     UpdateResource,
 )
 
-VS_FFI_SIGNATURE = -17890115  # 0xFEEF04BD
-VS_FFI_STRUCVERSION = 0x00010000
-VS_FFI_FILEFLAGSMASK = 0x0000003F
-VOS_NT_WINDOWS32 = 0x00040004
+VS_FFI_SIGNATURE: Final = -17890115  # 0xFEEF04BD
+VS_FFI_STRUCVERSION: Final = 0x00010000
+VS_FFI_FILEFLAGSMASK: Final = 0x0000003F
+VOS_NT_WINDOWS32: Final = 0x00040004
 
-null_byte = b"\0"
+null_byte: Final = b"\0"
 
 
 #
 # Set VS_FF_PRERELEASE and DEBUG if Debug
 #
-def file_flags(debug):
+def file_flags(debug) -> Literal[0, 3]:
     if debug:
         return 3  # VS_FF_DEBUG | VS_FF_PRERELEASE
     return 0
 
 
-def file_type(is_dll):
+def file_type(is_dll) -> Literal[1, 2]:
     if is_dll:
         return 2  # VFT_DLL
     return 1  # VFT_APP
 
 
-def VS_FIXEDFILEINFO(maj, min, sub, build, debug=0, is_dll=1):
+def VS_FIXEDFILEINFO(
+    maj, min, sub, build, debug: bool = False, is_dll: bool = True
+) -> bytes:
     return struct.pack(
         "lllllllllllll",
         VS_FFI_SIGNATURE,  # dwSignature
@@ -53,12 +56,12 @@ def VS_FIXEDFILEINFO(maj, min, sub, build, debug=0, is_dll=1):
     )
 
 
-def nullterm(s):
+def nullterm(s) -> bytes:
     # get raw bytes for a NULL terminated unicode string.
     return (str(s) + "\0").encode("utf-16le")
 
 
-def pad32(s, extra=2):
+def pad32(s: bytes, extra: int = 2) -> bytes:
     # extra is normally 2 to deal with wLength
     l = 4 - ((len(s) + extra) & 3)
     if l < 4:
@@ -66,11 +69,11 @@ def pad32(s, extra=2):
     return s
 
 
-def addlen(s):
+def addlen(s: bytes) -> bytes:
     return struct.pack("h", len(s) + 2) + s
 
 
-def String(key, value):
+def String(key, value) -> bytes:
     key = nullterm(key)
     value = nullterm(value)
     result = struct.pack("hh", len(value) // 2, 1)  # wValueLength, wType
@@ -79,7 +82,7 @@ def String(key, value):
     return addlen(result)
 
 
-def StringTable(key, data):
+def StringTable(key, data) -> bytes:
     key = nullterm(key)
     result = struct.pack("hh", 0, 1)  # wValueLength, wType
     result += key
@@ -89,7 +92,7 @@ def StringTable(key, data):
     return addlen(result)
 
 
-def StringFileInfo(data):
+def StringFileInfo(data) -> bytes:
     result = struct.pack("hh", 0, 1)  # wValueLength, wType
     result += nullterm("StringFileInfo")
     #  result = pad32(result) + StringTable('040904b0', data)
@@ -97,14 +100,14 @@ def StringFileInfo(data):
     return addlen(result)
 
 
-def Var(key, value):
+def Var(key, value) -> bytes:
     result = struct.pack("hh", len(value), 0)  # wValueLength, wType
     result += nullterm(key)
     result = pad32(result) + value
     return addlen(result)
 
 
-def VarFileInfo(data):
+def VarFileInfo(data) -> bytes:
     result = struct.pack("hh", 0, 1)  # wValueLength, wType
     result += nullterm("VarFileInfo")
     result = pad32(result)
@@ -113,7 +116,9 @@ def VarFileInfo(data):
     return addlen(result)
 
 
-def VS_VERSION_INFO(maj, min, sub, build, sdata, vdata, debug=0, is_dll=1):
+def VS_VERSION_INFO(
+    maj, min, sub, build, sdata, vdata, debug: bool = False, is_dll: bool = True
+) -> bytes:
     ffi = VS_FIXEDFILEINFO(maj, min, sub, build, debug, is_dll)
     result = struct.pack("hh", len(ffi), 0)  # wValueLength, wType
     result += nullterm("VS_VERSION_INFO")
@@ -122,7 +127,7 @@ def VS_VERSION_INFO(maj, min, sub, build, sdata, vdata, debug=0, is_dll=1):
     return addlen(result)
 
 
-def stamp(pathname, options):
+def stamp(pathname, options) -> None:
     # For some reason, the API functions report success if the file is open
     # but doesn't work!  Try and open the file for writing, just to see if it is
     # likely the stamp will work!
@@ -137,7 +142,7 @@ def stamp(pathname, options):
         bits = [int(i) for i in ver.split(".")]
         vmaj, vmin, vsub, vbuild = bits
     except (IndexError, TypeError, ValueError):
-        raise ValueError("--version must be a.b.c.d (all integers) - got %r" % ver)
+        raise ValueError(f"--version must be a.b.c.d (all integers) - got {ver!r}")
 
     ifn = options.internal_name
     if not ifn:
@@ -173,9 +178,9 @@ def stamp(pathname, options):
             sdata[k] = ""
     vs = VS_VERSION_INFO(vmaj, vmin, vsub, vbuild, sdata, vdata, is_debug, is_dll)
 
-    h = BeginUpdateResource(pathname, 0)
+    h = BeginUpdateResource(pathname, False)
     UpdateResource(h, 16, 1, vs)
-    EndUpdateResource(h, 0)
+    EndUpdateResource(h, False)
 
     if options.verbose:
         print("Stamped:", pathname)

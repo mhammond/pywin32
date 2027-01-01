@@ -303,7 +303,7 @@ class _SimpleStruct:
     def field_names(self) -> list[str]:
         return [f[0] for f in self._fields_]
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         if not hasattr(other, "_fields_"):
             return False
         if self._fields_ != other._fields_:
@@ -453,8 +453,8 @@ class TimeZoneDefinition(DYNAMIC_TIME_ZONE_INFORMATION):
         return value
 
     @classmethod
-    def current(cls):
-        "Windows Platform SDK GetTimeZoneInformation"
+    def current(cls) -> tuple[int, Self]:
+        """Windows Platform SDK GetTimeZoneInformation"""
         code, tzi = win32api.GetTimeZoneInformation(True)
         return code, cls(*tzi)
 
@@ -594,9 +594,9 @@ class TimeZoneInfo(datetime.tzinfo):
         """Loads the information from an opened time zone registry key
         into relevant fields of this TZI object"""
         key = self._FindTimeZoneKey()
-        self.displayName = key["Display"]
-        self.standardName = key["Std"]
-        self.daylightName = key["Dlt"]
+        self.displayName: str = key["Display"]
+        self.standardName: str = key["Std"]
+        self.daylightName: str = key["Dlt"]
         self.staticInfo = TimeZoneDefinition(key["TZI"])
         self._LoadDynamicInfoFromKey(key)
 
@@ -730,7 +730,7 @@ class TimeZoneInfo(datetime.tzinfo):
     @overload
     def utcoffset(self, dt: datetime.datetime) -> datetime.timedelta: ...
     def utcoffset(self, dt: datetime.datetime | None) -> datetime.timedelta | None:
-        "Calculates the utcoffset according to the datetime.tzinfo spec"
+        """Calculates the utcoffset according to the datetime.tzinfo spec"""
         if dt is None:
             return None
         winInfo = self.getWinInfo(dt.year)
@@ -784,11 +784,11 @@ class TimeZoneInfo(datetime.tzinfo):
         return in_dst
 
     def GetDSTStartTime(self, year: int) -> datetime.datetime:
-        "Given a year, determines the time when daylight savings time starts"
+        """Given a year, determines the time when daylight savings time starts"""
         return self.getWinInfo(year).locate_daylight_start(year)
 
     def GetDSTEndTime(self, year: int) -> datetime.datetime:
-        "Given a year, determines the time when daylight savings ends."
+        """Given a year, determines the time when daylight savings ends."""
         return self.getWinInfo(year).locate_standard_start(year)
 
     def __eq__(self, other: object) -> bool:
@@ -849,20 +849,20 @@ class TimeZoneInfo(datetime.tzinfo):
 
     # helper methods for accessing the timezone info from the registry
     @staticmethod
-    def _get_time_zone_key(subkey=None):
-        "Return the registry key that stores time zone details"
+    def _get_time_zone_key(subkey=None) -> _RegKeyDict:
+        """Return the registry key that stores time zone details"""
         key = _RegKeyDict.open(winreg.HKEY_LOCAL_MACHINE, TimeZoneInfo.tzRegKey)
         if subkey:
             key = key.subkey(subkey)
         return key
 
     @staticmethod
-    def _get_time_zone_key_names():
-        "Returns the names of the (registry keys of the) time zones"
+    def _get_time_zone_key_names() -> Generator[str]:
+        """Returns the names of the (registry keys of the) time zones"""
         return TimeZoneInfo._get_time_zone_key().subkeys()
 
     @staticmethod
-    def _get_indexed_time_zone_keys(index_key="Index"):
+    def _get_indexed_time_zone_keys(index_key="Index") -> Generator[tuple[str, str]]:
         """
         Get the names of the registry keys indexed by a value in that key,
         ignoring any keys for which that value is empty or missing.
@@ -907,8 +907,9 @@ class TimeZoneInfo(datetime.tzinfo):
         return zones
 
 
-class _RegKeyDict(dict[str, str]):
-    def __init__(self, key: winreg._KeyType):
+# Any is  with AnyOf[str, int, bytes, list[str], None] (python/typing#566)
+class _RegKeyDict(dict[str, Any]):
+    def __init__(self, key: winreg._KeyType) -> None:
         dict.__init__(self)
         self.key = key
         self.__load_values()
@@ -928,22 +929,21 @@ class _RegKeyDict(dict[str, str]):
         pairs = [(n, v) for (n, v, t) in self._enumerate_reg_values(self.key)]
         self.update(pairs)
 
-    def subkeys(self):
+    def subkeys(self) -> Generator[str]:
         return self._enumerate_reg_keys(self.key)
 
     @staticmethod
-    def _enumerate_reg_values(key):
+    # Any is  with AnyOf[str, int, bytes, list[str], None] (python/typing#566)
+    def _enumerate_reg_values(key) -> Generator[tuple[str, Any, int]]:
         return _RegKeyDict._enumerate_reg(key, winreg.EnumValue)
 
     @staticmethod
-    def _enumerate_reg_keys(key):
+    def _enumerate_reg_keys(key) -> Generator[str]:
         return _RegKeyDict._enumerate_reg(key, winreg.EnumKey)
 
     @staticmethod
-    def _enumerate_reg(
-        key: _T, func: Callable[[_T, int], _VT]
-    ) -> Generator[_VT, None, None]:
-        "Enumerates an open registry key as an iterable generator"
+    def _enumerate_reg(key: _T, func: Callable[[_T, int], _VT]) -> Generator[_VT]:
+        """Enumerates an open registry key as an iterable generator"""
         try:
             for index in count():
                 yield func(key, index)

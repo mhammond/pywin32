@@ -25,12 +25,7 @@ def __import_pywin32_system_module__(modname, globs):
     # lib is already loaded.
     # See if this is a debug build.
     suffix = "_d" if "_d.pyd" in importlib.machinery.EXTENSION_SUFFIXES else ""
-    filename = "%s%d%d%s.dll" % (
-        modname,
-        sys.version_info.major,
-        sys.version_info.minor,
-        suffix,
-    )
+    filename = f"{modname}{sys.version_info.major}{sys.version_info.minor}{suffix}.dll"
     if hasattr(sys, "frozen"):
         # If we are running from a frozen program (py2exe, McMillan, freeze, PyInstaller)
         # then we try and load the DLL from our sys.path

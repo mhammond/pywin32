@@ -10,7 +10,7 @@ import sys
 import threading
 import unittest
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import pywintypes
 import winerror
@@ -38,7 +38,7 @@ class LeakTestCase(unittest.TestCase):
     ignore this.
     """
 
-    def __init__(self, real_test: unittest.TestCase):
+    def __init__(self, real_test: unittest.TestCase) -> None:
         unittest.TestCase.__init__(self)
         self.real_test = real_test
         self.num_test_cases = 1
@@ -49,7 +49,7 @@ class LeakTestCase(unittest.TestCase):
     def countTestCases(self):
         return self.num_test_cases
 
-    def __call__(self, result=None):
+    def __call__(self, result=None) -> None:
         # For the COM suite's sake, always ensure we don't leak gateways/interfaces
         gc.collect()
         ni = _GetInterfaceCount()
@@ -63,14 +63,11 @@ class LeakTestCase(unittest.TestCase):
         lost_i = _GetInterfaceCount() - ni
         lost_g = _GetGatewayCount() - ng
         if lost_i or lost_g:
-            msg = "%d interface objects and %d gateway objects leaked" % (
-                lost_i,
-                lost_g,
-            )
+            msg = f"{lost_i} interface objects and {lost_g} gateway objects leaked"
             exc = AssertionError(msg)
             result.addFailure(self.real_test, (exc.__class__, exc, None))
 
-    def runTest(self):
+    def runTest(self) -> NoReturn:
         raise NotImplementedError("not used")
 
     def _run_real_test(self, result):
@@ -150,13 +147,10 @@ class LeakTestCase(unittest.TestCase):
         gc.collect()
         lost = (gtrc() - trc) // self.num_leak_iters
         if lost < 0:
-            msg = "LeakTest: %s appeared to gain %d references!!" % (
-                self.real_test,
-                -lost,
-            )
+            msg = f"LeakTest: {self.real_test} appeared to gain {-lost} references!!"
             result.addFailure(self.real_test, (AssertionError, msg, None))
         if lost > 0:
-            msg = "LeakTest: %s lost %d references" % (self.real_test, lost)
+            msg = f"LeakTest: {self.real_test} lost {lost} references"
             exc = AssertionError(msg)
             result.addFailure(self.real_test, (exc.__class__, exc, None))
 
@@ -308,14 +302,14 @@ class TestRunner(unittest.TextTestRunner):
 # TestProgram subclass necessary just to get our TestRunner hooked up,
 # which is necessary to get our TestResult hooked up *sob*
 class TestProgram(unittest.TestProgram):
-    def runTests(self):
+    def runTests(self) -> None:
         # clobber existing runner - *sob* - it shouldn't be this hard
         self.testRunner = TestRunner(verbosity=self.verbosity)
         unittest.TestProgram.runTests(self)
 
 
 # A convenient entry-point - if used, 'SKIPPED' exceptions will be suppressed.
-def testmain(*args, **kw):
+def testmain(*args, **kw) -> None:
     new_kw = kw.copy()
     if "testLoader" not in new_kw:
         new_kw["testLoader"] = TestLoader()

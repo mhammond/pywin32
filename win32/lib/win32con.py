@@ -2031,11 +2031,11 @@ SORT_KOREAN_KSC = 0
 SORT_KOREAN_UNICODE = 1
 
 
-def PRIMARYLANGID(lgid):
+def PRIMARYLANGID(lgid) -> int:
     return (lgid) & 1023
 
 
-def SUBLANGID(lgid):
+def SUBLANGID(lgid) -> int:
     return (lgid) >> 10
 
 
@@ -2497,11 +2497,11 @@ IMAGE_SIZEOF_ARCHIVE_MEMBER_HDR = 60
 IMAGE_ORDINAL_FLAG = -2147483648
 
 
-def IMAGE_SNAP_BY_ORDINAL(Ordinal):
+def IMAGE_SNAP_BY_ORDINAL(Ordinal) -> int:
     return (Ordinal & IMAGE_ORDINAL_FLAG) != 0
 
 
-def IMAGE_ORDINAL(Ordinal):
+def IMAGE_ORDINAL(Ordinal) -> int:
     return Ordinal & 65535
 
 
@@ -3484,7 +3484,7 @@ DEVICE_FONTTYPE = 2
 TRUETYPE_FONTTYPE = 4
 
 
-def PALETTEINDEX(i):
+def PALETTEINDEX(i) -> int:
     return 16777216 | (i)
 
 
@@ -3493,15 +3493,15 @@ PC_EXPLICIT = 2
 PC_NOCOLLAPSE = 4
 
 
-def GetRValue(rgb):
+def GetRValue(rgb) -> int:
     return rgb & 0xFF
 
 
-def GetGValue(rgb):
+def GetGValue(rgb) -> int:
     return (rgb >> 8) & 0xFF
 
 
-def GetBValue(rgb):
+def GetBValue(rgb) -> int:
     return (rgb >> 16) & 0xFF
 
 

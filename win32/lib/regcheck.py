@@ -1,5 +1,6 @@
 # This module is very old and useless in this day and age!  It will be
 # removed in a few years (ie, 2009 or so...)
+from __future__ import annotations
 
 import warnings
 
@@ -17,7 +18,7 @@ import win32api
 import win32con
 
 
-def CheckRegisteredExe(exename):
+def CheckRegisteredExe(exename) -> None:
     try:
         if os.path.exists(
             win32api.RegQueryValue(
@@ -30,14 +31,14 @@ def CheckRegisteredExe(exename):
     print(f"Registration of {exename} - Not registered correctly")
 
 
-def CheckPathString(pathString):
+def CheckPathString(pathString) -> str | None:
     for path in pathString.split(";"):
         if not os.path.isdir(path):
-            return "'%s' is not a valid directory!" % path
+            return f"'{path}' is not a valid directory!"
     return None
 
 
-def CheckPythonPaths(verbose):
+def CheckPythonPaths(verbose) -> None:
     if verbose:
         print("Python Paths:")
     # Check the core path
@@ -87,7 +88,7 @@ def CheckPythonPaths(verbose):
         win32api.RegCloseKey(key)
 
 
-def CheckHelpFiles(verbose):
+def CheckHelpFiles(verbose) -> None:
     if verbose:
         print("Help Files:")
     try:
@@ -117,7 +118,7 @@ def CheckHelpFiles(verbose):
                     if verbose:
                         print(helpFile)
                 else:
-                    print("** Help file %s does not exist" % helpFile)
+                    print(f"** Help file {helpFile} does not exist")
                 keyNo += 1
             except win32api.error as exc:
                 import winerror
@@ -129,7 +130,7 @@ def CheckHelpFiles(verbose):
         win32api.RegCloseKey(key)
 
 
-def CheckRegisteredModules(verbose):
+def CheckRegisteredModules(verbose) -> None:
     # Check out all registered modules.
     k = regutil.BuildDefaultPythonKey() + "\\Modules"
     try:
@@ -143,7 +144,7 @@ def CheckRegisteredModules(verbose):
         return
 
 
-def CheckRegistry(verbose=0):
+def CheckRegistry(verbose: bool = False) -> None:
     # check the registered modules
     if verbose and "pythonpath" in os.environ:
         print("Warning - PythonPath in environment - please check it!")
@@ -156,8 +157,5 @@ def CheckRegistry(verbose=0):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "-q":
-        verbose = 0
-    else:
-        verbose = 1
+    verbose = not (len(sys.argv) > 1 and sys.argv[1] == "-q")
     CheckRegistry(verbose)

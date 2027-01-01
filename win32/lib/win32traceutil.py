@@ -25,7 +25,7 @@
 import win32trace
 
 
-def RunAsCollector():
+def RunAsCollector() -> None:
     import sys
 
     try:
@@ -44,7 +44,7 @@ def RunAsCollector():
         print("Ctrl+C")
 
 
-def SetupForPrint():
+def SetupForPrint() -> None:
     win32trace.InitWrite()
     try:  # Under certain servers, sys.stdout may be invalid.
         print("Redirecting output to win32trace remote collector")

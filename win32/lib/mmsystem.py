@@ -219,11 +219,11 @@ MEVT_F_LONG = -2147483648  # 0x80000000
 MEVT_F_CALLBACK = 0x40000000
 
 
-def MEVT_EVENTTYPE(x):
+def MEVT_EVENTTYPE(x) -> int:
     return (x >> 24) & 0xFF
 
 
-def MEVT_EVENTPARM(x):
+def MEVT_EVENTPARM(x) -> int:
     return x & 0x00FFFFFF
 
 
@@ -709,43 +709,43 @@ MCI_FORMAT_SAMPLES = 9
 MCI_FORMAT_TMSF = 10
 
 
-def MCI_MSF_MINUTE(msf):
+def MCI_MSF_MINUTE(msf) -> int:
     return msf
 
 
-def MCI_MSF_SECOND(msf):
+def MCI_MSF_SECOND(msf) -> int:
     return msf >> 8
 
 
-def MCI_MSF_FRAME(msf):
+def MCI_MSF_FRAME(msf) -> int:
     return msf >> 16
 
 
-def MCI_TMSF_TRACK(tmsf):
+def MCI_TMSF_TRACK(tmsf) -> int:
     return tmsf
 
 
-def MCI_TMSF_MINUTE(tmsf):
+def MCI_TMSF_MINUTE(tmsf) -> int:
     return tmsf >> 8
 
 
-def MCI_TMSF_SECOND(tmsf):
+def MCI_TMSF_SECOND(tmsf) -> int:
     return tmsf >> 16
 
 
-def MCI_TMSF_FRAME(tmsf):
+def MCI_TMSF_FRAME(tmsf) -> int:
     return tmsf >> 24
 
 
-def MCI_HMS_HOUR(hms):
+def MCI_HMS_HOUR(hms) -> int:
     return hms
 
 
-def MCI_HMS_MINUTE(hms):
+def MCI_HMS_MINUTE(hms) -> int:
     return hms >> 8
 
 
-def MCI_HMS_SECOND(hms):
+def MCI_HMS_SECOND(hms) -> int:
     return hms >> 16
 
 
@@ -952,5 +952,5 @@ MCI_OVLY_WHERE_VIDEO = 0x00100000
 SELECTDIB = 41
 
 
-def DIBINDEX(n):
+def DIBINDEX(n) -> int:
     return win32api.MAKELONG(n, 0x10FF)

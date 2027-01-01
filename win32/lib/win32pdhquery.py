@@ -1,4 +1,4 @@
-"""
+r"""
 Performance Data Helper (PDH) Query Classes
 
 Wrapper classes for end-users and high-level access to the PDH query
@@ -10,14 +10,14 @@ the more straightforward Query-based mechanism.
 The basic idea of a PDH Query is an object which can query the system
 about the status of any number of "counters."  The counters are paths
 to a particular piece of performance data.  For instance, the path
-'\\Memory\\Available Bytes' describes just about exactly what it says
+'\Memory\Available Bytes' describes just about exactly what it says
 it does, the amount of free memory on the default computer expressed
 in Bytes.  These paths can be considerably more complex than this,
 but part of the point of this wrapper module is to hide that
 complexity from the end-user/programmer.
 
 EXAMPLE: A more complex Path
-    '\\\\RAISTLIN\\PhysicalDisk(_Total)\\Avg. Disk Bytes/Read'
+    '\\RAISTLIN\PhysicalDisk(_Total)\Avg. Disk Bytes/Read'
     Raistlin --> Computer Name
     PhysicalDisk --> Object Name
     _Total --> The particular Instance (in this case, all instances, i.e. all drives)
@@ -125,9 +125,12 @@ if you use it, you accept the risk of using it, etceteras.
 
 # Feb 12, 98 - MH added "rawaddcounter" so caller can get exception details.
 
+from __future__ import annotations
+
 import _thread
 import copy
 import time
+from typing import Literal
 
 import win32api
 import win32pdh
@@ -150,7 +153,7 @@ class BaseQuery:
     which watch processes which might be closed while watching.)
     """
 
-    def __init__(self, paths=None):
+    def __init__(self, paths: list[str] | None = None) -> None:
         """
         The PDH Query object is initialised with a single, optional
         list argument, that must be properly formatted PDH Counter
@@ -163,18 +166,18 @@ class BaseQuery:
         elements with which your query deals (and thereby avoid the
         overhead of unpickling the class).
         """
-        self.counters = []
+        self.counters: list[int] = []
         if paths:
             self.paths = paths
         else:
             self.paths = []
         self._base = None
-        self.active = 0
-        self.curpaths = []
+        self.active = False
+        self.curpaths: list[str] = []
 
     def addcounterbybrowsing(
-        self, flags=win32pdh.PERF_DETAIL_WIZARD, windowtitle="Python Browser"
-    ):
+        self, flags=win32pdh.PERF_DETAIL_WIZARD, windowtitle: str = "Python Browser"
+    ) -> None:
         """
         Adds possibly multiple paths to the paths attribute of the query,
         does this by calling the standard counter browsing dialogue.  Within
@@ -189,7 +192,14 @@ class BaseQuery:
         """
         win32pdh.BrowseCounters(None, 0, self.paths.append, flags, windowtitle)
 
-    def rawaddcounter(self, object, counter, instance=None, inum=-1, machine=None):
+    def rawaddcounter(
+        self,
+        object,
+        counter,
+        instance=None,
+        inum: int = -1,
+        machine=None,
+    ) -> None:
         """
         Adds a single counter path, without catching any exceptions.
 
@@ -200,7 +210,14 @@ class BaseQuery:
         )
         self.paths.append(path)
 
-    def addcounter(self, object, counter, instance=None, inum=-1, machine=None):
+    def addcounter(
+        self,
+        object,
+        counter,
+        instance=None,
+        inum: int = -1,
+        machine=None,
+    ) -> Literal[-1, 0]:
         """
         Adds a single counter path to the paths attribute.  Normally
         this will be called by a child class' speciality functions,
@@ -221,7 +238,7 @@ class BaseQuery:
         else:
             return -1
 
-    def open(self):
+    def open(self) -> Literal[0, 1] | None:
         """
         Build the base query object for this wrapper,
         then add all of the counters required for the query.
@@ -241,19 +258,19 @@ class BaseQuery:
                         self.counters.append(0)
                         pass
                 self._base = base
-                self.active = 1
+                self.active = True
                 return 0  # open succeeded
             except:  # if we encounter any errors, kill the Query
                 try:
                     self.killbase(base)
                 except NameError:  # failed in creating query
                     pass
-                self.active = 0
+                self.active = False
                 self.curpaths = []
                 raise QueryError(self)
         return 1  # already open
 
-    def killbase(self, base=None):
+    def killbase(self, base=None) -> None:
         """
         ### This is not a public method
         Mission critical function to kill the win32pdh objects held
@@ -267,7 +284,7 @@ class BaseQuery:
         self.counters = []
         # we don't kill the curpaths for convenience, this allows the
         # user to close a query and still access the last paths
-        self.active = 0
+        self.active = False
         # Now call the delete functions on all of the objects
         try:
             map(win32pdh.RemoveCounter, counters)
@@ -280,7 +297,7 @@ class BaseQuery:
         del counters
         del base
 
-    def close(self):
+    def close(self) -> None:
         """
         Makes certain that the underlying query object has been closed,
         and that all counters have been removed from it.  This is
@@ -297,9 +314,7 @@ class BaseQuery:
     __del__ = close
 
     def collectdata(self, format=win32pdh.PDH_FMT_LONG):
-        """
-        Returns the formatted current values for the Query
-        """
+        """Returns the formatted current values for the Query"""
         if self._base:  # we are currently open, don't change this
             return self.collectdataslave(format)
         else:  # need to open and then close the _base, should be used by one-offs and elements tracking application instances
@@ -336,10 +351,8 @@ class BaseQuery:
             return [-1] * len(self.counters)
 
     # pickle functions
-    def __getinitargs__(self):
-        """
-        ### Not a public method
-        """
+    def __getinitargs__(self) -> tuple[list[str]]:
+        """Not a public method"""
         return (self.paths,)
 
 
@@ -353,7 +366,7 @@ class Query(BaseQuery):
     obvious ones).
     """
 
-    def __init__(self, *args, **namedargs):
+    def __init__(self, *args, **namedargs) -> None:
         """
         The PDH Query object is initialised with a single, optional
         list argument, that must be properly formatted PDH Counter
@@ -366,10 +379,10 @@ class Query(BaseQuery):
         elements with which your query deals (and thereby avoid the
         overhead of unpickling the class).
         """
-        self.volatilecounters = []
+        self.volatilecounters: list[tuple[str, str, str | None, str, int]] = []
         BaseQuery.__init__(*(self,) + args, **namedargs)
 
-    def addperfcounter(self, object, counter, machine=None):
+    def addperfcounter(self, object, counter, machine=None) -> None:
         """
         A "Performance Counter" is a stable, known, common counter,
         such as Memory, or Processor.  The use of addperfcounter by
@@ -392,10 +405,10 @@ class Query(BaseQuery):
         object,
         counter,
         machine=None,
-        objtype="Process",
-        volatile=1,
+        objtype: str = "Process",
+        volatile: bool = True,
         format=win32pdh.PDH_FMT_LONG,
-    ):
+    ) -> None:
         """
         The purpose of using an instcounter is to track particular
         instances of a counter object (e.g. a single processor, a single
@@ -423,9 +436,9 @@ class Query(BaseQuery):
         object,
         counter,
         machine=None,
-        objtype="Process",
+        objtype: str = "Process",
         format=win32pdh.PDH_FMT_LONG,
-    ):
+    ) -> list[str]:
         """
         ### Not an end-user function
         Calculate the paths for an instance object. Should alter
@@ -455,7 +468,7 @@ class Query(BaseQuery):
             )
         return paths  # should also return the number of elements for naming purposes
 
-    def open(self, *args, **namedargs):
+    def open(self, *args, **namedargs) -> None:
         """
         Explicitly open a query:
         When you are needing to make multiple calls to the same query,
@@ -467,7 +480,7 @@ class Query(BaseQuery):
         # do all the normal opening stuff, self._base is now the query object
         BaseQuery.open(*(self,) + args, **namedargs)
         # should rewrite getinstpaths to take a single tuple
-        paths = []
+        paths: list[str] = []
         for tup in self.volatilecounters:
             paths[len(paths) :] = self.getinstpaths(*tup)
         for path in paths:
@@ -479,7 +492,7 @@ class Query(BaseQuery):
             except win32api.error:
                 pass  # again, what to do with a malformed path???
 
-    def collectdatafor(self, totalperiod, period=1):
+    def collectdatafor(self, totalperiod, period: int = 1) -> None:
         """
         Non-threaded collection of performance data:
         This method allows you to specify the total period for which you would
@@ -501,7 +514,7 @@ class Query(BaseQuery):
         finally:
             self.close()
 
-    def collectdatawhile(self, period=1):
+    def collectdatawhile(self, period: int = 1) -> None:
         """
         Threaded collection of performance data:
         This method sets up a simple semaphore system for signalling
@@ -523,17 +536,17 @@ class Query(BaseQuery):
                 query.curresults
                 query.curpaths
         """
-        self.collectdatawhile_active = 1
+        self.collectdatawhile_active = True
         _thread.start_new_thread(self.collectdatawhile_slave, (period,))
 
-    def collectdatawhile_stop(self):
+    def collectdatawhile_stop(self) -> None:
         """
         Signals the collectdatawhile slave thread to stop collecting data
         on the next logging iteration.
         """
-        self.collectdatawhile_active = 0
+        self.collectdatawhile_active = False
 
-    def collectdatawhile_slave(self, period):
+    def collectdatawhile_slave(self, period) -> None:
         """
         ### Not a public function
         Does the threaded work of collecting the data and storing it
@@ -550,21 +563,21 @@ class Query(BaseQuery):
             self.close()
 
     # pickle functions
-    def __getinitargs__(self):
+    def __getinitargs__(self) -> tuple[list[str]]:
         return (self.paths,)
 
-    def __getstate__(self):
+    def __getstate__(self) -> list[tuple[str, str, str | None, str, int]]:
         return self.volatilecounters
 
-    def __setstate__(self, volatilecounters):
+    def __setstate__(self, volatilecounters) -> None:
         self.volatilecounters = volatilecounters
 
 
 class QueryError(Exception):
-    def __init__(self, query: BaseQuery):
+    def __init__(self, query: BaseQuery) -> None:
         self.query = query
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<Query Error in {self.query!r}>"
 
     __str__ = __repr__

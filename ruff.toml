@@ -33,6 +33,7 @@ select = [
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
+  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
   "FA", # flake8-future-annotations
   "F404", # late-future-import
   "PYI", # flake8-pyi
@@ -48,6 +49,8 @@ select = [
   # "RUF069", # float-equality-comparison # TODO: Add with explicit-preview-rules
 ]
 extend-ignore = [
+  # Only public API functions need explicit return annotations
+  "ANN202", # missing-return-type-private-function
   # Docstring stylistic rules we don't care about
   "D205", # missing-blank-line-after-summary
   "D209", # new-line-after-last-paragraph
@@ -78,11 +81,16 @@ extend-ignore = [
 "pythonwin/pywin/{debugger,Demos,dialogs,docking,framework,idle,scintilla,test,tools}/**" = ["UP031"]
 "com/win32com/{__init__,client/*,demos/*,makegw/*,server/*,test/*,util,universal}.py" = ["UP031"]
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
-"win32/{Demos,lib,scripts,test}/**" = ["UP031"]
+"win32/{Demos,scripts,test}/**" = ["UP031"]
+# Only public API functions need explicit return annotations
+"**/{test/,pywin32_testutil}*" = ["ANN2"]
+# TODO: Remove as the rest of the repo gets its public return types annotated
+"!win32/lib/**" = ["ANN2"]
+# TODO: Will require type stubs or types-pywin32
+"win32/lib/{win32pdhquery,win32pdhutil,win32rcparser,win32serviceutil}.py" = ["ANN201"]
 
 # TODO: Make DXXX changes in its own PRs
 "com/win32com*/*" = ["D200", "D202", "D300", "D301"]
-"win32/*" = ["D200", "D202", "D300", "D301", "ISC001"]
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
 
